@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Redes com Paco — Aprenda Redes de Computadores</title>
+  <meta name="description" content="App interativo e gamificado para aprender Redes de Computadores do zero ao profissional, com o Paco.">
+  <meta name="theme-color" content="#58cc02">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Paco">
+  <link rel="stylesheet" href="./styles.css">
+  <script>
+    // Aplica o tema antes de pintar, para não piscar.
+    (function () {
+      try {
+        var saved = localStorage.getItem("paco-theme");
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (dark) document.documentElement.dataset.theme = "dark";
+      } catch (e) { /* file:// ou navegador restrito: segue no claro */ }
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" data-nav="home" aria-label="Ir para o início">
+      <span class="brand-paco" data-paco="happy" aria-hidden="true"></span>
+      <span class="brand-text">Redes <strong>com Paco</strong></span>
+    </button>
+    <div class="counters" aria-label="Seu progresso">
+      <span class="counter" title="Sequência de dias">🔥 <b id="c-streak">0</b></span>
+      <span class="counter" title="Gemas de XP">💎 <b id="c-xp">0</b></span>
+      <span class="counter" title="Corações / aulas">❤️ <b id="c-hearts">0</b></span>
+    </div>
+    <div class="top-actions">
+      <button id="install-top" class="btn btn-small btn-blue hidden" type="button">Instalar</button>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Ativar modo noturno">🌙</button>
+    </div>
+  </header>
+
+  <nav class="main-nav" aria-label="Navegação principal">
+    <button data-nav="home" class="nav-btn is-active"><span aria-hidden="true">🏠</span>Início</button>
+    <button data-nav="learn" class="nav-btn"><span aria-hidden="true">🗺️</span>Aprender</button>
+    <button data-nav="review" class="nav-btn"><span aria-hidden="true">🧠</span>Revisar <span id="review-badge" class="badge hidden">0</span></button>
+    <button data-nav="lab" class="nav-btn"><span aria-hidden="true">🧪</span>Laboratório</button>
+    <button data-nav="tutor" class="nav-btn"><span aria-hidden="true">💬</span>Tutor</button>
+    <button data-nav="more" class="nav-btn"><span aria-hidden="true">🏆</span>Mais</button>
+  </nav>
+
+  <main id="app" class="app" tabindex="-1"></main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <noscript>
+    <p style="padding:1rem">O Redes com Paco precisa de JavaScript ativado para funcionar.</p>
+  </noscript>
+  <script src="./app.js" defer></script>
+</body>
+</html>

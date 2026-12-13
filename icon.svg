@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Paco">
+  <rect width="512" height="512" rx="112" fill="#58cc02"/>
+  <g stroke="#14532d" stroke-width="18" stroke-linecap="round">
+    <path d="M196 150 L150 78"/><path d="M316 150 L362 78"/>
+  </g>
+  <circle cx="146" cy="70" r="28" fill="#ffc800" stroke="#14532d" stroke-width="14"/>
+  <circle cx="366" cy="70" r="28" fill="#1cb0f6" stroke="#14532d" stroke-width="14"/>
+  <rect x="112" y="138" width="288" height="268" rx="72" fill="#ffffff" stroke="#14532d" stroke-width="18"/>
+  <path d="M112 220h288" stroke="#e5e7eb" stroke-width="14"/>
+  <circle cx="205" cy="282" r="28" fill="#1f2937"/>
+  <circle cx="307" cy="282" r="28" fill="#1f2937"/>
+  <circle cx="215" cy="272" r="9" fill="#fff"/>
+  <circle cx="317" cy="272" r="9" fill="#fff"/>
+  <path d="M205 350q51 42 102 0" fill="none" stroke="#1f2937" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="158" cy="332" r="22" fill="#ffb3c1" opacity=".85"/>
+  <circle cx="354" cy="332" r="22" fill="#ffb3c1" opacity=".85"/>
+  <rect x="196" y="168" width="120" height="28" rx="14" fill="#ff9600"/>
+</svg>

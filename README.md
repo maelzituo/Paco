@@ -1,2 +1,108 @@
-# Paco
-Redes com Paco — app interativo e gamificado para aprender Redes de Computadores do zero ao profissional, com lições, laboratório virtual, revisão inteligente e o Paco, seu pacotinho de dados guia.
+# Redes com Paco
+
+> Redes com Paco — app interativo e gamificado para aprender Redes de Computadores do zero ao profissional, com lições, laboratório virtual, revisão inteligente e o Paco, seu pacotinho de dados guia.
+
+O **Redes com Paco** é uma plataforma de ensino interativa para aprender Redes de Computadores do absoluto zero. Com uma trilha gamificada estilo Duolingo, o aluno avança por 10 módulos — de fundamentos, OSI/TCP-IP e endereçamento IP até roteamento, wireless, segurança e troubleshooting — sempre com analogias do dia a dia, diagramas, quizzes com explicação, laboratório virtual para montar redes e testar ping, revisão inteligente com repetição espaçada e certificados. Tudo guiado pelo Paco, um pacotinho de dados verde com anteninhas de roteador, que comemora seus acertos e te ajuda quando você tropeça.
+
+Esta é a **versão estática PWA**, feita para hospedar no GitHub Pages e manipular o código fora do Muse. É HTML, CSS e JavaScript puro, **sem build step e sem dependências externas**.
+
+Endereço previsto no GitHub Pages: <https://maelzituo.github.io/Paco/>
+
+## O que tem no app
+
+- **Início** com XP, nível, sequência de dias, gemas, missões diárias, progresso geral, card de revisão do dia e card de instalação do PWA.
+- **Trilha sinuosa** estilo Duolingo com 10 módulos e 26 aulas, desbloqueio progressivo, nó atual pulsante com “COMEÇAR”, aulas concluídas com check e coroa e bloqueadas com cadeado.
+- **Aulas** no ciclo: analogia do dia a dia → teoria simples → visualizar → exemplo real → resumo → quiz, com correção imediata, explicação detalhada e o Paco reagindo.
+- **Revisão inteligente** com repetição espaçada estilo SM-2: errou, volta hoje; acertou, volta em 1 dia, 3 dias e intervalos crescentes. +5 XP por acerto, segunda chance na sessão, estatísticas e agenda dos próximos 7 dias.
+- **Laboratório virtual**: adicionar PC, switch e roteador, conectar, configurar IP, máscara, gateway e VLAN, testar ping com animação do pacote e diagnóstico de erros comuns.
+- **Treinador de subnetting** com exercícios gerados e correção.
+- **Tutor offline** com respostas por palavras-chave (DNS, DHCP, TCP, UDP, OSI, IP, subnetting, VLAN, Wi-Fi, firewall, ping e mais), sempre com analogia, exemplo prático e mini-desafio.
+- **Certificados** ao concluir um módulo, com nome editável do aluno, data, carga horária estimada e código de validação gerado localmente, na sala de troféus.
+- **Busca de conteúdo** e **área administrativa local**: editar nome, adicionar/excluir aulas extras e ver estatísticas.
+- **Modo noturno** com botão lua/sol, salvo no aparelho e respeitando a preferência do sistema na primeira visita.
+- **PWA instalável**: funciona offline após a primeira visita, abre em tela cheia pelo ícone na tela inicial.
+
+## Como rodar localmente
+
+Opção 1, a mais simples: abra o arquivo `index.html` no navegador.
+
+Opção 2, recomendada para testar o PWA e o service worker:
+
+```bash
+cd redes-com-paco-github
+python3 -m http.server 8000
+```
+
+Depois abra <http://localhost:8000> no navegador.
+
+> Service worker e instalação PWA só funcionam em `https://` ou `http://localhost`. Abrindo por `file://`, o app funciona, mas sem cache offline nem instalação.
+
+## Como publicar no GitHub Pages
+
+1. Envie estes arquivos para a branch `main` do repositório público `maelzituo/Paco`:
+   `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon.svg`, `README.md` e `.nojekyll`.
+2. No GitHub, abra o repositório e vá em **Settings → Pages**.
+3. Em **Build and deployment**, escolha **Deploy from a branch**.
+4. Selecione a branch **`main`** e a pasta **`/ (root)`**, e salve.
+5. Aguarde alguns minutos e abra <https://maelzituo.github.io/Paco/>.
+
+Todos os caminhos do app são relativos (`./styles.css`, `./app.js`, `start_url: "."`, `scope: "."`), então ele funciona no subcaminho `/Paco/` do GitHub Pages e também em outros endereços.
+
+### Instalar no celular
+
+- **Android / Chrome:** abra o endereço, toque no card de instalação ou no menu ⋮ → **Instalar app**.
+- **iPhone / Safari:** abra o endereço, toque em **Compartilhar** → **Adicionar à Tela de Início**.
+
+## Estrutura dos arquivos
+
+| Arquivo | Para que serve |
+|---|---|
+| `index.html` | Estrutura da página, cabeçalho, navegação e registro do tema inicial |
+| `styles.css` | Visual Duolingo-like, modo noturno, trilha sinuosa, botões chunky e responsivo |
+| `app.js` | Conteúdo das aulas, estado, trilha, quiz, revisão SM-2, laboratório, tutor, certificados, busca e admin |
+| `manifest.webmanifest` | Nome, ícone, cores e modo standalone do PWA |
+| `sw.js` | Service worker: cache dos arquivos do app para uso offline |
+| `icon.svg` | Ícone do Paco usado no PWA e na aba do navegador |
+| `README.md` | Este arquivo |
+| `.nojekyll` | Diz ao GitHub Pages para servir os arquivos como estão, sem processar com Jekyll |
+
+## Como editar as aulas
+
+As aulas ficam no começo do `app.js`, no array `MODULES`. Cada aula é criada com a função `L(...)`:
+
+```js
+L("m1l1", "O que é uma rede?", "🌐",
+  "Analogia do dia a dia…",
+  "Teoria simples…",
+  ["💻 PC", "📦 Pacote (eu!)", "🛣️ Rede", "💻 Outro PC"],
+  "Exemplo do mundo real…",
+  "Resumo da aula…",
+  [
+    Q("Pergunta?", ["Opção A", "Opção B", "Opção C"], 1, "Explicação da resposta."),
+    Q("Verdadeiro ou falso: …", ["Verdadeiro", "Falso"], 0, "Explicação.")
+  ])
+```
+
+- O número no meio do `Q(...)` é o índice da resposta certa, começando em `0`.
+- Mantenha os `id` das aulas únicos e estáveis: o progresso e a revisão salvos no navegador usam esses IDs.
+- Ao adicionar uma aula nova, ela entra automaticamente na trilha, na busca e na revisão inteligente.
+- Se mudar arquivos do app, atualize a versão do cache em `sw.js` (`redes-com-paco-v1` → `v2`, por exemplo) para os aparelhos pegarem a versão nova.
+
+## Limitações da versão estática
+
+- **Progresso local por aparelho:** XP, aulas concluídas, revisão, certificados, nome e tema ficam no `localStorage` do navegador. Não há sincronização entre celular e computador, e limpar os dados do navegador apaga o progresso.
+- **Tutor offline:** as respostas são prontas, por palavras-chave, e nada sai do aparelho. Um tutor de IA de verdade exige backend ou proxy para guardar a chave da API com segurança. **Nunca coloque chave secreta de API neste código**: no GitHub Pages, todo o código é público e qualquer pessoa veria a chave.
+- **Sem contas nem ranking online:** nome do aluno, aulas extras e estatísticas são locais.
+- **Certificados locais:** o código de validação é gerado no aparelho, para registro pessoal; não é uma certificação oficial verificável por terceiros.
+
+## Próximos passos
+
+1. **Sincronização e contas:** ligar um backend como Supabase ou Firebase para progresso na nuvem, ranking e tutor de IA com proxy seguro.
+2. **App nativo com Capacitor:** embalar este mesmo código web em Android e iOS, sem reescrever o app, para publicar nas lojas.
+3. **Contas das lojas:** Google Play custa US$ 25 uma única vez e a Apple Developer custa US$ 99/ano. Crie as contas só quando o build nativo estiver rodando no seu celular, e reconfira os valores e regras nas páginas oficiais antes de pagar.
+4. **Teste fechado do Google Play:** contas pessoais novas, criadas depois de 13/11/2023, precisam de um teste fechado com pelo menos 12 testadores inscritos por 14 dias seguidos antes da publicação pública, além de verificação com um Android físico. Recrutar os 12 testadores é o gargalo: vale começar a lista antes mesmo do build ficar pronto.
+5. **iOS:** build exige Mac com Xcode atualizado ou serviço de build na nuvem, com teste pelo TestFlight antes da revisão da Apple.
+
+## Licença
+
+Ainda sem licença definida. Todos os direitos reservados ao autor por enquanto.
