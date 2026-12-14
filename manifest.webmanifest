@@ -1,1 +1,38 @@
-{"background_color":"#ffffff","description":"App interativo e gamificado para aprender Redes de Computadores do zero ao profissional.","display":"standalone","icons":[{"purpose":"any maskable","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"pt-BR","name":"Redes com Paco","orientation":"portrait-primary","scope":".","short_name":"Paco","start_url":".","theme_color":"#58cc02"}
+{
+  "background_color": "#ffffff",
+  "description": "App interativo e gamificado para aprender Redes de Computadores do zero ao profissional.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-maskable-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Redes com Paco",
+  "orientation": "portrait-primary",
+  "scope": ".",
+  "short_name": "Paco",
+  "start_url": ".",
+  "theme_color": "#58cc02"
+}
