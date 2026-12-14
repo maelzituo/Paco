@@ -134,3 +134,11 @@ label{font-weight:900}
   .node-wrap:nth-child(4n+4){transform:translateX(-34px)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.lesson-text{line-height:1.65}
+.deep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
+.deep-card{border-top:6px solid var(--blue)}
+.deep-card h3{color:var(--blue-dark)}
+html[data-theme="dark"] .deep-card h3{color:var(--blue)}
+.deep-card p{line-height:1.55;margin:.3rem 0}
+.mistake-card{background:color-mix(in srgb,var(--orange) 14%,var(--surface));border-color:#f2b04c;margin-bottom:1rem}
+.practice-card{background:color-mix(in srgb,var(--green) 12%,var(--surface));border-color:#8ee000}
