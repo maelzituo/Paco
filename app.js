@@ -5,8 +5,31 @@
 const $ = (s, el=document) => el.querySelector(s);
 const $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const todayKey = (d=new Date()) => d.toISOString().slice(0,10);
-const addDays = (days) => { const d=new Date(); d.setDate(d.getDate()+days); return todayKey(d); };
+/* Datas sempre no fuso local do aluno (YYYY-MM-DD): o "dia" da revisão,
+   do streak e das missões vira à meia-noite local, não às 21h de Brasília. */
+const todayKey = (d=new Date()) => {
+  const p=(n)=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+};
+const parseDayKey = (key) => {
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key||""));
+  if(!m) return null;
+  const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),12,0,0,0);
+  return todayKey(d)===key ? d : null;
+};
+const addDays = (days, fromKey=todayKey()) => {
+  const d=parseDayKey(fromKey) || new Date();
+  d.setDate(d.getDate()+days);
+  return todayKey(d);
+};
+const normalizeText = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const shuffled = (arr) => {
+  const out=[...arr];
+  for(let i=out.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [out[i],out[j]]=[out[j],out[i]]; }
+  return out;
+};
+const prefersReducedMotion = () => typeof window!=="undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scrollBehavior = () => prefersReducedMotion() ? "auto" : "smooth";
 
 function pacoSVG(mood="happy"){
   const mouth = mood==="sad" ? "M205 365q51-38 102 0" : mood==="think" ? "M218 358h76" : "M205 350q51 42 102 0";
@@ -204,7 +227,7 @@ const MODULES=[
 ]},
 {id:"m9",title:"Administração e Troubleshooting",color:"#0891b2",desc:"Diagnosticar como um profissional",lessons:[
  L("m9l1","Ping, ipconfig e traceroute","🩺","Ping é bater na porta e ouvir o eco. Traceroute é seguir minhas pegadas e ver em qual esquina eu me perdi.",
- "ping testa alcance e latência via ICMP. ipconfig (Windows) e ifconfig/ip (Linux) mostram IP, máscara e gateway. tracert/traceroute lista os saltos até o destino. nslookup consulta o DNS. Comece sempre pelo simples: cabo/Wi-Fi, IP, gateway, DNS.",
+ "ping testa alcance e latência via ICMP. ipconfig /all (Windows) mostra IP, máscara, gateway e DNS; no Linux, ip a mostra endereços e ip route, o gateway. tracert/traceroute lista os saltos até o destino. nslookup consulta o DNS. Comece sempre pelo simples: cabo/Wi-Fi, IP, gateway, DNS.",
  ["ping ✅","gateway ✅","DNS ❓"],
  "Se ping no gateway funciona, mas ping num site pelo nome falha, o problema provavelmente é DNS, não a conexão.",
  "Ping = alcança? ipconfig = minha configuração. traceroute = onde para? nslookup = DNS responde?",
@@ -251,7 +274,7 @@ m2l2:{theory:"Se o OSI é o mapa de referência com sete camadas, o TCP/IP é o 
 m2l3:{theory:"Encapsulamento é o processo de embalar os dados camada por camada antes de enviá-los. Imagine uma carta colocada num envelope, que vai dentro de uma caixa, que entra num caminhão: cada embalagem adiciona informações para a etapa seguinte. Na rede, os dados do aplicativo ganham um cabeçalho de transporte e viram um segmento; depois ganham o cabeçalho de rede, com os endereços IP, e viram um pacote; por fim ganham o cabeçalho de enlace, com os endereços MAC, e viram um quadro, transmitido como bits.\n\nNo destino acontece o caminho inverso, o desencapsulamento: cada camada lê o seu cabeçalho, retira-o e entrega o conteúdo para a camada acima, até o aplicativo receber os dados originais. Esse desenho permite que cada camada cuide só da sua parte: o enlace entrega ao vizinho certo, a rede entrega ao destino final e o transporte entrega ao aplicativo correto. Quando você captura tráfego numa ferramenta de análise, é exatamente essa pilha de cabeçalhos que você enxerga.",deep:[["Embalagem em camadas","Cada camada adiciona seu cabeçalho aos dados."],["Nomes mudam","Dados, segmento, pacote, quadro e bits."],["Cabeçalhos guiam","IP aponta o destino final, MAC o próximo salto."],["Desencapsulamento","No destino, cada camada remove seu cabeçalho."]],mistake:"Achar que pacote, quadro e segmento são sinônimos. Cada nome indica em que camada os dados estão e qual cabeçalho foi adicionado por último.",practice:"Pense num pedido de e-commerce: produto na caixa, etiqueta da transportadora, rota do caminhão. Relacione cada etapa a um cabeçalho do encapsulamento.",extra:Q("Um pacote IP acabou de receber o cabeçalho com endereços MAC para atravessar o enlace local. Como ele passa a se chamar?",["Segmento","Dados","Quadro"],2,"Ao ganhar o cabeçalho de enlace, com os MACs, o pacote vira um quadro, pronto para virar bits no meio físico.")},
 m3l1:{theory:"Todo dispositivo numa rede IP precisa de um endereço, e existem duas versões em uso. O IPv4, o mais antigo, tem 32 bits e é escrito como quatro números separados por pontos, como 192.168.0.10, o que gera cerca de 4,3 bilhões de endereços, poucos para o mundo atual. O IPv6 tem 128 bits, escrito em hexadecimal com dois-pontos, e oferece uma quantidade astronomicamente maior de endereços, suficiente para cada aparelho do planeta ter o seu.\n\nAlém da versão, importa se o endereço é público ou privado. Endereços públicos são únicos na internet e permitem que o aparelho seja alcançado de fora. Endereços privados, como os das faixas 10.x, 172.16.x a 172.31.x e 192.168.x, só valem dentro da rede local e se repetem em milhões de casas. É por isso que seu celular pode ter o mesmo 192.168.0.10 que o do vizinho sem conflito: quem aparece na internet é o roteador, com um endereço público.",deep:[["IPv4","32 bits, quatro números, cerca de 4,3 bilhões de endereços."],["IPv6","128 bits em hexadecimal, endereços praticamente infinitos."],["Público","Único na internet, alcançável de fora da rede."],["Privado","Só vale na rede local e se repete em outras casas."]],mistake:"Achar que o 192.168.x do seu celular é o endereço dele na internet. Esse é privado; quem aparece publicamente é o roteador da sua casa.",practice:"Veja o IP do seu celular nas configurações de Wi-Fi e compare com o IP público mostrado num site de consulta. Note como são bem diferentes.",extra:Q("Seu notebook mostra o endereço 192.168.1.15 e o do vizinho também. Por que isso não gera conflito na internet?",["Porque é um endereço privado, válido só dentro de cada rede local","Porque o IPv4 permite endereços repetidos na internet","Porque os dois notebooks estão na mesma rede"],0,"Endereços privados só existem dentro da rede local; na internet, cada casa aparece pelo endereço público do seu roteador.")},
 m3l2:{theory:"Um endereço IP sozinho não diz onde a rede termina e onde começa o aparelho. Quem faz essa separação é a máscara de rede: ela marca quais bits identificam a rede e quais identificam o host dentro dela. Na notação CIDR, escrevemos isso de forma curta, como 192.168.1.10/24, indicando que os primeiros 24 bits são da rede e os 8 restantes são do host. Com a máscara, o aparelho sabe se o destino está na mesma rede local ou fora dela.\n\nSe o destino estiver fora, entra o gateway, que é a porta de saída da rede, normalmente o roteador. O aparelho entrega o pacote ao gateway, e ele se encarrega de encaminhar para outras redes até o destino final, como o carteiro que leva sua carta para fora do bairro. Máscara errada faz o aparelho enxergar vizinhos como estranhos, e gateway errado ou ausente deixa a rede local funcionando, mas sem acesso à internet.",deep:[["Máscara separa","Define quais bits são da rede e quais do host."],["CIDR","Notação curta como /24 para indicar a máscara."],["Gateway","Porta de saída da rede, geralmente o roteador."],["Destino local ou não","A máscara decide se entrega direto ou via gateway."]],mistake:"Configurar IP certo mas gateway errado e achar que a rede caiu. A rede local continua funcionando; só a saída para a internet é que quebra.",practice:"Confira nas configurações do seu aparelho o IP, a máscara ou prefixo e o gateway. Identifique qual endereço é o do roteador da sua casa.",extra:Q("Um computador acessa a impressora da rede local, mas nenhum site abre. Qual configuração é a suspeita mais provável?",["A máscara está separando rede e host","O gateway está errado ou ausente","O endereço IP é privado"],1,"Se a rede local funciona e só a saída falha, o problema clássico é o gateway, a porta de saída para outras redes.")},
-m3l3:{theory:"Subnetting é dividir uma rede grande em redes menores, chamadas sub-redes, para organizar, economizar endereços e separar grupos, como departamentos de uma empresa ou andares de um prédio. A ideia é emprestar bits da parte do host para criar mais redes: quanto mais bits emprestados, mais sub-redes você ganha, mas menos endereços sobram para aparelhos em cada uma. É um equilíbrio entre quantidade de redes e tamanho de cada uma.\n\nUm cálculo concreto ajuda: com um /24, sobram 8 bits para hosts, ou seja, 256 endereços. Dois deles são reservados, o endereço de rede, que identifica a sub-rede, e o de broadcast, usado para falar com todos de uma vez. Restam 254 endereços úteis para aparelhos. Se você dividir esse /24 em dois /25, cada metade terá 128 endereços e 126 úteis. Dominar essa conta é a base para projetar redes sem desperdício nem falta de endereços.",deep:[["Dividir para organizar","Sub-redes separam grupos e economizam endereços."],["Bits emprestados","Mais redes significa menos hosts em cada uma."],["Dois reservados","Rede e broadcast não vão para aparelhos."],["Hosts úteis","Total de endereços menos dois, sempre."]],mistake:"Contar todos os endereços como utilizáveis. O primeiro, de rede, e o último, de broadcast, são reservados e não podem ser dados a um aparelho.",practice:"Calcule: uma sub-rede /26 tem 6 bits de host, logo 64 endereços e 62 úteis. Agora faça o mesmo para um /27 e confira se chegou a 30 úteis.",extra:Q("Uma empresa precisa de uma sub-rede para 100 computadores. Qual prefixo atende com o menor desperdício?",["Um /24, com 254 endereços úteis","Um /26, com 62 endereços úteis","Um /25, com 126 endereços úteis"],2,"O /25 oferece 126 endereços úteis, o bastante para 100 máquinas sem sobrar tanto quanto um /24; o /26 ficaria pequeno.")},
+m3l3:{theory:"Subnetting é dividir uma rede grande em redes menores, chamadas sub-redes, para organizar, economizar endereços e separar grupos, como departamentos de uma empresa ou andares de um prédio. A ideia é emprestar bits da parte do host para criar mais redes: quanto mais bits emprestados, mais sub-redes você ganha, mas menos endereços sobram para aparelhos em cada uma. É um equilíbrio entre quantidade de redes e tamanho de cada uma.\n\nUm cálculo concreto ajuda: com um /24, sobram 8 bits para hosts, ou seja, 256 endereços. Dois deles são reservados, o endereço de rede, que identifica a sub-rede, e o de broadcast, usado para falar com todos de uma vez. Restam 254 endereços úteis para aparelhos. Se você dividir esse /24 em dois /25, cada metade terá 128 endereços e 126 úteis. Dominar essa conta é a base para projetar redes sem desperdício nem falta de endereços.",deep:[["Dividir para organizar","Sub-redes separam grupos e economizam endereços."],["Bits emprestados","Mais redes significa menos hosts em cada uma."],["Dois reservados","Rede e broadcast não vão para aparelhos."],["Hosts úteis","Total de endereços menos dois (rede e broadcast); exceções: /31 ponto a ponto e /32 de um só endereço."]],mistake:"Contar todos os endereços como utilizáveis. O primeiro, de rede, e o último, de broadcast, são reservados e não podem ser dados a um aparelho.",practice:"Calcule: uma sub-rede /26 tem 6 bits de host, logo 64 endereços e 62 úteis. Agora faça o mesmo para um /27 e confira se chegou a 30 úteis.",extra:Q("Uma empresa precisa de uma sub-rede para 100 computadores. Qual prefixo atende com o menor desperdício?",["Um /24, com 254 endereços úteis","Um /26, com 62 endereços úteis","Um /25, com 126 endereços úteis"],2,"O /25 oferece 126 endereços úteis, o bastante para 100 máquinas sem sobrar tanto quanto um /24; o /26 ficaria pequeno.")},
 m4l1:{theory:"Imagine enviar um livro importante pelo correio. No TCP, cada página vai numerada, o destinatário confirma o recebimento e, se alguma página sumir no caminho, você reenvia só aquela página. Por isso o TCP é chamado de confiável: ele garante entrega, ordem correta e detecta erros, mesmo que isso custe um pouco de tempo e tráfego extra com confirmações e retransmissões.\n\nJá o UDP é como gritar recados numa praça movimentada: você fala rápido, sem confirmar quem ouviu e sem repetir. Parece ruim, mas para vídeo ao vivo, chamadas de voz e jogos online, um dado atrasado vale menos que um dado perdido, então velocidade importa mais que perfeição. A escolha depende do que a aplicação tolera: arquivos, sites e e-mail usam TCP; streaming ao vivo e DNS costumam preferir UDP.",deep:[["TCP: entrega garantida","Numera os segmentos, espera confirmação (ACK) e retransmite o que se perdeu, entregando tudo na ordem."],["UDP: rápido e leve","Sem conexão nem confirmações, só envia datagramas; se um se perde, a aplicação decide o que fazer."],["O custo da confiabilidade","Confirmações e retransmissões geram atraso; em redes ruins, o TCP pode ficar lento esperando dados."],["Quem usa o quê","Web, e-mail e transferência de arquivos usam TCP; voz, vídeo ao vivo e jogos usam muito UDP."]],mistake:"Achar que UDP é sempre pior por ser não confiável; em tempo real, retransmitir um frame antigo só piora o atraso.",practice:"No Wireshark, capture uma navegação web e uma chamada de vídeo: compare quantos pacotes TCP mostram ACK e retransmissão com o fluxo UDP contínuo.",extra:Q("Numa chamada de vídeo ao vivo, um pacote de áudio se perde. Qual comportamento faz mais sentido?",["Esperar a retransmissão antes de tocar qualquer som seguinte","Seguir tocando o áudio novo e ignorar o pacote perdido","Encerrar a chamada e reconectar do zero"],1,"Em tempo real, o dado atrasado não serve mais; o UDP permite seguir em frente sem travar a conversa.")},
 m4l2:{theory:"Quando você digita um nome de site, seu computador não sabe para onde ir, porque a rede só entende números IP. O DNS funciona como uma agenda telefônica gigante e distribuída: ele traduz o nome amigável para o endereço IP do servidor. Sem DNS, você teria que decorar números para cada site, e qualquer mudança de servidor quebraria tudo.\n\nO DHCP resolve o outro lado do problema: ao entrar na rede, seu dispositivo pede automaticamente um endereço IP, máscara, gateway e servidor DNS, sem configuração manual. É como a recepção de um hotel entregando a chave e o mapa na chegada. Se o DHCP falhar, o sistema inventa um endereço 169.254.x.x, que só fala localmente e é um sinal clássico de problema para investigar. Entender esses dois serviços ajuda a diagnosticar boa parte das falhas comuns de conectividade no dia a dia.",deep:[["DNS traduz nomes","Consulta servidores em hierarquia e guarda respostas em cache para acelerar as próximas visitas."],["DHCP entrega o pacote completo","Além do IP, entrega máscara, gateway padrão e DNS, tudo com prazo de validade chamado lease."],["169.254 é alerta","Esse endereço automático indica que nenhum servidor DHCP respondeu à solicitação."],["Ordem da conversa DHCP","Descobrir, oferecer, solicitar e confirmar: o famoso processo DORA em quatro mensagens."]],mistake:"Culpar a internet quando só o DNS caiu: se o IP responde no ping mas o nome não abre, o problema é tradução de nomes.",practice:"No terminal, rode ipconfig ou ip addr e confira IP, gateway e DNS recebidos; depois use nslookup para ver qual IP um nome resolve.",extra:Q("Um notebook mostra IP 169.254.10.5 e não navega. Qual é a causa mais provável?",["O DNS traduziu o nome errado","O gateway bloqueou o site","Nenhum servidor DHCP respondeu e ele se autoconfigurou"],2,"Endereço 169.254.x.x é autoconfiguração após falha de DHCP; sem IP válido, gateway e DNS, não há navegação normal.")},
 m4l3:{theory:"Cada serviço de rede escuta numa porta, como apartamentos numerados num prédio. O HTTP usa a porta 80 e troca páginas em texto aberto, visível para quem interceptar. O HTTPS usa a 443 e envolve a conversa com TLS, que criptografa o conteúdo e confirma a identidade do site com um certificado, como um envelope lacrado e assinado.\n\nO SSH, na porta 22, permite controlar outro computador à distância com segurança, substituindo acessos antigos sem criptografia. Já ICMP e ARP são protocolos de apoio: o ICMP carrega mensagens de diagnóstico, como o ping que testa alcance, e o ARP descobre, dentro da rede local, qual endereço MAC corresponde a um IP, para a entrega final do quadro. Juntos, esses protocolos mostram como serviços, segurança e diagnóstico convivem na mesma rede sem se confundirem.",deep:[["Portas identificam serviços","80 HTTP, 443 HTTPS e 22 SSH são as portas padrão mais cobradas e usadas no dia a dia."],["TLS protege e autentica","Criptografa os dados e usa certificado para provar que o servidor é quem diz ser."],["Ping usa ICMP","Echo request e echo reply medem alcance e tempo de resposta, sem usar porta TCP ou UDP."],["ARP resolve localmente","Pergunta em broadcast quem tem certo IP e aprende o MAC, guardando num cache temporário."]],mistake:"Achar que ping sem resposta prova que o host está desligado; muitos firewalls bloqueiam ICMP mesmo com o serviço funcionando.",practice:"Teste no terminal: ping num gateway, depois arp -a para ver a tabela IP e MAC, e compare acessar um site por HTTP e HTTPS.",extra:Q("Você acessa o banco pelo navegador e vê o cadeado na barra de endereço. O que isso indica?",["Conexão HTTPS com TLS na porta 443, criptografada e autenticada","Conexão HTTP comum, mas com senha forte","Acesso remoto via SSH na porta 22"],0,"O cadeado indica HTTPS: HTTP protegido por TLS, normalmente na porta 443, com criptografia e certificado do servidor.")},
@@ -264,7 +287,7 @@ m7l1:{theory:"Pense no Wi-Fi como estradas de rádio invisíveis. A faixa de 2.4
 m7l2:{theory:"Segurança no Wi-Fi é a fechadura da sua rede. O WEP é uma fechadura de brinquedo, quebrável em minutos, e o WPA antigo também já caiu. O padrão mínimo hoje é WPA2 com AES, e o ideal é WPA3, que protege melhor mesmo com senhas mais fracas e dificulta ataques de dicionário offline. Senha longa e única continua essencial, porque criptografia forte com senha 12345678 é porta de aço com chave embaixo do tapete. Desative também o WPS por PIN, que virou atalho conhecido para invasores.\n\nCanal é a faixa exata onde seu rádio conversa. Em 2.4 GHz os canais se sobrepõem, e só 1, 6 e 11 não brigam entre si; usar o canal 3, por exemplo, interfere em dois vizinhos ao mesmo tempo. Em 5 GHz há muitos canais livres, então a briga é menor. Posição também conta: roteador alto, central e longe de metal, espelhos e aquários espalha melhor o sinal do que escondido atrás da TV no canto da casa.",deep:[["WPA3 é o alvo","Use WPA3, ou WPA2-AES se algum aparelho antigo não suportar; nunca WEP ou rede aberta."],["Canais 1, 6, 11","Em 2.4 GHz, escolha um desses três conforme o menos usado pelos vizinhos ao redor."],["Desligue o WPS","O PIN do WPS pode ser adivinhado por força bruta e abrir a rede sem sua senha."],["Posição manda","Alto, central e livre de obstáculos rende mais que aumentar potência no canto."]],mistake:"Esconder o nome da rede (SSID oculto) achando que isso protege: ele continua detectável e não substitui WPA3 com senha forte.",practice:"Use um analisador de Wi-Fi no celular, veja os canais dos vizinhos e ajuste seu 2.4 GHz para 1, 6 ou 11, o mais livre.",extra:Q("Você achou um roteador antigo configurado em WEP com senha curta. Qual a atitude correta?",["Trocar para WPA3 ou WPA2-AES com senha longa e desligar WPS","Manter WEP, pois senha curta é mais fácil de lembrar","Só esconder o SSID e deixar o resto como está"],0,"WEP é quebrável em minutos; WPA3/WPA2-AES com senha longa é o mínimo seguro, e o WPS por PIN deve ficar desligado.")},
 m8l1:{theory:"Firewall é o porteiro da rede: ele lê origem, destino, porta e estado da conexão, e decide quem entra, quem sai e quem fica do lado de fora. Um firewall com estado lembra das conversas que você iniciou e só aceita respostas relacionadas, bloqueando acessos inesperados vindos da internet. Regras boas seguem a ideia de negar por padrão e liberar só o necessário, porque cada porta aberta é uma janela a mais para vigiar.\n\nVPN é um túnel criptografado sobre uma rede não confiável: seus pacotes viajam dentro de outros pacotes, ilegíveis para quem espiona o caminho, como uma carta lacrada dentro de um envelope reforçado. Criptografia é a base disso tudo e também do HTTPS, SSH e WPA3: ela transforma dados legíveis em embaralhados que só quem tem a chave certa desfaz. Sem criptografia, qualquer um no caminho pode ler senhas e conteúdo; com ela, vê apenas tráfego cifrado.",deep:[["Negar por padrão","Firewall bom bloqueia tudo e libera só serviços necessários, um a um, com destino claro."],["Estado importa","Ele reconhece respostas de conexões iniciadas por você e barra o resto vindo de fora."],["VPN é túnel","Encapsula e cifra seu tráfego, protegendo em Wi-Fi público e ligando filiais com segurança."],["Cifrar sempre","HTTPS, SSH e WPA3 protegem conteúdo e senha contra leitura no caminho."]],mistake:"Achar que VPN deixa você invisível e imune: ela protege o caminho, mas não impede vírus, phishing nem rastreamento por login.",practice:"Em um Wi-Fi público, acesse só sites HTTPS e, se tiver VPN confiável, ligue-a antes de abrir e-mail ou banco.",extra:Q("No aeroporto, você precisa acessar o sistema da empresa pelo Wi-Fi aberto. Qual combinação protege melhor?",["Entrar direto, pois o Wi-Fi do aeroporto é oficial","Usar a VPN da empresa e manter HTTPS nos sites","Desligar o firewall para conectar mais rápido"],1,"A VPN cifra o caminho na rede aberta e o HTTPS protege cada site; firewall desligado só aumenta a exposição.")},
 m8l2:{theory:"Segmentação é dividir a rede em compartimentos, como portas corta-fogo em um navio: se um trecho pega fogo, o resto não afunda junto. VLANs separam departamentos, convidados e câmeras em redes lógicas distintas mesmo usando os mesmos switches, e a DMZ é a zona intermediária onde ficam servidores públicos, isolados da rede interna. Assim, um servidor web invadido não vira ponte direta para o banco de dados e os computadores dos funcionários.\n\nBoas práticas completam o desenho: menor privilégio significa cada pessoa e sistema só acessa o que precisa para trabalhar; MFA adiciona uma segunda prova além da senha; atualizações fecham falhas conhecidas; backup testado permite voltar atrás após ransomware; e logs registram o que aconteceu para investigar depois. Segurança profissional não é um produto único, é camadas trabalhando juntas, porque qualquer camada sozinha um dia falha.",deep:[["VLAN separa","Convidados, câmeras e funcionários em redes lógicas distintas, sem enxergar uns aos outros."],["DMZ isola","Servidores públicos ficam numa zona intermediária, longe da rede interna sensível."],["Menor privilégio","Cada conta só alcança o necessário; menos acesso, menor estrago se vazar."],["Backup e logs","Backup testado restaura após ataque; logs contam a história para corrigir a falha."]],mistake:"Deixar câmeras, visitas e servidores na mesma rede plana: um aparelho fraco invadido vira trampolim para tudo.",practice:"Desenhe sua casa ou empresa em 3 zonas (interna, convidados, aparelhos) e liste quem pode falar com quem.",extra:Q("Uma câmera barata da recepção foi invadida e tentou acessar o servidor financeiro. O que teria contido isso?",["Senha do Wi-Fi mais curta para facilitar","Desligar os logs para economizar espaço","Câmeras em VLAN separada, sem rota para a rede interna"],2,"Segmentação impede que um aparelho fraco invadido alcance sistemas críticos; ele fica preso no compartimento dele.")},
-m9l1:{theory:"Ping é o sonar da rede: ele envia pedidos ICMP Echo e espera as respostas, medindo se o destino responde, quanto tempo leva e se há perda de pacotes. Pingar o roteador, depois um IP público e depois um nome como um site separa problemas locais, de internet e de DNS em minutos. Já o ipconfig, ou ip a no Linux, mostra seu endereço IP, máscara, gateway e DNS, revelando de cara se você pegou um endereço válido ou um 169.254 de emergência, sinal de DHCP falhando.\n\nTraceroute mostra o caminho salto a salto, revelando em qual roteador o pacote para ou demora, usando pacotes com TTL crescente que expiram em cada etapa. Nslookup pergunta direto ao DNS e confirma se nomes viram IPs. A ordem esperta é de dentro para fora: cabo e Wi-Fi, seu IP, gateway, internet por IP, e só então DNS por nome. Essa sequência evita culpar a operadora quando o problema era só o cabo solto.",deep:[["Ping mede vida","Resposta, tempo e perda mostram alcance e qualidade; sem resposta já é uma pista."],["169.254 é alerta","Endereço começando assim indica falha de DHCP: você ficou sem IP válido da rede."],["Traceroute mapeia","Cada salto é um roteador; onde para ou atrasa, ali mora a suspeita principal."],["Nome versus IP","Se ping por IP funciona e por nome falha, o culpado provável é o DNS."]],mistake:"Pingar só um site e concluir que a internet caiu: pode ser DNS, o site, ou seu Wi-Fi; teste por etapas.",practice:"Rode ipconfig, ping no gateway, ping em 8.8.8.8 e nslookup em um site; anote em qual etapa algo falhar.",extra:Q("O ping para 8.8.8.8 funciona, mas nenhum site abre pelo nome. Qual o suspeito principal?",["DNS, pois IP responde e nome não resolve","Cabo desconectado, pois nada funcionaria","Placa de rede queimada, sem nenhum tráfego"],0,"Se o IP público responde, há internet; a falha está em traduzir nomes, trabalho do DNS.")},
+m9l1:{theory:"Ping é o sonar da rede: ele envia pedidos ICMP Echo e espera as respostas, medindo se o destino responde, quanto tempo leva e se há perda de pacotes. Pingar o roteador, depois um IP público e depois um nome como um site separa problemas locais, de internet e de DNS em minutos. Já o ipconfig /all no Windows mostra IP, máscara, gateway e DNS; no Linux, ip a mostra os endereços e ip route mostra o gateway, revelando de cara se você pegou um endereço válido ou um 169.254 de emergência, sinal de DHCP falhando.\n\nTraceroute mostra o caminho salto a salto, revelando em qual roteador o pacote para ou demora, usando pacotes com TTL crescente que expiram em cada etapa. Nslookup pergunta direto ao DNS e confirma se nomes viram IPs. A ordem esperta é de dentro para fora: cabo e Wi-Fi, seu IP, gateway, internet por IP, e só então DNS por nome. Essa sequência evita culpar a operadora quando o problema era só o cabo solto.",deep:[["Ping mede vida","Resposta, tempo e perda mostram alcance e qualidade; sem resposta já é uma pista."],["169.254 é alerta","Endereço começando assim indica falha de DHCP: você ficou sem IP válido da rede."],["Traceroute mapeia","Cada salto é um roteador; onde para ou atrasa, ali mora a suspeita principal."],["Nome versus IP","Se ping por IP funciona e por nome falha, o culpado provável é o DNS."]],mistake:"Pingar só um site e concluir que a internet caiu: pode ser DNS, o site, ou seu Wi-Fi; teste por etapas.",practice:"Rode ipconfig, ping no gateway, ping em 8.8.8.8 e nslookup em um site; anote em qual etapa algo falhar.",extra:Q("O ping para 8.8.8.8 funciona, mas nenhum site abre pelo nome. Qual o suspeito principal?",["DNS, pois IP responde e nome não resolve","Cabo desconectado, pois nada funcionaria","Placa de rede queimada, sem nenhum tráfego"],0,"Se o IP público responde, há internet; a falha está em traduzir nomes, trabalho do DNS.")},
 m9l2:{theory:"Diagnosticar rede é trabalho de detetive com roteiro, e as camadas do modelo OSI ou TCP/IP são esse roteiro. Comece de baixo: há link, cabo, sinal Wi-Fi? Depois IP, máscara e gateway estão certos? Em seguida transporte e aplicação: a porta responde, o serviço está no ar, o DNS resolve? Subir camada por camada impede pular para a conclusão errada, como reinstalar o navegador quando o problema era o cabo desconectado atrás do móvel.\n\nMétodo vale tanto quanto conhecimento: defina o sintoma exato, pergunte o que mudou, teste uma hipótese por vez e anote cada resultado. Trocar três coisas ao mesmo tempo pode até resolver, mas você nunca saberá o que era, e o problema volta sem aviso. Ao final, confirme com o usuário que voltou a funcionar no uso real, documente causa e solução, e só então encerre. Profissional não é quem chuta certo, é quem prova onde estava a falha.",deep:[["Camadas como mapa","Físico, IP, transporte e aplicação, nessa ordem, sem pular etapas do roteiro."],["Uma hipótese por vez","Mude uma coisa, teste, anote; assim a causa aparece sem confusão."],["O que mudou?","Atualização, cabo novo, roteador trocado: mudanças recentes são suspeitas número um."],["Confirmar e registrar","Teste no uso real com o usuário e documente causa e correção para o futuro."]],mistake:"Sair trocando cabo, DNS e roteador ao mesmo tempo: pode voltar, mas ninguém aprende a causa e ela retorna.",practice:"Na próxima falha, escreva sintoma, hipótese, teste e resultado em 4 linhas antes de mexer na segunda coisa.",extra:Q("Um usuário diz que a internet caiu após trocar o roteador. Qual o primeiro passo do método?",["Reinstalar o sistema operacional do computador","Verificar link, IP e gateway, camada por camada","Trocar todos os cabos e o DNS de uma vez"],1,"Começar pelas camadas baixas e pela mudança recente isola a causa sem trocar tudo no escuro.")},
 m10l1:{theory:"Nuvem é, no fundo, o computador de outra pessoa organizado em escala gigante: data centers com milhares de servidores, energia redundante, refrigeração e links de várias operadoras. Nela, redes também são virtuais: você cria VPCs, sub-redes, rotas e firewalls por software em minutos, sem passar cabo nenhum. Isso permite montar em uma tarde uma estrutura que antes levava meses de compra e instalação, e desmontar quando não precisa mais, pagando pelo uso.\n\nAlta disponibilidade é projetar para falhar sem cair: servidores duplicados em zonas diferentes, balanceadores distribuindo pedidos entre máquinas saudáveis e bancos de dados replicados. Se um servidor morre, o balanceador para de mandar tráfego para ele e o usuário nem percebe. Redundância custa mais, então o profissional equilibra risco e orçamento: sistema crítico ganha cópias em regiões distintas, enquanto um site simples pode viver bem com bem menos.",deep:[["Rede virtual","VPC, sub-redes e rotas criadas por software, sem hardware físico para instalar."],["Balanceador distribui","Ele reparte pedidos entre servidores saudáveis e desvia dos que caíram."],["Zonas separadas","Cópias em prédios ou regiões distintas sobrevivem a falha local, energia ou link."],["Redundância tem preço","Quanto mais cópias e distância, maior o custo; dimensione pelo risco real."]],mistake:"Achar que nuvem nunca cai ou que backup é automático: sem redundância e backup configurados, um erro apaga tudo igual.",practice:"Desenhe um site com 2 servidores atrás de um balanceador e marque o que acontece se um deles desligar.",extra:Q("Um servidor da loja virtual caiu no pico de vendas, mas o site continuou no ar. O que explica isso?",["O DNS guardou o site inteiro em cache","A internet ficou mais rápida naquele dia","Balanceador desviou o tráfego para servidores saudáveis redundantes"],2,"Alta disponibilidade com redundância e balanceamento mantém o serviço mesmo com uma máquina fora.")},
 m10l2:{theory:"SDN separa o cérebro da rede dos músculos: no modelo tradicional cada switch decide sozinho; com SDN, um controlador central enxerga tudo e programa os equipamentos, que só executam o encaminhamento. É o plano de controle, que decide o caminho, separado do plano de dados, que move os pacotes. Isso facilita automação, políticas consistentes e mudanças rápidas em redes grandes, como orquestrar uma orquestra com um maestro em vez de cada músico improvisando.\n\nNa internet global, quem conversa entre redes é o BGP: ele troca rotas entre sistemas autônomos, que são redes sob uma mesma administração, como operadoras e grandes empresas, escolhendo caminhos por políticas, não só por distância. No IPv6 avançado, o SLAAC deixa o aparelho montar o próprio endereço a partir do anúncio do roteador, sem servidor DHCP, e o fe80::/10 é o endereço link-local, válido só no trecho local, usado para vizinhos e para o próprio gateway se anunciar.",deep:[["Controle versus dados","SDN centraliza decisões no controlador e deixa switches só encaminhando pacotes."],["BGP entre AS","Sistemas autônomos trocam rotas por BGP, seguindo políticas de cada operadora."],["SLAAC autoconfigura","O aparelho cria seu IPv6 ouvindo o anúncio do roteador, sem DHCP obrigatório."],["fe80 é local","Endereço link-local fe80::/10 só vale no enlace e não é roteado para fora."]],mistake:"Confundir BGP com protocolo interno: dentro da empresa mandam OSPF e similares; BGP é entre redes diferentes, na internet.",practice:"Rode um traceroute para um site distante e imagine cada bloco de saltos como um sistema autônomo diferente.",extra:Q("Seu computador pegou um endereço fe80:: e um IPv6 global via SLAAC. Para que serve o fe80::?",["Comunicação só no enlace local, como falar com o gateway","Acesso direto a qualquer site do mundo","Substituir o endereço MAC da placa de rede"],0,"O fe80::/10 é link-local: vale apenas no trecho local e não atravessa roteadores.")}
@@ -283,45 +306,209 @@ ALL_LESSONS.forEach(l=>l.quiz.forEach((q,i)=>{ questionIndex[`${l.id}:${i}`]={..
 
 /* ---------- Estado (localStorage) ---------- */
 const STORE_KEY = "redes-com-paco:v1";
+const BACKUP_KEY = "redes-com-paco:v1:backup";
+const STATE_VERSION = 2;
 const defaultState = () => ({
+  version:STATE_VERSION,
   name:"", xp:0, streak:0, lastStudy:"", completed:{}, quizBest:{},
-  review:{}, certificates:[], customLessons:[], missions:{}, installDismissed:false
+  review:{}, certificates:[], customLessons:[], missions:{}, installDismissed:false,
+  dailyCaps:{date:"",lab:0,subnet:0,review:0}
 });
+const isPlainObject = (v) => !!v && typeof v==="object" && !Array.isArray(v);
+const clampInt = (v,min,max,fallback=0) => {
+  const n=Number(v);
+  return Number.isFinite(n) ? Math.min(max,Math.max(min,Math.floor(n))) : fallback;
+};
+const cleanString = (v,max=200) => typeof v==="string" ? v.slice(0,max) : "";
+/* Sanitiza qualquer estado (antigo, importado ou adulterado) sem apagar o
+   progresso válido: tipos errados viram valores seguros, números são
+   limitados e só IDs reais de aulas/questões sobrevivem. */
+function sanitizeState(raw){
+  const out=defaultState();
+  if(!isPlainObject(raw)) return out;
+  out.name=cleanString(raw.name,80);
+  out.xp=clampInt(raw.xp,0,1000000);
+  out.streak=clampInt(raw.streak,0,100000);
+  out.lastStudy=parseDayKey(raw.lastStudy) ? raw.lastStudy : "";
+  out.installDismissed=raw.installDismissed===true;
+  if(isPlainObject(raw.completed)){
+    for(const id of Object.keys(raw.completed)){
+      if(lessonById[id] && raw.completed[id]===true) out.completed[id]=true;
+    }
+  }
+  if(isPlainObject(raw.quizBest)){
+    for(const id of Object.keys(raw.quizBest)){
+      if(lessonById[id]) out.quizBest[id]=clampInt(raw.quizBest[id],0,lessonById[id].quiz.length);
+    }
+  }
+  if(isPlainObject(raw.review)){
+    for(const qid of Object.keys(raw.review)){
+      const item=raw.review[qid];
+      if(!questionIndex[qid] || !isPlainObject(item)) continue;
+      const ease=Number(item.ease);
+      out.review[qid]={
+        ease:Number.isFinite(ease)?Math.min(2.8,Math.max(1.3,ease)):2.5,
+        interval:clampInt(item.interval,0,365),
+        reps:clampInt(item.reps,0,100000),
+        lapses:clampInt(item.lapses,0,100000),
+        due:parseDayKey(item.due)?item.due:todayKey(),
+        seen:clampInt(item.seen,0,1000000),
+        correct:clampInt(item.correct,0,1000000)
+      };
+      if(out.review[qid].correct>out.review[qid].seen) out.review[qid].correct=out.review[qid].seen;
+    }
+  }
+  if(Array.isArray(raw.certificates)){
+    const seenCert=new Set();
+    for(const c of raw.certificates.slice(0,100)){
+      if(!isPlainObject(c)) continue;
+      const id=cleanString(c.id,60);
+      if(!id || seenCert.has(id)) continue;
+      seenCert.add(id);
+      out.certificates.push({
+        id,
+        module:cleanString(c.module,120)||"Módulo",
+        date:parseDayKey(c.date)?c.date:todayKey(),
+        hours:clampInt(c.hours,0,1000),
+        name:cleanString(c.name,80)||"Aluno(a) do Paco",
+        code:cleanString(c.code,40)
+      });
+    }
+  }
+  if(Array.isArray(raw.customLessons)){
+    for(const c of raw.customLessons.slice(0,100)){
+      if(!isPlainObject(c)) continue;
+      const title=cleanString(c.title,160).trim();
+      const body=cleanString(c.body,8000).trim();
+      if(title && body) out.customLessons.push({title,body});
+    }
+  }
+  if(isPlainObject(raw.missions) && parseDayKey(raw.missions.date)){
+    out.missions={
+      date:raw.missions.date,
+      lesson:raw.missions.lesson===true,
+      review:raw.missions.review===true,
+      lab:raw.missions.lab===true
+    };
+  }
+  if(isPlainObject(raw.dailyCaps) && parseDayKey(raw.dailyCaps.date)){
+    out.dailyCaps={
+      date:raw.dailyCaps.date,
+      lab:clampInt(raw.dailyCaps.lab,0,100000),
+      subnet:clampInt(raw.dailyCaps.subnet,0,100000),
+      review:clampInt(raw.dailyCaps.review,0,100000)
+    };
+  }
+  return out;
+}
+function storageGet(key){
+  try{ return typeof localStorage!=="undefined" ? localStorage.getItem(key) : null; }catch(e){ return null; }
+}
+function storageSet(key,value){
+  try{
+    if(typeof localStorage==="undefined") return false;
+    localStorage.setItem(key,value);
+    return true;
+  }catch(e){ return false; }
+}
 let state = loadState();
 function loadState(){
+  const raw=storageGet(STORE_KEY);
+  if(!raw) return defaultState();
   try{
-    const raw = localStorage.getItem(STORE_KEY);
-    return raw ? {...defaultState(), ...JSON.parse(raw)} : defaultState();
-  }catch(e){ return defaultState(); }
+    return sanitizeState(JSON.parse(raw));
+  }catch(e){
+    /* JSON corrompido: guarda o original para recuperação manual antes
+       de qualquer save() sobrescrever a chave principal. */
+    if(!storageGet(BACKUP_KEY)) storageSet(BACKUP_KEY,raw);
+    return defaultState();
+  }
 }
-function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} renderCounters(); }
+let saveWarned=false;
+function save(){
+  const ok=storageSet(STORE_KEY,JSON.stringify(state));
+  if(!ok && !saveWarned){
+    saveWarned=true;
+    if(typeof document!=="undefined") setTimeout(()=>toast("⚠️ Não consegui salvar neste aparelho (armazenamento cheio ou bloqueado). Exporte seu progresso na aba Mais."),0);
+  }
+  if(ok) saveWarned=false;
+  renderCounters();
+  return ok;
+}
+function serializeProgress(){
+  return JSON.stringify({
+    app:"redes-com-paco", kind:"progresso", version:STATE_VERSION,
+    exportedAt:new Date().toISOString(), state:sanitizeState(state)
+  },null,2);
+}
+function parseProgressImport(text){
+  const data=JSON.parse(text);
+  const raw=isPlainObject(data) && isPlainObject(data.state) ? data.state : data;
+  if(!isPlainObject(raw)) throw new Error("formato inválido");
+  if(isPlainObject(data) && data.app && data.app!=="redes-com-paco") throw new Error("arquivo de outro app");
+  return sanitizeState(raw);
+}
 function level(){ return Math.floor(state.xp/200)+1; }
 function gems(){ return Math.floor(state.xp/10); }
-function hearts(){ return Object.keys(state.completed).length; }
+function completedCount(){ return ALL_LESSONS.filter(l=>state.completed[l.id]===true).length; }
+function hearts(){ return completedCount(); }
+function effectiveStreak(){
+  if(!state.lastStudy) return 0;
+  if(state.lastStudy===todayKey() || state.lastStudy===addDays(-1)) return state.streak;
+  if(state.lastStudy>todayKey()) return state.streak;
+  return 0;
+}
 function touchStreak(){
   const today=todayKey();
   if(state.lastStudy===today) return;
+  if(state.lastStudy>today) return;
   const yesterday=addDays(-1);
   state.streak = state.lastStudy===yesterday ? state.streak+1 : 1;
   state.lastStudy=today;
 }
-function addXP(amount){
-  state.xp += amount;
+function capsToday(){
+  const today=todayKey();
+  if(state.dailyCaps.date!==today) state.dailyCaps={date:today,lab:0,subnet:0,review:0};
+  return state.dailyCaps;
+}
+/* Concede XP com teto diário por fonte (lab/subnetting/revisão), para
+   operações repetidas não farmarem nível. Retorna o XP realmente dado. */
+const XP_DAILY_CAPS={lab:10,subnet:25,review:50};
+function awardXP(source,amount){
+  const caps=capsToday();
+  const cap=XP_DAILY_CAPS[source];
+  let granted=clampInt(amount,0,100000);
+  if(cap!==undefined){
+    granted=Math.max(0,Math.min(granted,cap-(caps[source]||0)));
+    caps[source]=(caps[source]||0)+granted;
+  }
+  if(granted>0) state.xp+=granted;
   touchStreak();
   save();
+  return granted;
 }
-function isUnlocked(lesson){
+function addXP(amount){
+  const granted=clampInt(amount,0,100000);
+  if(granted>0) state.xp+=granted;
+  touchStreak();
+  save();
+  return granted;
+}
+function isUnlocked(lesson,completed=state.completed){
   const idx = ALL_LESSONS.findIndex(l=>l.id===lesson.id);
   if(idx<=0) return true;
-  return !!state.completed[ALL_LESSONS[idx-1].id] || !!state.completed[lesson.id];
+  return completed[ALL_LESSONS[idx-1].id]===true || completed[lesson.id]===true;
 }
 function currentLesson(){ return ALL_LESSONS.find(l=>!state.completed[l.id]) || ALL_LESSONS[ALL_LESSONS.length-1]; }
-function progressPct(){ return Math.round(100*Object.keys(state.completed).filter(id=>lessonById[id]).length/ALL_LESSONS.length); }
-function moduleDone(m){ return m.lessons.every(l=>state.completed[l.id]); }
+function progressPct(){ return Math.round(100*completedCount()/ALL_LESSONS.length); }
+function moduleDone(m){ return m.lessons.every(l=>state.completed[l.id]===true); }
 
 function toast(msg){
-  const t=$("#toast"); t.textContent=msg; t.classList.remove("hidden");
-  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.add("hidden"),3200);
+  const t=$("#toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t=setTimeout(()=>t.classList.remove("show"),String(msg).length>90?6500:3400);
 }
 function confetti(){
   const box=$("#confetti"); const colors=["#58cc02","#1cb0f6","#ffc800","#ff9600","#ce82ff"];
@@ -335,39 +522,86 @@ function confetti(){
   }
 }
 function renderCounters(){
-  $("#c-streak").textContent=state.streak;
+  if(typeof document==="undefined") return;
+  const streakEl=$("#c-streak"); if(!streakEl) return;
+  streakEl.textContent=effectiveStreak();
   $("#c-xp").textContent=gems();
   $("#c-hearts").textContent=hearts();
   const due=dueReviewItems().length;
   const badge=$("#review-badge");
   badge.textContent=due; badge.classList.toggle("hidden",due===0);
+  badge.setAttribute("aria-label",due?`${due} revisão(ões) vencida(s)`:"");
 }
 
-/* ---------- Navegação ---------- */
+/* ---------- Navegação (hash, para o botão voltar funcionar) ---------- */
 let view="home";
-function navigate(next){
+let activeSession=false; /* aula ou revisão em andamento */
+let routingFromHash=false;
+function setHash(route){
+  if(typeof location==="undefined") return;
+  const target="#/"+route;
+  if(location.hash!==target){
+    routingFromHash=true;
+    location.hash=target;
+    setTimeout(()=>{ routingFromHash=false; },0);
+  }
+}
+function navigate(next,opts={}){
   view=next;
-  $$(".nav-btn").forEach(b=>b.classList.toggle("is-active",b.dataset.nav===next));
+  activeSession=false;
+  $$(".nav-btn").forEach(b=>{
+    const active=b.dataset.nav===next;
+    b.classList.toggle("is-active",active);
+    if(active) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+  });
   const views={home:renderHome,learn:renderLearn,review:renderReview,lab:renderLab,tutor:renderTutor,more:renderMore};
   (views[next]||renderHome)();
-  $("#app").focus({preventScroll:true});
-  window.scrollTo({top:0,behavior:"smooth"});
+  if(!opts.keepHash) setHash(next);
+  if(!opts.keepScroll){
+    $("#app").focus({preventScroll:true});
+    window.scrollTo({top:0,behavior:scrollBehavior()});
+  }
 }
-document.addEventListener("click",(e)=>{
-  const nav=e.target.closest("[data-nav]");
-  if(nav){ navigate(nav.dataset.nav); return; }
-  const open=e.target.closest("[data-open-lesson]");
-  if(open){ openLesson(open.dataset.openLesson); }
-});
+function routeFromHash(){
+  const raw=(location.hash||"").replace(/^#\/?/,"");
+  const [head,arg]=raw.split("/");
+  if(head==="lesson" && arg && lessonById[arg]){ openLesson(arg,{fromHash:true}); return; }
+  const views=["home","learn","review","lab","tutor","more"];
+  navigate(views.includes(head)?head:"home",{keepHash:true});
+}
+if(typeof document!=="undefined"){
+  document.addEventListener("click",(e)=>{
+    const nav=e.target.closest("[data-nav]");
+    if(nav){ navigate(nav.dataset.nav); return; }
+    const open=e.target.closest("[data-open-lesson]");
+    if(open){ openLesson(open.dataset.openLesson); }
+  });
+  window.addEventListener("hashchange",()=>{ if(!routingFromHash) routeFromHash(); });
+  /* Outra aba salvou: recarrega o estado sanitizado sem interromper a
+     tela atual (aula/revisão em andamento mantém suas respostas). */
+  window.addEventListener("storage",(e)=>{
+    if(e.key!==STORE_KEY || !e.newValue) return;
+    try{
+      state=sanitizeState(JSON.parse(e.newValue));
+      renderCounters();
+      toast("🔄 Progresso atualizado a partir de outra aba.");
+    }catch(err){ /* valor inválido de outra aba: mantém o estado atual */ }
+  });
+}
 
 /* ---------- Início ---------- */
 let deferredInstall=null;
-window.addEventListener("beforeinstallprompt",(e)=>{
+if(typeof window!=="undefined") window.addEventListener("beforeinstallprompt",(e)=>{
   e.preventDefault(); deferredInstall=e;
   $("#install-top").classList.remove("hidden");
   if(view==="home") renderHome();
 });
-window.addEventListener("appinstalled",()=>{ deferredInstall=null; toast("🎉 Paco instalado! Abra pelo ícone na tela inicial."); });
+if(typeof window!=="undefined") window.addEventListener("appinstalled",()=>{
+  deferredInstall=null;
+  const top=$("#install-top"); if(top) top.classList.add("hidden");
+  toast("🎉 Paco instalado! Abra pelo ícone na tela inicial.");
+  if(view==="home") renderHome();
+});
 
 function missionsToday(){
   const today=todayKey();
@@ -378,7 +612,7 @@ function missionsToday(){
   return state.missions;
 }
 function missionRow(done,label,xp){
-  return `<p>${done?"✅":"⬜"} ${esc(label)} <span class="muted">(+${xp} XP)</span></p>
+  return `<p>${done?"✅":"⬜"} ${esc(label)} <span class="muted">(vale ${xp} XP na atividade)</span></p>
   <div class="progress" aria-hidden="true"><i style="width:${done?100:0}%"></i></div>`;
 }
 function renderHome(){
@@ -386,9 +620,11 @@ function renderHome(){
   const due=dueReviewItems().length;
   const m=missionsToday();
   const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const canInstall = !!deferredInstall || /android|iphone|ipad|ipod/i.test(navigator.userAgent||"");
   $("#app").innerHTML=`
+  <h1 class="sr-only">Início do Redes com Paco</h1>
   <section class="hero">
-    <div class="paco" data-paco="happy"></div>
+    <div class="paco" data-paco="happy" aria-hidden="true"></div>
     <div class="speech">${state.name?`Oi, ${esc(state.name)}!`:"Oi! Eu sou o Paco!"}<br>
     <span class="muted" style="font-size:.95rem">Vamos aprender redes um pacotinho de cada vez?</span></div>
   </section>
@@ -397,13 +633,13 @@ function renderHome(){
     <article class="card">
       <h2>Nível ${level()} · ${state.xp} XP</h2>
       <div class="progress" role="progressbar" aria-valuenow="${progressPct()}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso geral"><i style="width:${progressPct()}%"></i></div>
-      <p class="muted">${progressPct()}% da trilha · ${hearts()} de ${ALL_LESSONS.length} aulas concluídas · 🔥 ${state.streak} dia(s) de sequência</p>
-      <button class="btn" data-open-lesson="${cur.id}">▶ Continuar: ${esc(cur.title)}</button>
+      <p class="muted">${progressPct()}% da trilha · ${hearts()} de ${ALL_LESSONS.length} aulas concluídas · 🔥 ${effectiveStreak()} dia(s) de sequência</p>
+      <button type="button" class="btn" data-open-lesson="${cur.id}">▶ Continuar: ${esc(cur.title)}</button>
     </article>
     <article class="card">
       <h2>🧠 Revisão de hoje</h2>
       <p>${due?`Você tem <b>${due} questão(ões)</b> esperando na fila do Paco.`:"Nenhuma revisão vencida agora. Faça uma aula e eu guardo as questões para o dia certo."}</p>
-      <button class="btn btn-blue" data-nav="review">Abrir revisão</button>
+      <button type="button" class="btn btn-blue" data-nav="review">Abrir revisão</button>
     </article>
     <article class="card">
       <h2>🎯 Missões diárias</h2>
@@ -411,7 +647,7 @@ function renderHome(){
       ${missionRow(m.review,"Fazer uma revisão",5)}
       ${missionRow(m.lab,"Testar um ping no laboratório",10)}
     </article>
-    ${state.installDismissed||installed?"":`<article class="card">
+    ${state.installDismissed||installed||!canInstall?"":`<article class="card">
       <h2>📱 Leve o Paco no bolso: instale o app!</h2>
       <p class="muted">Android/Chrome: menu ⋮ → <b>Instalar app</b>.<br>iPhone/Safari: Compartilhar → <b>Adicionar à Tela de Início</b>.</p>
       <p>
@@ -425,7 +661,7 @@ function renderHome(){
     <div class="stat-row">
       ${MODULES.map(mod=>`<div class="stat"><b>${moduleDone(mod)?"👑":mod.lessons.filter(l=>state.completed[l.id]).length+"/"+mod.lessons.length}</b><small>${esc(mod.title)}</small></div>`).join("")}
     </div>
-    <p><button class="btn btn-blue" data-nav="learn">Ver caminho completo</button></p>
+    <p><button type="button" class="btn btn-blue" data-nav="learn">Ver caminho completo</button></p>
   </section>`;
   paintPacos();
   const installBtn=$("#install-card");
@@ -445,18 +681,23 @@ async function promptInstall(){
     toast("No Android: menu ⋮ → Instalar app. No iPhone/Safari: Compartilhar → Adicionar à Tela de Início.");
   }
 }
-$("#install-top").addEventListener("click",promptInstall);
+if(typeof document!=="undefined") $("#install-top").addEventListener("click",promptInstall);
 
 /* ---------- Trilha ---------- */
+/* Fundo do cabeçalho da unidade: mesmo matiz, tom escuro o bastante
+   para texto branco passar no contraste AA. O nó mantém a cor viva. */
+const UNIT_DARK={"#58cc02":"#2e7d00","#1cb0f6":"#0b6fa4","#ff9600":"#9a5b00","#ce82ff":"#7b2dbe","#ff4b4b":"#c62828","#00b8a9":"#00796b","#f59e0b":"#92580a","#7c3aed":"#6d28d9","#0891b2":"#0e7490","#db2777":"#be185d"};
+function unitColor(mod){ return UNIT_DARK[mod.color]||mod.color; }
 function renderLearn(){
   const cur=currentLesson();
   $("#app").innerHTML=`
-  <section class="hero"><div class="paco small" data-paco="happy"></div>
+  <h1 class="sr-only">Trilha de aprendizagem</h1>
+  <section class="hero"><div class="paco small" data-paco="happy" aria-hidden="true"></div>
     <div class="speech">Siga o caminho, um nó de cada vez. O nó azul pulsante é onde você está!</div>
   </section>
   ${MODULES.map((mod,mi)=>`
     <section aria-label="Módulo ${mi+1}: ${esc(mod.title)}">
-      <div class="unit" style="background:${mod.color}">
+      <div class="unit" style="background:${unitColor(mod)}">
         <h2>Unidade ${mi+1} · ${esc(mod.title)}</h2><p>${esc(mod.desc)}</p>
       </div>
       <div class="path">
@@ -466,29 +707,42 @@ function renderLearn(){
         const isCur=l.id===cur.id && !done;
         return `<div class="node-wrap">
           ${isCur?'<span class="start-bubble">COMEÇAR</span>':""}
-          <button class="node ${done?"done":unlocked?"":"locked"} ${isCur?"current":""}"
+          <button type="button" class="node ${done?"done":unlocked?"":"locked"} ${isCur?"current":""}"
             style="background:${done?mod.color:isCur?"#1cb0f6":mod.color}"
-            data-open-lesson="${l.id}" ${unlocked?"":"disabled"}
-            aria-label="${esc(l.title)}${done?", concluída":unlocked?"":", bloqueada"}">
+            data-open-lesson="${l.id}" ${unlocked?"":'aria-disabled="true"'}
+            aria-label="${esc(l.title)}${done?`, concluída, melhor quiz ${state.quizBest[l.id]||0} de ${l.quiz.length}`:unlocked?"":", bloqueada"}">
             ${done?'<span class="crown" aria-hidden="true">👑</span>✓':unlocked?esc(l.icon):"🔒"}
           </button>
-          <span class="node-label">${esc(l.title)}</span>
+          <span class="node-label">${esc(l.title)}${done?`<br><small class="muted">Quiz ${state.quizBest[l.id]||0}/${l.quiz.length}</small>`:""}</span>
         </div>`;
       }).join("")}
       </div>
     </section>`).join("")}`;
   paintPacos(); renderCounters();
+  const currentNode=$(".node.current");
+  if(currentNode) setTimeout(()=>currentNode.scrollIntoView({block:"center",behavior:scrollBehavior()}),60);
 }
 
 /* ---------- Aula + Quiz ---------- */
 const STEPS=["Analogia","Teoria","Visualizar","Exemplo","Aprofundando","Na prática","Resumo","Quiz"];
-function openLesson(id){
+function openLesson(id,opts={}){
   const lesson=lessonById[id];
   if(!lesson) return;
-  if(!isUnlocked(lesson)){ toast("🔒 Conclua a aula anterior para desbloquear esta."); return; }
+  if(!isUnlocked(lesson)){ toast("🔒 Conclua a aula anterior para desbloquear esta."); if(opts.fromHash) navigate("learn"); return; }
+  view="learn";
+  activeSession=true;
+  $$(".nav-btn").forEach(b=>{
+    const active=b.dataset.nav==="learn";
+    b.classList.toggle("is-active",active);
+    if(active) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+  });
+  if(!opts.fromHash) setHash("lesson/"+lesson.id);
   let step=0;
   const answers=new Array(lesson.quiz.length).fill(null);
+  /* Opções embaralhadas na exibição; answers guarda o índice original. */
+  const optionOrder=lesson.quiz.map(q=>shuffled(q.options.map((_,i)=>i)));
   let checked=false;
+  let reviewScheduled=false;
 
   function draw(){
     const pct=Math.round(100*step/(STEPS.length-1));
@@ -510,24 +764,27 @@ function openLesson(id){
       ${lesson.quiz.map((q,qi)=>`
         <article class="card" style="margin-bottom:1rem">
           <h3>${qi+1}. ${esc(q.q)}</h3>
-          ${q.options.map((opt,oi)=>{
+          <div role="group" aria-label="Opções da questão ${qi+1}">
+          ${optionOrder[qi].map((oi)=>{
+            const opt=q.options[oi];
             let cls="option";
             if(answers[qi]===oi) cls+=" selected";
             if(checked && oi===q.answer) cls+=" correct";
             if(checked && answers[qi]===oi && oi!==q.answer) cls+=" wrong";
-            return `<button type="button" class="${cls}" data-answer="${qi}:${oi}" ${checked?"disabled":""}>${esc(opt)}</button>`;
+            return `<button type="button" class="${cls}" data-answer="${qi}:${oi}" aria-pressed="${answers[qi]===oi}" ${checked?"disabled":""}>${esc(opt)}</button>`;
           }).join("")}
-          ${checked?`<div class="feedback ${answers[qi]===q.answer?"good":"bad"}">
+          </div>
+          ${checked?`<div class="feedback ${answers[qi]===q.answer?"good":"bad"}" aria-live="polite">
             ${answers[qi]===q.answer?"🎉 Isso aí!":"💡 Quase!"} ${esc(q.explain)}
           </div>`:""}
         </article>`).join("")}
-      ${checked?`<div class="hero"><div class="paco small" data-paco="${answers.every((a,i)=>a===lesson.quiz[i].answer)?"celebrate":"think"}"></div>
-        <div class="speech">${answers.every((a,i)=>a===lesson.quiz[i].answer)?"Perfeito! Você mandou bem demais!":"Bom esforço! O que você errou volta hoje na Revisão, para fixar."}</div></div>`:""}
+      ${checked?`<div class="hero"><div class="paco small" data-paco="${answers.every((a,i)=>a===lesson.quiz[i].answer)?"celebrate":"think"}" aria-hidden="true"></div>
+        <div class="speech">${answers.every((a,i)=>a===lesson.quiz[i].answer)?"Perfeito! Você mandou bem demais!":answers.filter((a,i)=>a===lesson.quiz[i].answer).length>=2?"Muito bem! O que você errou volta hoje na Revisão, para fixar.":"Quase lá! Para concluir a aula, acerte pelo menos 2 de 3. Reveja as explicações e tente de novo — as erradas já entraram na Revisão de hoje."}</div></div>`:""}
       </section>`;
     }
     $("#app").innerHTML=`
       <div class="lesson-head">
-        <button class="icon-btn" data-nav="learn" aria-label="Voltar para a trilha">✕</button>
+        <button type="button" class="icon-btn" data-nav="learn" aria-label="Voltar para a trilha">✕</button>
         <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso da aula"><i style="width:${pct}%"></i></div>
         <span class="pill">+30 XP</span>
       </div>
@@ -539,30 +796,47 @@ function openLesson(id){
         ${step>0&&!checked?'<button class="btn btn-ghost" id="lesson-back" type="button">Voltar</button>':""}
         ${step<STEPS.length-1?'<button class="btn" id="lesson-next" type="button">Continuar</button>':""}
         ${step===STEPS.length-1&&!checked?'<button class="btn" id="quiz-check" type="button">Corrigir quiz</button>':""}
-        ${checked?'<button class="btn" id="lesson-finish" type="button">Concluir aula</button>':""}
+        ${checked?'<button class="btn" id="lesson-finish" type="button">Concluir aula</button><button class="btn btn-ghost" id="quiz-retry" type="button">Refazer quiz</button>':""}
       </p>`;
     paintPacos();
     $$("[data-answer]").forEach(btn=>btn.onclick=()=>{
       const [qi,oi]=btn.dataset.answer.split(":").map(Number);
       answers[qi]=oi; draw();
+      const again=$(`[data-answer="${qi}:${oi}"]`);
+      if(again) again.focus({preventScroll:true});
     });
-    const back=$("#lesson-back"); if(back) back.onclick=()=>{step--;draw();};
-    const next=$("#lesson-next"); if(next) next.onclick=()=>{step++;draw();window.scrollTo(0,0);};
+    const focusStep=()=>{ const h=$("#app h1, #app h2"); if(h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } };
+    const back=$("#lesson-back"); if(back) back.onclick=()=>{step--;draw();focusStep();};
+    const next=$("#lesson-next"); if(next) next.onclick=()=>{step++;draw();window.scrollTo({top:0,behavior:scrollBehavior()});focusStep();};
     const check=$("#quiz-check");
     if(check) check.onclick=()=>{
       if(answers.some(a=>a===null)){ toast("Responda todas as questões antes de corrigir."); return; }
       checked=true;
-      lesson.quiz.forEach((q,i)=>scheduleReview(`${lesson.id}:${i}`,answers[i]===q.answer,true));
+      if(!reviewScheduled){
+        reviewScheduled=true;
+        lesson.quiz.forEach((q,i)=>scheduleReview(`${lesson.id}:${i}`,answers[i]===q.answer,true));
+      }
       draw();
+      const fb=$(".feedback");
+      if(fb) fb.scrollIntoView({block:"center",behavior:scrollBehavior()});
+    };
+    const retry=$("#quiz-retry");
+    if(retry) retry.onclick=()=>{
+      answers.fill(null); checked=false; draw(); focusStep();
     };
     const finish=$("#lesson-finish");
     if(finish) finish.onclick=()=>{
-      const first=!state.completed[lesson.id];
-      state.completed[lesson.id]=true;
       const score=answers.filter((a,i)=>a===lesson.quiz[i].answer).length;
+      const first=!state.completed[lesson.id];
       state.quizBest[lesson.id]=Math.max(state.quizBest[lesson.id]||0,score);
-      missionsToday().lesson=true;
-      if(first) addXP(30); else save();
+      if(first && score<2){
+        save();
+        toast("Para concluir, acerte pelo menos 2 de 3. Você consegue!");
+        return;
+      }
+      state.completed[lesson.id]=true;
+      ensureReviewSeed();
+      if(first){ missionsToday().lesson=true; addXP(30); } else save();
       maybeCertificate(lesson);
       confetti();
       toast(first?`🎉 Aula concluída! +30 XP`:"Aula revisitada. Muito bem!");
@@ -574,19 +848,19 @@ function openLesson(id){
 }
 
 /* ---------- Revisão inteligente (SM-2 simplificado) ---------- */
-function scheduleReview(qid, correct, fromQuiz=false){
-  const today=todayKey();
-  const item=state.review[qid]||{ease:2.5,interval:0,reps:0,lapses:0,due:today,seen:0,correct:0};
+const REVIEW_MAX_INTERVAL=365;
+function nextReviewItem(prev,correct,fromQuiz=false,today=todayKey()){
+  const item=prev?{...prev}:{ease:2.5,interval:0,reps:0,lapses:0,due:today,seen:0,correct:0};
   item.seen++;
   if(correct){
     item.correct++;
     item.reps++;
-    if(fromQuiz && item.reps===1) item.interval=3;
-    else if(item.reps===1) item.interval=1;
+    if(item.reps===1) item.interval=fromQuiz?3:1;
     else if(item.reps===2) item.interval=3;
     else item.interval=Math.max(4,Math.round(item.interval*item.ease));
+    item.interval=Math.min(REVIEW_MAX_INTERVAL,item.interval);
     item.ease=Math.min(2.8,item.ease+0.05);
-    item.due=addDays(item.interval);
+    item.due=addDays(item.interval,today);
   }else{
     item.lapses++;
     item.reps=0;
@@ -594,31 +868,45 @@ function scheduleReview(qid, correct, fromQuiz=false){
     item.ease=Math.max(1.3,item.ease-0.2);
     item.due=today;
   }
+  return item;
+}
+function scheduleReview(qid, correct, fromQuiz=false){
+  const today=todayKey();
+  const existing=state.review[qid];
+  /* Reagendar só quando a questão está devida (ou é nova): refazer o quiz
+     da aula no mesmo dia não infla o espaçamento. Erro sempre reagenda,
+     para a questão voltar hoje. */
+  if(existing && existing.seen>0 && existing.due>today && correct) return existing;
+  const item=nextReviewItem(existing,correct,fromQuiz,today);
   state.review[qid]=item;
   save();
   return item;
 }
 function ensureReviewSeed(){
   // Aulas já concluídas entram como questões novas, se ainda não existirem.
+  let changed=false;
   Object.keys(state.completed).forEach(lessonId=>{
     const lesson=lessonById[lessonId];
     if(!lesson) return;
     lesson.quiz.forEach((q,i)=>{
       const qid=`${lessonId}:${i}`;
-      if(!state.review[qid]) state.review[qid]={ease:2.5,interval:0,reps:0,lapses:0,due:todayKey(),seen:0,correct:0};
+      if(!state.review[qid]){
+        state.review[qid]={ease:2.5,interval:0,reps:0,lapses:0,due:todayKey(),seen:0,correct:0};
+        changed=true;
+      }
     });
   });
+  return changed;
 }
 function dueReviewItems(){
-  ensureReviewSeed();
   const today=todayKey();
   return Object.entries(state.review)
-    .filter(([qid,item])=>questionIndex[qid] && item.due<=today)
+    .filter(([qid,item])=>questionIndex[qid] && item && item.due<=today)
     .sort((a,b)=>(b[1].lapses-a[1].lapses)||a[1].due.localeCompare(b[1].due))
     .map(([qid,item])=>({qid,item,q:questionIndex[qid]}));
 }
 function renderReview(){
-  ensureReviewSeed();
+  if(ensureReviewSeed()) save();
   const items=Object.values(state.review);
   const due=dueReviewItems();
   const fresh=items.filter(i=>i.seen===0).length;
@@ -633,8 +921,9 @@ function renderReview(){
     return `<div><small>${esc(label)}</small>${count}</div>`;
   }).join("");
   $("#app").innerHTML=`
-  <section class="hero"><div class="paco" data-paco="think"></div>
-    <div class="speech">Eu escolho o dia certo de cada questão: errou, volta hoje. Acertou, volta em 1 dia, 3 dias e cada vez mais longe.</div>
+  <h1 class="sr-only">Revisão inteligente</h1>
+  <section class="hero"><div class="paco" data-paco="think" aria-hidden="true"></div>
+    <div class="speech">Eu escolho o dia certo de cada questão: errou, volta hoje. Acertou, ela volta em poucos dias e cada vez mais longe.</div>
   </section>
   <div class="grid">
     <article class="card stat"><b>${due.length}</b>Vencidas hoje</article>
@@ -648,44 +937,59 @@ function renderReview(){
     <p class="muted">Algoritmo SM-2, o mesmo espírito do Anki: intervalos crescem com a sua facilidade.</p>
     ${due.length?`<button class="btn" id="review-start" type="button">Começar revisão · ${due.length} questão(ões)</button>`
       :`<p>🎉 Fila zerada por hoje. Faça uma aula nova para eu guardar questões futuras.</p>
-        <button class="btn btn-blue" data-nav="learn">Ir para a trilha</button>`}
+        <button type="button" class="btn btn-blue" data-nav="learn">Ir para a trilha</button>`}
   </section>`;
   paintPacos(); renderCounters();
   const start=$("#review-start");
   if(start) start.onclick=()=>runReview(due.map(d=>d.qid));
 }
 function runReview(queue){
-  let index=0, score=0;
-  const secondChance=[];
+  activeSession=true;
+  let index=0, score=0, xpGranted=0;
+  let secondChance=[];
+  let inSecondChance=false;
   function draw(){
     if(index>=queue.length){
-      if(secondChance.length){ queue=secondChance.splice(0); index=0; toast("Segunda chance: vamos rever as que escaparam!"); draw(); return; }
+      if(secondChance.length && !inSecondChance){
+        /* Uma única rodada extra de reforço: sem XP e sem reagendar.
+           O agendamento vale pela primeira resposta da sessão. */
+        queue=secondChance.splice(0); index=0; inSecondChance=true;
+        toast("Segunda chance: só reforço, sem pressa!");
+        draw(); return;
+      }
       missionsToday().review=true; save(); confetti();
-      $("#app").innerHTML=`<section class="hero"><div class="paco" data-paco="celebrate"></div>
-        <div class="speech">Revisão concluída! Você acertou ${score} vez(es) e ganhou XP por cada acerto.</div></section>
-        <p><button class="btn" data-nav="review">Voltar para Revisar</button></p>`;
+      $("#app").innerHTML=`<section class="hero"><div class="paco" data-paco="celebrate" aria-hidden="true"></div>
+        <div class="speech">Revisão concluída! Você acertou ${score} de primeira e ganhou ${xpGranted} XP.</div></section>
+        <p><button type="button" class="btn" data-nav="review">Voltar para Revisar</button></p>`;
       paintPacos(); return;
     }
     const qid=queue[index];
     const q=questionIndex[qid];
     const item=state.review[qid]||{};
+    const order=shuffled(q.options.map((_,i)=>i));
     let selected=null, checked=false;
     $("#app").innerHTML=`
       <div class="lesson-head">
-        <button class="icon-btn" data-nav="review" aria-label="Sair da revisão">✕</button>
-        <div class="progress"><i style="width:${Math.round(100*index/queue.length)}%"></i></div>
+        <button type="button" class="icon-btn" data-nav="review" aria-label="Sair da revisão">✕</button>
+        <div class="progress" role="progressbar" aria-valuenow="${Math.round(100*index/queue.length)}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso da revisão"><i style="width:${Math.round(100*index/queue.length)}%"></i></div>
         <span class="pill">${index+1}/${queue.length}</span>
       </div>
-      <div class="pills"><span class="pill on">Revisão de hoje</span>
+      <div class="pills"><span class="pill on">${inSecondChance?"Segunda chance (reforço)":"Revisão de hoje"}</span>
       ${item.lapses?`<span class="pill">Você já tropeçou aqui ${item.lapses}x</span>`:""}
       <span class="pill">${esc(q.lessonTitle)}</span></div>
-      <article class="card"><h2>${esc(q.q)}</h2><div id="review-options"></div><div id="review-feedback"></div></article>
+      <article class="card"><h2>${esc(q.q)}</h2><div id="review-options" role="group" aria-label="Opções de resposta"></div><div id="review-feedback" aria-live="polite"></div></article>
       <p style="margin-top:1rem"><button class="btn" id="review-check" type="button">Corrigir</button></p>`;
     const box=$("#review-options");
-    q.options.forEach((opt,oi)=>{
+    order.forEach((oi)=>{
       const b=document.createElement("button");
-      b.type="button"; b.className="option"; b.textContent=opt;
-      b.onclick=()=>{ if(checked) return; selected=oi; $$(".option",box).forEach(x=>x.classList.remove("selected")); b.classList.add("selected"); };
+      b.type="button"; b.className="option"; b.textContent=q.options[oi];
+      b.setAttribute("aria-pressed","false");
+      b.onclick=()=>{
+        if(checked) return;
+        selected=oi;
+        $$(".option",box).forEach(x=>{ x.classList.remove("selected"); x.setAttribute("aria-pressed","false"); });
+        b.classList.add("selected"); b.setAttribute("aria-pressed","true");
+      };
       box.appendChild(b);
     });
     $("#review-check").onclick=(e)=>{
@@ -693,20 +997,27 @@ function runReview(queue){
       if(!checked){
         checked=true;
         const ok=selected===q.answer;
-        scheduleReview(qid,ok,false);
-        if(ok){ score++; addXP(5); }
-        else if(!secondChance.includes(qid)) secondChance.push(qid);
+        let granted=0;
+        if(!inSecondChance){
+          scheduleReview(qid,ok,false);
+          if(ok){ score++; granted=awardXP("review",5); xpGranted+=granted; }
+          else if(!secondChance.includes(qid)) secondChance.push(qid);
+        }
         $$(".option",box).forEach((b,oi)=>{
           b.disabled=true;
-          if(oi===q.answer) b.classList.add("correct");
-          if(oi===selected && !ok) b.classList.add("wrong");
+          if(order[oi]===q.answer) b.classList.add("correct");
+          if(order[oi]===selected && !ok) b.classList.add("wrong");
         });
         $("#review-feedback").innerHTML=`
-          <div class="hero" style="margin-top:1rem"><div class="paco small" data-paco="${ok?"celebrate":"think"}"></div>
-          <div class="speech">${ok?"🎉 +5 XP! Essa vai voltar mais longe.":"💡 Sem problema: ela volta hoje e você tem segunda chance nesta sessão."}</div></div>
+          <div class="hero" style="margin-top:1rem"><div class="paco small" data-paco="${ok?"celebrate":"think"}" aria-hidden="true"></div>
+          <div class="speech">${inSecondChance
+            ? (ok?"Isso! Agora fixou.":"Sem problema: ela volta na revisão de hoje para você tentar de novo.")
+            : ok?(granted?`🎉 +${granted} XP! Essa vai voltar mais longe.`:"🎉 Isso aí! (teto de XP de revisão de hoje atingido)")
+            :"💡 Sem problema: ela volta hoje e você tem uma segunda chance de reforço nesta sessão."}</div></div>
           <div class="feedback ${ok?"good":"bad"}">${esc(q.explain)}</div>`;
         paintPacos();
         e.target.textContent=index+1>=queue.length&&!secondChance.length?"Terminar":"Continuar";
+        e.target.focus({preventScroll:true});
       }else{
         index++; draw();
       }
@@ -716,55 +1027,104 @@ function runReview(queue){
 }
 
 /* ---------- Treinador de subnetting ---------- */
-function ipToInt(ip){ return ip.split(".").reduce((a,p)=>((a<<8)+Number(p))>>>0,0); }
+/* Parsing estrito de IPv4: 4 octetos decimais 0-255, sem hex, sem faltar
+   nem sobrar parte. Retorna o inteiro ou null. */
+function parseIPv4(ip){
+  if(typeof ip!=="string") return null;
+  const parts=ip.trim().split(".");
+  if(parts.length!==4) return null;
+  let n=0;
+  for(const part of parts){
+    if(!/^(0|[1-9]\d{0,2})$/.test(part)) return null;
+    const v=Number(part);
+    if(v>255) return null;
+    n=((n<<8)+v)>>>0;
+  }
+  return n;
+}
+function isValidIPv4(ip){ return parseIPv4(ip)!==null; }
+function ipToInt(ip){
+  const n=parseIPv4(ip);
+  return n===null?0:n;
+}
 function intToIp(n){ return [24,16,8,0].map(s=>(n>>>s)&255).join("."); }
+function maskFromPrefix(prefix){
+  if(!Number.isInteger(prefix)||prefix<0||prefix>32) return null;
+  return prefix===0?0:(0xffffffff << (32-prefix))>>>0;
+}
 function subnetInfo(ip,prefix){
-  const mask=prefix===0?0:(0xffffffff << (32-prefix))>>>0;
-  const network=(ipToInt(ip)&mask)>>>0;
+  const addr=parseIPv4(ip);
+  const mask=maskFromPrefix(prefix);
+  if(addr===null||mask===null) return null;
+  const network=(addr&mask)>>>0;
   const broadcast=(network | (~mask>>>0))>>>0;
+  const total=Math.pow(2,32-prefix);
+  const hosts=prefix>=31?0:total-2;
   return {mask:intToIp(mask),network:intToIp(network),broadcast:intToIp(broadcast),
-    first:intToIp(network+1),last:intToIp(broadcast-1),
-    hosts:prefix>=31?0:Math.pow(2,32-prefix)-2,total:Math.pow(2,32-prefix)};
+    first:hosts>0?intToIp(network+1):null,
+    last:hosts>0?intToIp(broadcast-1):null,
+    hosts,total,prefix};
 }
 function renderSubnet(el){
   let current=null;
+  function distractors(kind,info,prefix){
+    const out=new Set();
+    const add=(v)=>{ if(v!==null && String(v)!==String(current.answer)) out.add(String(v)); };
+    if(kind==="mask"){
+      [prefix-2,prefix-1,prefix+1,prefix+2].forEach(pf=>{
+        const m=maskFromPrefix(pf);
+        if(m!==null) add(intToIp(m));
+      });
+    }else if(kind==="hosts"){
+      [prefix-1,prefix+1,prefix-2,prefix+2].forEach(pf=>{
+        if(pf>=0&&pf<=32) add(Math.max(0,Math.pow(2,32-pf)-2));
+      });
+      add(info.total);
+    }else{
+      const base=kind==="network"?parseIPv4(info.network):parseIPv4(info.broadcast);
+      const block=info.total;
+      [base-block,base+block,base-block*2,base+block*2].forEach(v=>{
+        if(v>=0&&v<=0xffffffff) add(intToIp(v>>>0));
+      });
+      /* vizinhos dentro do bloco, plausíveis mas errados */
+      add(intToIp((base+1)>>>0));
+      add(intToIp((base-1)>>>0));
+    }
+    return shuffled([...out]).slice(0,3);
+  }
   function newExercise(){
-    const prefix=[24,25,26,27,28,16][Math.floor(Math.random()*6)];
-    const ip=`192.168.${Math.floor(Math.random()*8)}.${Math.floor(Math.random()*220)+10}`;
+    const prefix=[8,16,24,25,26,27,28,29,30][Math.floor(Math.random()*9)];
+    const ip=prefix<=16
+      ? `10.${Math.floor(Math.random()*200)+1}.${Math.floor(Math.random()*200)+1}.${Math.floor(Math.random()*220)+10}`
+      : `192.168.${Math.floor(Math.random()*8)}.${Math.floor(Math.random()*220)+10}`;
     const info=subnetInfo(ip,prefix);
     const kinds=[
-      {label:`Qual é o endereço de rede de ${ip}/${prefix}?`,answer:info.network},
-      {label:`Qual é o broadcast de ${ip}/${prefix}?`,answer:info.broadcast},
-      {label:`Quantos hosts úteis tem uma rede /${prefix}?`,answer:String(info.hosts)},
-      {label:`Qual é a máscara de /${prefix}?`,answer:info.mask}
+      {kind:"network",label:`Qual é o endereço de rede de ${ip}/${prefix}?`,answer:info.network},
+      {kind:"broadcast",label:`Qual é o broadcast de ${ip}/${prefix}?`,answer:info.broadcast},
+      {kind:"hosts",label:`Quantos hosts úteis tem uma rede /${prefix}?`,answer:String(info.hosts)},
+      {kind:"mask",label:`Qual é a máscara de /${prefix}?`,answer:info.mask}
     ];
     current=kinds[Math.floor(Math.random()*kinds.length)];
-    const wrongs=new Set();
-    while(wrongs.size<3){
-      if(current.answer.includes(".")){
-        const parts=current.answer.split(".").map(Number);
-        parts[3]=(parts[3]+[16,32,64,128][Math.floor(Math.random()*4)])%256;
-        wrongs.add(parts.join("."));
-      }else{
-        wrongs.add(String(Math.max(0,Number(current.answer)+[2,14,32,-2][Math.floor(Math.random()*4)])));
-      }
-      wrongs.delete(current.answer);
-    }
-    const options=[current.answer,...wrongs].sort(()=>Math.random()-.5);
+    const options=shuffled([current.answer,...distractors(current.kind,info,prefix)]);
     el.innerHTML=`<h2>🧮 Treinador de subnetting</h2>
       <p><b>${esc(current.label)}</b></p>
-      <div id="subnet-options"></div><div id="subnet-feedback"></div>
+      <div id="subnet-options" role="group" aria-label="Opções de resposta"></div><div id="subnet-feedback" aria-live="polite"></div>
       <p><button class="btn btn-blue" id="subnet-new" type="button">Novo exercício</button></p>`;
     const box=$("#subnet-options",el);
     options.forEach(opt=>{
       const b=document.createElement("button");
       b.type="button"; b.className="option"; b.textContent=opt;
+      b.setAttribute("aria-pressed","false");
       b.onclick=()=>{
         const ok=opt===current.answer;
-        $$(".option",box).forEach(x=>{x.disabled=true; if(x.textContent===current.answer)x.classList.add("correct");});
+        $$(".option",box).forEach(x=>{
+          x.disabled=true;
+          x.setAttribute("aria-pressed",x===b?"true":"false");
+          if(x.textContent===current.answer)x.classList.add("correct");
+        });
         if(!ok) b.classList.add("wrong");
-        if(ok) addXP(5);
-        $("#subnet-feedback",el).innerHTML=`<div class="feedback ${ok?"good":"bad"}">${ok?"🎉 +5 XP! ":"💡 "}Resposta: <b>${esc(current.answer)}</b>. Rede ${info.network}, broadcast ${info.broadcast}, hosts úteis ${info.hosts}, máscara ${info.mask}.</div>`;
+        const granted=ok?awardXP("subnet",5):0;
+        $("#subnet-feedback",el).innerHTML=`<div class="feedback ${ok?"good":"bad"}">${ok?(granted?`🎉 +${granted} XP! `:"🎉 Isso aí! (teto de XP do treinador de hoje atingido) "):"💡 "}Resposta: <b>${esc(current.answer)}</b>. Rede ${info.network}, broadcast ${info.broadcast}, hosts úteis ${info.hosts}, máscara ${info.mask}.</div>`;
       };
       box.appendChild(b);
     });
@@ -782,20 +1142,128 @@ let labDevices=[
 ];
 let labSeq=5, labSelected=1;
 function prefixFromMask(mask){
-  if(!mask) return null;
-  const bits=mask.split(".").map(p=>Number(p).toString(2).padStart(8,"0")).join("");
+  const n=parseIPv4(mask);
+  if(n===null) return null;
+  const bits=n.toString(2).padStart(32,"0");
   if(!/^1*0*$/.test(bits)) return null;
-  return bits.indexOf("0")===-1?32:bits.indexOf("0");
+  const firstZero=bits.indexOf("0");
+  return firstZero===-1?32:firstZero;
 }
 function sameNetwork(a,b,mask){
   const p=prefixFromMask(mask);
-  if(p===null||!a||!b) return false;
-  return subnetInfo(a,p).network===subnetInfo(b,p).network;
+  if(p===null) return false;
+  const ia=subnetInfo(a,p), ib=subnetInfo(b,p);
+  return !!ia && !!ib && ia.network===ib.network;
+}
+function labDeviceByName(name){ return labDevices.find(d=>d.name===name); }
+/* Caminho real no grafo de conexões (arestas nos dois sentidos). */
+function labPath(from,to){
+  if(!from||!to) return null;
+  const prev=new Map([[from.id,null]]);
+  const queue=[from];
+  while(queue.length){
+    const cur=queue.shift();
+    if(cur.id===to.id){
+      const path=[];
+      let node=cur;
+      while(node){ path.unshift(node); node=prev.get(node.id); }
+      return path;
+    }
+    const neighbors=new Set();
+    if(cur.connect){
+      const target=labDeviceByName(cur.connect);
+      if(target) neighbors.add(target);
+    }
+    labDevices.forEach(d=>{ if(d.connect===cur.name) neighbors.add(d); });
+    neighbors.forEach(n=>{
+      if(!prev.has(n.id)){ prev.set(n.id,cur); queue.push(n); }
+    });
+  }
+  return null;
+}
+function labVlan(d){
+  const v=Number(d.vlan);
+  return Number.isInteger(v)&&v>=1&&v<=4094?v:1;
+}
+function validateLabDevice(candidate,selfId){
+  const errors=[];
+  if(!candidate.name) errors.push("Dê um nome ao dispositivo.");
+  if(labDevices.some(d=>d.id!==selfId && d.name.toLowerCase()===candidate.name.toLowerCase()))
+    errors.push(`Já existe um dispositivo chamado ${candidate.name}. Use outro nome.`);
+  if(candidate.ip && !isValidIPv4(candidate.ip)) errors.push(`IP inválido: ${candidate.ip}. Use 4 números de 0 a 255, ex.: 192.168.1.10.`);
+  if(candidate.ip && labDevices.some(d=>d.id!==selfId && d.ip===candidate.ip))
+    errors.push(`IP duplicado: ${candidate.ip} já está em outro dispositivo.`);
+  if(candidate.mask && prefixFromMask(candidate.mask)===null)
+    errors.push(`Máscara inválida: ${candidate.mask}. Exemplos válidos: 255.255.255.0 (/24), 255.255.255.128 (/25).`);
+  if(candidate.ip && candidate.type!=="Switch" && !candidate.mask)
+    errors.push("Informe a máscara junto com o IP, ex.: 255.255.255.0.");
+  if(candidate.gateway && !isValidIPv4(candidate.gateway)) errors.push(`Gateway inválido: ${candidate.gateway}.`);
+  if(candidate.gateway && candidate.gateway===candidate.ip) errors.push("O gateway não pode ser o próprio IP do dispositivo.");
+  if(candidate.vlan!=="" && candidate.vlan!==null && candidate.vlan!==undefined){
+    const v=Number(candidate.vlan);
+    if(!Number.isInteger(v)||v<1||v>4094) errors.push("VLAN deve ser um número inteiro de 1 a 4094.");
+  }
+  if(candidate.connect){
+    if(candidate.connect===candidate.name) errors.push("Um dispositivo não pode conectar nele mesmo.");
+    else if(!labDevices.some(d=>d.id!==selfId && d.name===candidate.connect))
+      errors.push(`Conexão para ${candidate.connect}, que não existe no laboratório.`);
+  }
+  return errors;
+}
+function labPingProblems(from,to){
+  const problems=[];
+  if(!from||!to){ problems.push("Escolha origem e destino com IP configurado."); return problems; }
+  if(from.id===to.id) problems.push("Origem e destino são o mesmo dispositivo. Escolha outro destino.");
+  for(const d of [from,to]){
+    if(!isValidIPv4(d.ip)) problems.push(`IP inválido em ${d.name}: ${d.ip||"(vazio)"}.`);
+    const prefix=prefixFromMask(d.mask);
+    if(prefix===null) problems.push(`Máscara inválida em ${d.name}: confira ${d.mask||"(vazia)"}.`);
+    else if(prefix<=30 && isValidIPv4(d.ip)){
+      const info=subnetInfo(d.ip,prefix);
+      if(d.ip===info.network) problems.push(`${d.name} está usando o endereço de rede ${info.network}, que não pode ser de um aparelho.`);
+      if(d.ip===info.broadcast) problems.push(`${d.name} está usando o broadcast ${info.broadcast}, que não pode ser de um aparelho.`);
+    }
+    if(!d.connect && !labDevices.some(other=>other.connect===d.name))
+      problems.push(`${d.name} não está conectado a nada. Conecte-o a um switch.`);
+    if(d.connect && !labDeviceByName(d.connect))
+      problems.push(`${d.name} está conectado em ${d.connect}, que não existe no laboratório.`);
+  }
+  if(labDevices.some(d=>d.id!==from.id && d.id!==to.id && d.ip && (d.ip===from.ip||d.ip===to.ip)))
+    problems.push("Há outro dispositivo com o mesmo IP de um dos extremos. Corrija a duplicidade.");
+  if(from.ip===to.ip && from.id!==to.id) problems.push(`IP duplicado: ${from.name} e ${to.name} usam ${from.ip}.`);
+  if(labVlan(from)!==labVlan(to))
+    problems.push(`VLAN diferente: ${from.name} está na VLAN ${labVlan(from)} e ${to.name} na VLAN ${labVlan(to)}. Sem roteamento entre VLANs, eu não atravesso.`);
+  const path=labPath(from,to);
+  if(!path) problems.push(`Não há caminho de cabos entre ${from.name} e ${to.name}. Confira as conexões com switches e roteadores.`);
+  const local=sameNetwork(from.ip,to.ip,from.mask) && sameNetwork(to.ip,from.ip,to.mask);
+  const asymmetric=sameNetwork(from.ip,to.ip,from.mask)!==sameNetwork(to.ip,from.ip,to.mask);
+  if(asymmetric && !problems.length)
+    problems.push("Máscaras assimétricas: um lado acha que é rede local e o outro não, então a resposta não volta. Iguale as máscaras ou ajuste o gateway.");
+  if(!local && !asymmetric){
+    if(!from.gateway) problems.push(`Destino fora da rede local e ${from.name} está sem gateway. Configure o gateway para eu sair da rede.`);
+    else if(!isValidIPv4(from.gateway)) problems.push(`Gateway inválido: ${from.gateway}.`);
+    else if(from.gateway===from.ip) problems.push("O gateway não pode ser o próprio IP da origem.");
+    else if(!sameNetwork(from.ip,from.gateway,from.mask)) problems.push(`Gateway errado: ${from.gateway} não está na mesma rede de ${from.ip}/${from.mask}. Eu nem consigo entregar o pacote na portaria.`);
+    else{
+      const gw=labDevices.find(d=>d.ip===from.gateway);
+      if(!gw) problems.push(`Gateway ${from.gateway} não existe no laboratório. Adicione um roteador com esse IP.`);
+      else if(gw.type!=="Roteador") problems.push(`Gateway ${from.gateway} é ${gw.name} (${gw.type}), não um roteador. A portaria precisa ser um roteador.`);
+      else if(!labPath(from,gw)) problems.push(`Não há caminho de ${from.name} até o gateway ${gw.name}. Confira os cabos.`);
+      else if(labVlan(from)!==labVlan(gw)) problems.push(`O gateway ${gw.name} está na VLAN ${labVlan(gw)}, diferente da VLAN ${labVlan(from)} de ${from.name}.`);
+      if(to.gateway && to.gateway!==to.ip){
+        const backGw=labDevices.find(d=>d.ip===to.gateway);
+        if(!backGw || backGw.type!=="Roteador" || !sameNetwork(to.ip,to.gateway,to.mask))
+          problems.push(`${to.name} não tem gateway de volta válido, então a resposta não retorna.`);
+      }
+    }
+  }
+  return problems;
 }
 function renderLab(){
   const sel=labDevices.find(d=>d.id===labSelected)||labDevices[0];
   $("#app").innerHTML=`
-  <section class="hero"><div class="paco small" data-paco="happy"></div>
+  <h1 class="sr-only">Laboratório virtual</h1>
+  <section class="hero"><div class="paco small" data-paco="happy" aria-hidden="true"></div>
     <div class="speech">Monte sua redezinha, configure os endereços e me mande num ping. Se algo estiver errado, eu te conto onde tropecei.</div>
   </section>
   <p class="chips">
@@ -805,7 +1273,7 @@ function renderLab(){
   </p>
   <section class="lab-stage" aria-label="Topologia da rede">
     <div class="devices">
-    ${labDevices.map(d=>`<button type="button" class="device ${sel&&d.id===sel.id?"selected":""}" data-device="${d.id}" aria-label="Selecionar ${esc(d.name)}">
+    ${labDevices.map(d=>`<button type="button" class="device ${sel&&d.id===sel.id?"selected":""}" data-device="${d.id}" aria-pressed="${sel&&d.id===sel.id}" aria-label="Selecionar ${esc(d.name)}">
       <span class="ico" aria-hidden="true">${d.icon}</span>${esc(d.name)}
       <small>${esc(d.ip||"sem IP")}${d.vlan?` · VLAN ${d.vlan}`:""}</small>
       <small>↔ ${esc(d.connect||"sem conexão")}</small>
@@ -814,7 +1282,7 @@ function renderLab(){
     <div id="packet" class="packet hidden" aria-hidden="true">📦</div>
   </section>
   ${sel?`<section class="card" style="margin-top:1rem">
-    <h2>${sel.icon} Configurar ${esc(sel.name)}</h2>
+    <h2>${esc(sel.icon)} Configurar ${esc(sel.name)}</h2>
     <div class="grid">
       <div><label for="lab-name">Nome</label><input id="lab-name" value="${esc(sel.name)}"></div>
       <div><label for="lab-ip">Endereço IP</label><input id="lab-ip" value="${esc(sel.ip)}" placeholder="192.168.1.10" inputmode="decimal"></div>
@@ -845,74 +1313,83 @@ function renderLab(){
   $$("[data-add]").forEach(b=>b.onclick=()=>{
     const type=b.dataset.add;
     const icon=type==="PC"?"💻":type==="Switch"?"⭐":"🚦";
-    const count=labDevices.filter(d=>d.type===type).length+1;
-    const d={id:labSeq++,type,icon,name:`${type}-${count}`,ip:type==="Switch"?"":`192.168.1.${30+labSeq}`,mask:type==="Switch"?"":"255.255.255.0",gateway:type==="PC"?"192.168.1.1":"",vlan:10,connect:""};
+    let count=labDevices.filter(d=>d.type===type).length+1;
+    while(labDevices.some(d=>d.name===`${type}-${count}`)) count++;
+    let host=30+labSeq;
+    while(host<=250 && labDevices.some(d=>d.ip===`192.168.1.${host}`)) host++;
+    const d={id:labSeq++,type,icon,name:`${type}-${count}`,ip:type==="Switch"||host>250?"":`192.168.1.${host}`,mask:type==="Switch"?"":"255.255.255.0",gateway:type==="PC"?"192.168.1.1":"",vlan:10,connect:""};
     labDevices.push(d); labSelected=d.id; renderLab();
   });
   $$("[data-device]").forEach(b=>b.onclick=()=>{ labSelected=Number(b.dataset.device); renderLab(); });
   const saveBtn=$("#lab-save");
   if(saveBtn) saveBtn.onclick=()=>{
-    Object.assign(sel,{
-      name:$("#lab-name").value.trim()||sel.name,
+    const candidate={
+      name:$("#lab-name").value.trim(),
       ip:$("#lab-ip").value.trim(), mask:$("#lab-mask").value.trim(),
       gateway:$("#lab-gateway").value.trim(),
-      vlan:Number($("#lab-vlan").value)||"",
+      vlan:$("#lab-vlan").value===""?"":Number($("#lab-vlan").value),
       connect:$("#lab-connect").value
-    });
+    };
+    const errors=validateLabDevice(candidate,sel.id);
+    if(errors.length){ toast("⚠️ "+errors[0]); return; }
+    const oldName=sel.name;
+    Object.assign(sel,candidate);
+    if(oldName!==sel.name) labDevices.forEach(d=>{ if(d.connect===oldName) d.connect=sel.name; });
     toast("✅ Configuração salva no laboratório."); renderLab();
   };
   const remove=$("#lab-remove");
   if(remove) remove.onclick=()=>{
+    const removedName=sel.name;
     labDevices=labDevices.filter(d=>d.id!==sel.id);
+    labDevices.forEach(d=>{ if(d.connect===removedName) d.connect=""; });
     labSelected=labDevices[0]?.id; renderLab();
   };
-  $("#ping-run").onclick=()=>{
+  const pingBtn=$("#ping-run");
+  if(pingBtn) pingBtn.onclick=()=>{
+    if(pingBtn.disabled) return;
     const from=labDevices.find(d=>d.name===$("#ping-from").value);
     const to=labDevices.find(d=>d.name===$("#ping-to").value);
     const result=$("#ping-result");
-    const problems=[];
-    if(!from||!to) problems.push("Escolha origem e destino com IP configurado.");
-    else{
-      if(from.id===to.id) problems.push("Origem e destino são o mesmo dispositivo. Escolha outro destino.");
-      if(!from.connect && from.type!=="Switch") problems.push(`${from.name} não está conectado a nada. Conecte-o a um switch.`);
-      if(from.vlan && to.vlan && Number(from.vlan)!==Number(to.vlan)) problems.push(`VLAN diferente: ${from.name} está na VLAN ${from.vlan} e ${to.name} na VLAN ${to.vlan}. Sem roteamento entre VLANs, eu não atravesso.`);
-      const local=sameNetwork(from.ip,to.ip,from.mask||"255.255.255.0");
-      if(!local){
-        if(!from.gateway) problems.push(`Destino fora da rede local e ${from.name} está sem gateway. Configure o gateway para eu sair da rede.`);
-        else if(!sameNetwork(from.ip,from.gateway,from.mask||"255.255.255.0")) problems.push(`Gateway errado: ${from.gateway} não está na mesma rede de ${from.ip}/${from.mask}. Eu nem consigo entregar o pacote na portaria.`);
-        else if(!labDevices.some(d=>d.ip===from.gateway)) problems.push(`Gateway ${from.gateway} não existe no laboratório. Adicione um roteador com esse IP.`);
-      }
-      if(prefixFromMask(from.mask)===null) problems.push(`Máscara inválida em ${from.name}: confira ${from.mask||"(vazia)"}.`);
-    }
+    const problems=labPingProblems(from,to);
     const packet=$("#packet");
-    packet.classList.remove("hidden");
-    packet.style.left="8%"; packet.style.top="42%";
-    requestAnimationFrame(()=>{ packet.style.left=problems.length?"46%":"86%"; packet.style.top=problems.length?"62%":"42%"; });
+    pingBtn.disabled=true;
+    pingBtn.setAttribute("aria-busy","true");
+    const originalLabel=pingBtn.textContent;
+    pingBtn.textContent="Enviando… 📦";
+    result.innerHTML=`<p class="muted">Paco a caminho…</p>`;
+    if(packet){
+      packet.classList.remove("hidden");
+      packet.style.left="8%"; packet.style.top="42%";
+      requestAnimationFrame(()=>{ packet.style.left=problems.length?"46%":"86%"; packet.style.top=problems.length?"62%":"42%"; });
+    }
     setTimeout(()=>{
-      missionsToday().lab=true;
+      pingBtn.disabled=false;
+      pingBtn.removeAttribute("aria-busy");
+      pingBtn.textContent=originalLabel;
       if(problems.length){
         result.innerHTML=`<div class="feedback bad"><b>❌ Ping falhou.</b><ul>${problems.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`;
       }else{
-        addXP(10);
-        result.innerHTML=`<div class="feedback good"><b>✅ Resposta de ${esc(to.ip)}: tempo=1ms.</b> Eu fui e voltei sem tropeçar. +10 XP pelo teste!</div>`;
+        missionsToday().lab=true;
+        const granted=awardXP("lab",10);
+        result.innerHTML=`<div class="feedback good"><b>✅ Resposta de ${esc(to.ip)}: tempo=1ms.</b> Eu fui e voltei sem tropeçar.${granted?` +${granted} XP pelo teste!`:" (XP do laboratório de hoje já coletado)"}</div>`;
         confetti();
       }
       save();
-    },1250);
+    },prefersReducedMotion()?150:1250);
   };
 }
 
 /* ---------- Tutor offline ---------- */
 const TUTOR=[
- {keys:["dns","nome","site não abre","nslookup"],title:"DNS, a agenda de contatos",
+ {keys:["dns","site não abre","site nao abre","nslookup","não abre o site","nao abre o site"],title:"DNS, a agenda de contatos",
   text:"Você fala o nome (exemplo.com) e o DNS devolve o número (IP). Sem DNS, o navegador não sabe para onde me entregar, mesmo com a internet funcionando.",
   example:"Teste com: nslookup exemplo.com — se não responder, troque o DNS para 1.1.1.1 ou 8.8.8.8 e teste de novo.",
   challenge:"Mini-desafio: se ping 1.1.1.1 funciona, mas ping exemplo.com falha, onde está o problema? (Resposta: provavelmente no DNS.)"},
- {keys:["dhcp","ip automático","169.254"],title:"DHCP, a recepção do hotel",
+ {keys:["dhcp","ip automático","ip automatico","169.254"],title:"DHCP, a recepção do hotel",
   text:"Ao entrar na rede, o DHCP entrega IP, máscara, gateway e DNS automaticamente. É a recepção entregando a chave do quarto sem você preencher ficha.",
   example:"IP começando com 169.254 costuma indicar que o aparelho não achou o servidor DHCP e se deu um endereço sozinho.",
   challenge:"Mini-desafio: um PC novo pegou 169.254.10.5. O que você verifica primeiro? (Cabo/Wi-Fi e o serviço DHCP do roteador.)"},
- {keys:["tcp","udp","confiável","rápido"],title:"TCP x UDP",
+ {keys:["tcp","udp","confiável","confiavel","rápido","rapido"],title:"TCP x UDP",
   text:"TCP é carta registrada: confirma, ordena e reenvia. UDP é recado rápido sem confirmação. Arquivos pedem TCP; vídeo ao vivo e jogos pedem UDP.",
   example:"Download usa TCP para vir perfeito. Chamada de vídeo usa UDP para não travar.",
   challenge:"Mini-desafio: um jogo online prefere TCP ou UDP? (UDP, pela baixa latência.)"},
@@ -920,7 +1397,7 @@ const TUTOR=[
   text:"Pense num bolo de camadas: física é o cabo, rede é o IP, transporte é TCP/UDP e aplicação é o site. Diagnosticar por camada evita trocar tudo de uma vez.",
   example:"Cabo solto = camada 1. IP errado = camada 3. Site fora do ar = camada 7.",
   challenge:"Mini-desafio: Wi-Fi conectado, mas sem IP. Em que camada você olha primeiro? (Rede/DHCP.)"},
- {keys:["subnet","sub-rede","máscara","cidr","/24","/26"],title:"Subnetting, fatiando a pizza",
+ {keys:["subnet","sub-rede","subrede","sub rede","máscara","mascara","cidr","/24","/26"],title:"Subnetting, fatiando a pizza",
   text:"A máscara separa rede e host. /24 tem 254 hosts úteis; /26 tem 62 por sub-rede. O primeiro endereço é a rede, o último é o broadcast.",
   example:"192.168.1.10/24 está na rede 192.168.1.0, com broadcast 192.168.1.255.",
   challenge:"Mini-desafio: quantos hosts úteis tem um /26? (62. Treine mais no treinador da aba Mais.)"},
@@ -928,15 +1405,15 @@ const TUTOR=[
   text:"VLAN separa redes logicamente no mesmo switch. Porta access pertence a uma VLAN; trunk carrega várias com marcação 802.1Q.",
   example:"Vendas na VLAN 10 e financeiro na VLAN 20, isolados sem comprar outro switch.",
   challenge:"Mini-desafio: dois PCs em VLANs diferentes pingam direto? (Não, precisam de roteamento.)"},
- {keys:["wi-fi","wifi","wireless","canal","wpa"],title:"Wi-Fi sem briga pelo ar",
+ {keys:["wi-fi","wifi","wi fi","wireless","canal","wpa","sinal fraco"],title:"Wi-Fi sem briga pelo ar",
   text:"2.4 GHz vai longe e atravessa parede; 5/6 GHz são rápidos de perto. Use WPA3 ou WPA2 forte e canais livres: 1, 6 ou 11 em 2.4 GHz.",
   example:"Wi-Fi lento só num cômodo pode ser canal congestionado ou AP mal posicionado, não falta de velocidade do plano.",
   challenge:"Mini-desafio: perto do roteador, qual banda tende a ser mais rápida? (5 GHz.)"},
- {keys:["firewall","segurança","vpn","criptografia"],title:"Firewall e VPN",
+ {keys:["firewall","segurança","seguranca","vpn","criptografia"],title:"Firewall e VPN",
   text:"Firewall é o segurança com a lista de quem passa. VPN é um túnel criptografado dentro da rua pública. Criptografia embaralha o conteúdo para só o destino ler.",
   example:"Num café, a VPN da empresa protege seu acesso como se estivesse no escritório.",
   challenge:"Mini-desafio: liberar só a porta 443 para um servidor web é trabalho de quem? (Do firewall.)"},
- {keys:["ping","traceroute","diagnóstico","não funciona","sem internet"],title:"Diagnosticando com o Paco",
+ {keys:["ping","traceroute","tracert","diagnóstico","diagnostico","não funciona","nao funciona","sem internet","icmp"],title:"Diagnosticando com o Paco",
   text:"Siga as pegadas: conexão física/Wi-Fi, pegou IP?, ping no gateway, ping num IP público, ping pelo nome. Cada teste corta metade do problema.",
   example:"Ping no gateway ok + ping pelo nome falhando = desconfie do DNS.",
   challenge:"Mini-desafio: nenhum aparelho navega, mas o Wi-Fi conecta. Você olha o PC ou o roteador/operadora primeiro? (O ponto comum: roteador/operadora.)"},
@@ -947,18 +1424,70 @@ const TUTOR=[
  {keys:["ip","ipv4","ipv6","endereço"],title:"Endereço IP, a casa do pacotinho",
   text:"IP identifica um dispositivo na rede. Privado é o apartamento interno (192.168.x.x); público é o endereço do prédio na rua. IPv6 nasceu porque os endereços IPv4 estavam acabando.",
   example:"Seu celular pode ser 192.168.1.23 em casa, mas os sites veem o IP público do roteador.",
-  challenge:"Mini-desafio: 10.0.0.5 é público ou privado? (Privado.)"}
+  challenge:"Mini-desafio: 10.0.0.5 é público ou privado? (Privado.)"},
+ {keys:["arp","mac address","endereco mac"],title:"ARP, perguntando o endereço da casa",
+  text:"Na rede local, o IP precisa virar endereço MAC para a entrega final. O ARP pergunta 'quem tem este IP?' e o dono responde com seu MAC, que fica guardado em cache por um tempo.",
+  example:"Seu PC quer falar com o gateway 192.168.1.1: ele consulta o ARP e descobre o MAC do roteador antes de enviar o quadro.",
+  challenge:"Mini-desafio: o ARP trabalha dentro da rede local ou atravessa roteadores? (Só dentro da rede local.)"},
+ {keys:["https","ssh","porta 443","porta 22","portas"],title:"Portas e serviços: HTTPS, SSH e companhia",
+  text:"A porta diz qual serviço deve receber o pacote: 443 é HTTPS (site seguro), 22 é SSH (terminal remoto seguro), 53 é DNS. O IP acha o prédio; a porta acha o apartamento.",
+  example:"Liberar só a 443 num servidor web expõe o site sem abrir o SSH para a internet inteira.",
+  challenge:"Mini-desafio: qual porta você liberaria para um site seguro, 22 ou 443? (443.)"},
+ {keys:["ospf","bgp","roteamento","rota"],title:"Roteamento: OSPF dentro, BGP entre redes",
+  text:"Roteadores trocam mapas de caminhos. OSPF organiza as rotas dentro de uma empresa; BGP liga as grandes redes da internet, cada uma decidindo suas políticas de caminho.",
+  example:"Quando um cabo entre cidades cai, protocolos de roteamento recalculam e seus pacotes pegam outro caminho.",
+  challenge:"Mini-desafio: OSPF ou BGP para ligar duas operadoras? (BGP.)"},
+ {keys:["cabo","cat6","fibra","ethernet"],title:"Cabo e fibra: a estrada física",
+  text:"Cabo de cobre (Cat5e/Cat6) é ótimo até 100 metros e imune a interferência do ar. Fibra óptica usa luz, vai quilômetros e não sofre interferência eletromagnética, mas pede mais cuidado na instalação.",
+  example:"Para ligar dois prédios a 300 metros, fibra é o caminho; dentro da sala, Cat6 resolve com folga.",
+  challenge:"Mini-desafio: Wi-Fi instável no PC fixo do escritório: cabo ou repetir o Wi-Fi? (Cabo, estabilidade primeiro.)"},
+ {keys:["pacote","latencia","jitter","perda de pacote"],title:"Pacotes, latência e perda",
+  text:"Tudo viaja em pacotes com cabeçalho e dados. Latência é o tempo da viagem; jitter é a variação desse tempo; perda é pacote que não chega. Jogo e chamada sofrem mais com jitter e perda do que com velocidade bruta.",
+  example:"Um plano de 500 Mbps com 200 ms de latência parece lento no jogo, mesmo baixando arquivos rápido.",
+  challenge:"Mini-desafio: para chamada de vídeo, o que dói mais: 50 Mbps estáveis ou 500 Mbps com perda? (A perda dói mais.)"},
+ {keys:["caiu","sem conexao","internet parou","nao navega"],title:"Internet caiu: por onde começar",
+  text:"Não reinicie tudo no escuro. Veja se o Wi-Fi conecta, se pegou IP válido, ping no gateway, ping num IP público e ping pelo nome. A etapa que falha aponta o culpado.",
+  example:"Todos os aparelhos sem navegar ao mesmo tempo aponta para roteador ou operadora, não para um PC só.",
+  challenge:"Mini-desafio: só o seu celular não navega, o resto sim. Começa pelo roteador ou pelo celular? (Pelo celular.)"}
+
 ];
+let lastTutorTopic=null;
+function tutorScore(question,topic){
+  const q=" "+normalizeText(question).replace(/[^a-z0-9/ ]+/g," ")+" ";
+  let score=0;
+  for(const key of topic.keys){
+    const k=normalizeText(key);
+    if(k.length<=3){
+      /* chaves curtas (ip, arp, dns...) só com fronteira de palavra,
+         para "tipo" e "equipe" não virarem tema de IP */
+      if(new RegExp(`(^|[^a-z0-9])${k}([^a-z0-9]|$)`).test(q)) score+=k.length+2;
+    }else if(q.includes(k)){
+      score+=k.length;
+    }
+  }
+  return score;
+}
 function tutorAnswer(question){
-  const q=question.toLowerCase();
-  const found=TUTOR.find(t=>t.keys.some(k=>q.includes(k)));
-  if(!found) return `<b>Boa pergunta!</b> Neste modo offline eu respondo por temas. Experimente perguntar sobre <b>DNS, DHCP, TCP, UDP, OSI, IP, subnetting, VLAN, Wi-Fi, firewall ou ping</b>.<br><br>💡 Exemplo: “por que o site não abre pelo nome?”<br>🎯 Mini-desafio: abra a aula do tema na trilha e faça o quiz dela.`;
-  return `<b>${esc(found.title)}</b><br>${esc(found.text)}<br><br>🌍 <b>Exemplo:</b> ${esc(found.example)}<br>🎯 ${esc(found.challenge)}`;
+  const q=normalizeText(question);
+  let best=null,bestScore=0;
+  for(const topic of TUTOR){
+    const score=tutorScore(question,topic);
+    if(score>bestScore){ best=topic; bestScore=score; }
+  }
+  if(!best){
+    if(lastTutorTopic && /(como|configuro|isso|esse|essa|exemplo|mais)/.test(q)){
+      return `<b>Continuando em ${esc(lastTutorTopic.title)}:</b><br>${esc(lastTutorTopic.text)}<br><br>🌍 <b>Exemplo:</b> ${esc(lastTutorTopic.example)}<br>🎯 ${esc(lastTutorTopic.challenge)}<br><br><span class="muted">Quer outro tema? Pergunte sobre DNS, DHCP, TCP, UDP, OSI, IP, subnetting, VLAN, Wi-Fi, firewall, ping, ARP, portas, roteamento ou cabo/fibra.</span>`;
+    }
+    return `<b>Boa pergunta!</b> Neste modo offline eu respondo por temas, com regras e palavras-chave (não sou uma IA generativa). Experimente perguntar sobre <b>DNS, DHCP, TCP, UDP, OSI, IP, subnetting, VLAN, Wi-Fi, firewall, ping, ARP, portas, roteamento ou cabo/fibra</b>.<br><br>💡 Exemplo: “por que o site não abre pelo nome?”<br>🎯 Mini-desafio: abra a aula do tema na trilha e faça o quiz dela.`;
+  }
+  lastTutorTopic=best;
+  return `<b>${esc(best.title)}</b><br>${esc(best.text)}<br><br>🌍 <b>Exemplo:</b> ${esc(best.example)}<br>🎯 ${esc(best.challenge)}`;
 }
 function renderTutor(){
   $("#app").innerHTML=`
-  <section class="hero"><div class="paco" data-paco="happy"></div>
-    <div class="speech">Pergunta aí! Eu explico com analogia, exemplo e um mini-desafio. <span class="muted">(Tutor offline, sem enviar nada para fora.)</span></div>
+  <h1 class="sr-only">Tutor Paco</h1>
+  <section class="hero"><div class="paco" data-paco="happy" aria-hidden="true"></div>
+    <div class="speech">Pergunta aí! Eu explico com analogia, exemplo e um mini-desafio. <span class="muted">(Tutor offline por temas e palavras-chave, sem enviar nada para fora.)</span></div>
   </section>
   <div class="chips" style="margin-bottom:1rem">
     ${["O que é DNS?","TCP ou UDP?","Como funciona subnetting?","O que é VLAN?","Wi-Fi lento, e agora?","Como uso o ping?"].map(q=>`<button class="chip" data-ask="${esc(q)}" type="button">${esc(q)}</button>`).join("")}
@@ -967,8 +1496,8 @@ function renderTutor(){
     <div class="msg paco-msg">Oi! Sobre qual tema de redes você quer conversar?</div>
   </div>
   <form id="tutor-form" style="display:flex;gap:.6rem;margin-top:1rem">
-    <label class="hidden" for="tutor-input">Sua dúvida</label>
-    <input id="tutor-input" placeholder="Ex.: por que o site não abre pelo nome?" autocomplete="off" style="margin:0">
+    <label class="sr-only" for="tutor-input">Sua dúvida</label>
+    <input id="tutor-input" placeholder="Ex.: por que o site não abre pelo nome?" autocomplete="off" enterkeyhint="send" style="margin:0">
     <button class="btn" type="submit">Enviar</button>
   </form>`;
   paintPacos();
@@ -977,7 +1506,7 @@ function renderTutor(){
     if(!text.trim()) return;
     chat.insertAdjacentHTML("beforeend",`<div class="msg user">${esc(text)}</div>`);
     chat.insertAdjacentHTML("beforeend",`<div class="msg paco-msg">${tutorAnswer(text)}</div>`);
-    chat.lastElementChild.scrollIntoView({behavior:"smooth",block:"nearest"});
+    chat.lastElementChild.scrollIntoView({behavior:scrollBehavior(),block:"nearest"});
   }
   $$("[data-ask]").forEach(b=>b.onclick=()=>ask(b.dataset.ask));
   $("#tutor-form").onsubmit=(e)=>{
@@ -996,6 +1525,7 @@ function validationCode(seed){
 function maybeCertificate(lesson){
   const mod=MODULES[lesson.moduleIndex];
   if(!moduleDone(mod)) return;
+  if(!mod.lessons.every(l=>(state.quizBest[l.id]||0)>=2)) return;
   const id="cert-"+mod.id;
   if(state.certificates.some(c=>c.id===id)) return;
   const date=todayKey();
@@ -1005,7 +1535,7 @@ function maybeCertificate(lesson){
     code:validationCode(mod.id+date+(state.name||"paco"))
   });
   save();
-  setTimeout(()=>toast(`🏆 Certificado desbloqueado: ${mod.title}! Veja na aba Mais.`),600);
+  setTimeout(()=>toast(`🏆 Certificado local desbloqueado: ${mod.title}! Veja na aba Mais.`),600);
 }
 
 /* ---------- Mais: busca, subnetting, troféus, admin ---------- */
@@ -1015,8 +1545,8 @@ function renderMore(){
   <section class="card">
     <h2>🔎 Buscar conteúdo</h2>
     <label for="search">Buscar aula ou tema</label>
-    <input id="search" placeholder="Ex.: DNS, VLAN, subnetting, OSI…">
-    <div id="search-results"></div>
+    <input id="search" type="search" placeholder="Ex.: DNS, VLAN, subnetting, OSI…" enterkeyhint="search">
+    <div id="search-results" aria-live="polite"></div>
   </section>
   <section class="card" id="subnet-card" style="margin-top:1rem"></section>
   <section style="margin-top:1rem">
@@ -1028,7 +1558,7 @@ function renderMore(){
         <p class="muted">Certificado de conclusão</p>
         <h2>${esc(c.module)}</h2>
         <p>Concedido a <b>${esc(c.name)}</b></p>
-        <p class="muted">Data: ${esc(c.date)} · Carga horária estimada: ${c.hours}h<br>Código de validação: <b>${esc(c.code)}</b></p>
+        <p class="muted">Data: ${esc(c.date)} · Carga horária estimada: ${c.hours}h<br>Código local de conferência: <b>${esc(c.code)}</b></p>
       </article>`).join("")
       :`<article class="card"><p>👑 Nenhum certificado ainda. Conclua todas as aulas de um módulo para desbloquear o primeiro troféu.</p></article>`}
     </div>
@@ -1052,9 +1582,18 @@ function renderMore(){
     <div class="stat-row">
       <div class="stat"><b>${state.xp}</b>XP</div>
       <div class="stat"><b>${level()}</b>Nível</div>
-      <div class="stat"><b>${state.streak}</b>Dias seguidos</div>
+      <div class="stat"><b>${effectiveStreak()}</b>Dias seguidos</div>
       <div class="stat"><b>${state.certificates.length}</b>Certificados</div>
     </div>
+    <hr style="border:1px solid var(--border);margin:1.2rem 0">
+    <h3>💾 Backup do progresso</h3>
+    <p class="muted">Exporte um arquivo JSON com XP, aulas, revisão e certificados. Importar substitui o progresso atual (guardamos uma cópia do anterior neste aparelho antes de trocar).</p>
+    <p style="display:flex;gap:.7rem;flex-wrap:wrap">
+      <button class="btn btn-blue" id="export-progress" type="button">Exportar progresso</button>
+      <label class="btn btn-ghost" for="import-progress" style="cursor:pointer">Importar progresso</label>
+      <input id="import-progress" type="file" accept="application/json,.json" class="hidden">
+    </p>
+    <p><button class="btn btn-ghost" id="install-more" type="button">📱 Instalar o app</button></p>
     <p><button class="btn btn-ghost" id="reset-progress" type="button">Apagar progresso deste aparelho</button></p>
   </section>`;
   paintPacos();
@@ -1062,19 +1601,21 @@ function renderMore(){
 
   const search=$("#search"), results=$("#search-results");
   function doSearch(){
-    const term=search.value.trim().toLowerCase();
-    if(!term){ results.innerHTML=""; return; }
-    const hits=ALL_LESSONS.filter(l=>(l.title+" "+l.moduleTitle+" "+l.theory+" "+l.summary+" "+(l.mistake||"")+" "+(l.practice||"")+" "+(l.deep||[]).flat().join(" ")).toLowerCase().includes(term)).slice(0,8);
+    const term=search.value.trim();
+    const norm=normalizeText(term);
+    if(!norm){ results.innerHTML=""; return; }
+    const hits=ALL_LESSONS.filter(l=>normalizeText(l.title+" "+l.moduleTitle+" "+l.theory+" "+l.summary+" "+(l.mistake||"")+" "+(l.practice||"")+" "+(l.deep||[]).flat().join(" ")).includes(norm)).slice(0,8);
     results.innerHTML=hits.length
-      ? hits.map(l=>`<p><button class="option" data-open-lesson="${l.id}" type="button">${esc(l.icon)} <b>${esc(l.title)}</b><br><small class="muted">${esc(l.moduleTitle)}</small></button></p>`).join("")
+      ? hits.map(l=>`<p><button class="option" data-open-lesson="${l.id}" type="button">${esc(l.icon)} <b>${esc(l.title)}</b>${isUnlocked(l)?"":" 🔒"}<br><small class="muted">${esc(l.moduleTitle)}${isUnlocked(l)?"":" · bloqueada, conclua a anterior"}</small></button></p>`).join("")
       : `<p class="muted">Nada encontrado para “${esc(term)}”. Tente DNS, IP, VLAN ou OSI.</p>`;
   }
   search.addEventListener("input",doSearch);
 
   $("#admin-save-name").onclick=()=>{
-    state.name=$("#admin-name").value.trim();
-    state.certificates.forEach(c=>{ if(state.name) c.name=state.name; });
-    save(); toast("✅ Nome salvo!"); renderMore();
+    state.name=$("#admin-name").value.trim().slice(0,80);
+    /* Certificados já emitidos não são reescritos: nome e código ficam
+       como estavam na emissão. O nome novo vale para os próximos. */
+    save(); toast("✅ Nome salvo para os próximos certificados!"); renderMore();
   };
   function drawCustom(){
     $("#custom-list").innerHTML=state.customLessons.length
@@ -1090,13 +1631,45 @@ function renderMore(){
   }
   drawCustom();
   $("#custom-add").onclick=()=>{
-    const title=$("#custom-title").value.trim(), body=$("#custom-body").value.trim();
+    const title=$("#custom-title").value.trim().slice(0,160), body=$("#custom-body").value.trim().slice(0,8000);
     if(!title||!body){ toast("Preencha título e conteúdo da aula extra."); return; }
+    if(state.customLessons.length>=100){ toast("Limite de 100 aulas extras atingido. Exclua alguma para adicionar outra."); return; }
     state.customLessons.push({title,body});
     save(); toast("✅ Aula extra adicionada!"); renderMore();
   };
+  $("#export-progress").onclick=()=>{
+    const blob=new Blob([serializeProgress()],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download=`redes-com-paco-progresso-${todayKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    toast("💾 Progresso exportado. Guarde o arquivo com carinho!");
+  };
+  $("#import-progress").onchange=(e)=>{
+    const file=e.target.files && e.target.files[0];
+    e.target.value="";
+    if(!file) return;
+    if(file.size>1024*1024){ toast("⚠️ Arquivo grande demais para ser um backup do Paco."); return; }
+    file.text().then((text)=>{
+      let imported;
+      try{ imported=parseProgressImport(text); }
+      catch(err){ toast("⚠️ Não reconheci esse arquivo como backup do Paco. Nada foi alterado."); return; }
+      if(!confirm(`Importar progresso com ${imported.xp} XP e ${Object.keys(imported.completed).length} aula(s) concluída(s)? Isso substitui o progresso atual deste aparelho.`)) return;
+      storageSet(BACKUP_KEY,JSON.stringify(state));
+      state=imported;
+      ensureReviewSeed();
+      save();
+      toast("✅ Progresso importado! Bem-vindo de volta.");
+      navigate("home");
+    }).catch(()=>toast("⚠️ Não consegui ler o arquivo. Nada foi alterado."));
+  };
+  $("#install-more").onclick=()=>{ state.installDismissed=false; save(); promptInstall(); };
   $("#reset-progress").onclick=()=>{
-    if(confirm("Apagar XP, aulas concluídas, revisão e certificados deste aparelho?")){
+    if(confirm("Apagar XP, aulas concluídas, revisão e certificados deste aparelho? Dica: exporte o progresso antes, se quiser guardar uma cópia.")){
       const theme=localStorage.getItem("paco-theme");
       state=defaultState(); save();
       if(theme) localStorage.setItem("paco-theme",theme);
@@ -1115,7 +1688,7 @@ function applyTheme(){
   btn.setAttribute("aria-label",dark?"Ativar modo claro":"Ativar modo noturno");
   document.querySelector('meta[name="theme-color"]').setAttribute("content",dark?"#0e1e30":"#58cc02");
 }
-$("#theme-toggle").addEventListener("click",()=>{
+if(typeof document!=="undefined") $("#theme-toggle").addEventListener("click",()=>{
   const dark=document.documentElement.dataset.theme==="dark";
   if(dark) delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme="dark";
@@ -1123,16 +1696,71 @@ $("#theme-toggle").addEventListener("click",()=>{
   applyTheme();
 });
 
-/* ---------- PWA ---------- */
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+/* ---------- PWA: atualização com aviso, sem interromper a aula ---------- */
+let updateReloadRequested=false;
+function showUpdateBanner(worker){
+  if(!worker || $("#update-banner")) return;
+  const banner=document.createElement("div");
+  banner.id="update-banner";
+  banner.className="update-banner";
+  banner.setAttribute("role","status");
+  banner.innerHTML=`<span>✨ Nova versão do Paco disponível.</span>
+    <button class="btn btn-small" id="update-apply" type="button">Atualizar</button>
+    <button class="btn btn-ghost btn-small" id="update-later" type="button">Depois</button>`;
+  document.body.appendChild(banner);
+  $("#update-later").onclick=()=>banner.remove();
+  $("#update-apply").onclick=()=>{
+    /* Só recarrega quando o aluno pede. Se estiver no meio de uma aula
+       ou revisão, avisamos antes de trocar a versão. */
+    if(activeSession && !confirm("Você está no meio de uma aula ou revisão. Atualizar agora recarrega o app e volta para o início (seu progresso salvo não se perde). Continuar?")) return;
+    updateReloadRequested=true;
+    worker.postMessage({type:"SKIP_WAITING"});
+  };
+}
+if(typeof navigator!=="undefined" && "serviceWorker" in navigator && typeof location!=="undefined" && location.protocol.startsWith("http")){
   window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("./sw.js").catch(()=>{ /* offline é bônus, não quebra o app */ });
+    navigator.serviceWorker.register("./sw.js").then((registration)=>{
+      if(registration.waiting && navigator.serviceWorker.controller) showUpdateBanner(registration.waiting);
+      registration.addEventListener("updatefound",()=>{
+        const worker=registration.installing;
+        if(!worker) return;
+        worker.addEventListener("statechange",()=>{
+          if(worker.state==="installed" && navigator.serviceWorker.controller) showUpdateBanner(worker);
+        });
+      });
+      document.addEventListener("visibilitychange",()=>{
+        if(document.visibilityState==="visible") registration.update().catch(()=>{});
+      });
+    }).catch(()=>{ /* offline é bônus, não quebra o app */ });
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{
+      if(updateReloadRequested) window.location.reload();
+    });
   });
 }
 
 /* ---------- Início ---------- */
-paintPacos();
-applyTheme();
-ensureReviewSeed();
-save();
-navigate("home");
+if(typeof document!=="undefined"){
+  paintPacos();
+  applyTheme();
+  if(ensureReviewSeed()) save(); else renderCounters();
+  routeFromHash();
+  window.__pacoReady=true;
+}
+
+/* Exportações mínimas para os testes automatizados (Node), sem efeito
+   no navegador. */
+if(typeof module!=="undefined" && module.exports){
+  module.exports={
+    MODULES,ALL_LESSONS,lessonById,questionIndex,TUTOR,
+    esc,todayKey,parseDayKey,addDays,normalizeText,
+    sanitizeState,defaultState,serializeProgress,parseProgressImport,
+    nextReviewItem,parseIPv4,isValidIPv4,subnetInfo,prefixFromMask,sameNetwork,
+    tutorAnswer,tutorScore,validationCode,unitColor,isUnlocked,
+    getState:()=>state,
+    setState:(next)=>{ state=sanitizeState(next); return state; },
+    awardXP,addXP,effectiveStreak,completedCount,progressPct,level,gems,
+    labPingProblems,validateLabDevice,labPath,
+    setLabDevices:(devices)=>{ labDevices=devices; return labDevices; },
+    getLabDevices:()=>labDevices
+  };
+}

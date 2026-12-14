@@ -18,9 +18,9 @@ Endereço previsto no GitHub Pages: <https://maelzituo.github.io/Paco/>
 - **Treinador de subnetting** com exercícios gerados e correção.
 - **Tutor offline** com respostas por palavras-chave (DNS, DHCP, TCP, UDP, OSI, IP, subnetting, VLAN, Wi-Fi, firewall, ping e mais), sempre com analogia, exemplo prático e mini-desafio.
 - **Certificados** ao concluir um módulo, com nome editável do aluno, data, carga horária estimada e código de validação gerado localmente, na sala de troféus.
-- **Busca de conteúdo** e **área administrativa local**: editar nome, adicionar/excluir aulas extras e ver estatísticas.
+- **Busca de conteúdo** e **área administrativa local**: editar nome, adicionar/excluir aulas extras, ver estatísticas e **exportar/importar o progresso** em JSON (backup manual, com validação e cópia do progresso anterior antes de importar).
 - **Modo noturno** com botão lua/sol, salvo no aparelho e respeitando a preferência do sistema na primeira visita.
-- **PWA instalável**: funciona offline após a primeira visita, abre em tela cheia pelo ícone na tela inicial.
+- **PWA instalável**: funciona offline após a primeira visita, abre em tela cheia pelo ícone na tela inicial e avisa quando há uma nova versão, sem recarregar sozinho no meio de uma aula.
 
 ## Como rodar localmente
 
@@ -37,10 +37,20 @@ Depois abra <http://localhost:8000> no navegador.
 
 > Service worker e instalação PWA só funcionam em `https://` ou `http://localhost`. Abrindo por `file://`, o app funciona, mas sem cache offline nem instalação.
 
+## Testes automatizados
+
+Sem dependências, usando o test runner nativo do Node (18+):
+
+```bash
+node --test "tests/*.test.js"
+```
+
+A suíte cobre conteúdo (10/26/78), desbloqueio, datas locais, sanitização/migração do progresso, export/import, tetos de XP, SM-2, subnetting, laboratório, tutor, escape de HTML, manifest/service worker e ausência de segredos/dependências externas.
+
 ## Como publicar no GitHub Pages
 
 1. Envie estes arquivos para a branch `main` do repositório público `maelzituo/Paco`:
-   `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon.svg`, `README.md` e `.nojekyll`.
+   `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon.svg`, `README.md`, `.nojekyll` e, se quiser manter os testes no repositório, `tests/paco.test.js` e `AUDITORIA.md`.
 2. No GitHub, abra o repositório e vá em **Settings → Pages**.
 3. Em **Build and deployment**, escolha **Deploy from a branch**.
 4. Selecione a branch **`main`** e a pasta **`/ (root)`**, e salve.
@@ -64,6 +74,8 @@ Todos os caminhos do app são relativos (`./styles.css`, `./app.js`, `start_url:
 | `sw.js` | Service worker: cache dos arquivos do app para uso offline |
 | `icon.svg` | Ícone do Paco usado no PWA e na aba do navegador |
 | `README.md` | Este arquivo |
+| `tests/paco.test.js` | Testes automatizados (Node, sem dependências) |
+| `AUDITORIA.md` | Relatório da auditoria técnica de 2026-12-14 |
 | `.nojekyll` | Diz ao GitHub Pages para servir os arquivos como estão, sem processar com Jekyll |
 
 ## Como editar as aulas
@@ -86,11 +98,11 @@ L("m1l1", "O que é uma rede?", "🌐",
 - O número no meio do `Q(...)` é o índice da resposta certa, começando em `0`.
 - Mantenha os `id` das aulas únicos e estáveis: o progresso e a revisão salvos no navegador usam esses IDs.
 - Ao adicionar uma aula nova, ela entra automaticamente na trilha, na busca e na revisão inteligente.
-- Se mudar arquivos do app, atualize a versão do cache em `sw.js` (`redes-com-paco-v1` → `v2`, por exemplo) para os aparelhos pegarem a versão nova.
+- Se mudar arquivos do app, **suba a versão do cache em `sw.js`** (ex.: `redes-com-paco-v4` → `v5`): é isso que faz o navegador detectar a nova versão e mostrar o aviso de atualização ao aluno.
 
 ## Limitações da versão estática
 
-- **Progresso local por aparelho:** XP, aulas concluídas, revisão, certificados, nome e tema ficam no `localStorage` do navegador. Não há sincronização entre celular e computador, e limpar os dados do navegador apaga o progresso.
+- **Progresso local por aparelho:** XP, aulas concluídas, revisão, certificados, nome e tema ficam no `localStorage` do navegador. Não há sincronização entre celular e computador; limpar os dados do navegador apaga o progresso — use **Exportar progresso** na aba Mais como backup manual.
 - **Tutor offline:** as respostas são prontas, por palavras-chave, e nada sai do aparelho. Um tutor de IA de verdade exige backend ou proxy para guardar a chave da API com segurança. **Nunca coloque chave secreta de API neste código**: no GitHub Pages, todo o código é público e qualquer pessoa veria a chave.
 - **Sem contas nem ranking online:** nome do aluno, aulas extras e estatísticas são locais.
 - **Certificados locais:** o código de validação é gerado no aparelho, para registro pessoal; não é uma certificação oficial verificável por terceiros.

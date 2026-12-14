@@ -1,21 +1,37 @@
-const CACHE = "redes-com-paco-v3";
-const ASSETS = [
-  "./",
+/* Service worker do Redes com Paco.
+   Suba a versão do CACHE a cada publicação que mude arquivos do app,
+   para o navegador detectar a nova versão e avisar o aluno. */
+const CACHE = "redes-com-paco-v4";
+const ESSENTIAL = [
   "./index.html",
   "./styles.css",
-  "./app.js",
+  "./app.js"
+];
+const OPTIONAL = [
+  "./",
   "./manifest.webmanifest",
   "./icon.svg"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE)
-      // Um arquivo faltando (ex.: ícone ainda gerando) não pode
-      // impedir o service worker de instalar e o app de abrir offline.
-      .then((cache) => Promise.allSettled(ASSETS.map((asset) => cache.add(asset))))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE).then(async (cache) => {
+      /* Essenciais: se um falhar, a instalação falha e o navegador
+         tenta de novo na próxima visita, em vez de ficar offline
+         quebrado em silêncio. */
+      await cache.addAll(ESSENTIAL);
+      /* Opcionais: um ícone faltando não pode travar o app. */
+      await Promise.allSettled(OPTIONAL.map((asset) => cache.add(asset)));
+      /* Sem skipWaiting aqui: a nova versão espera o aluno aceitar
+         pelo aviso no app, sem interromper aula em andamento.
+         Na primeira instalação não há versão anterior, então ela
+         ativa normalmente. */
+    })
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
@@ -26,37 +42,57 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+const OFFLINE_HTML = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redes com Paco — offline</title></head>
+<body style="font-family:system-ui,sans-serif;padding:2rem;text-align:center">
+<h1>📦 Você está offline</h1>
+<p>Abra o Redes com Paco uma vez com internet para ele guardar o app neste aparelho. Depois disso, ele funciona offline.</p>
+</body></html>`;
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Páginas: rede primeiro, cache como reserva (offline).
+  /* Páginas: rede primeiro, cache como reserva (offline).
+     Só grava resposta boa: um 404 nunca envenena o index em cache. */
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put("./index.html", copy));
+          if (response && response.ok) {
+            const copy = response.clone();
+            event.waitUntil(
+              caches.open(CACHE).then((cache) => cache.put("./index.html", copy)).catch(() => {})
+            );
+          }
           return response;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(async () => {
+          const cached = await caches.match("./index.html");
+          return cached || new Response(OFFLINE_HTML, {
+            headers: { "Content-Type": "text/html; charset=utf-8" }
+          });
+        })
     );
     return;
   }
 
-  // Arquivos do app: cache primeiro, atualizando em segundo plano.
+  /* Arquivos do app: cache primeiro, atualizando em segundo plano. */
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const network = fetch(event.request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+            event.waitUntil(
+              caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {})
+            );
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response("", { status: 504, statusText: "Offline" }));
       return cached || network;
     })
   );

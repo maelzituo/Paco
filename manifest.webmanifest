@@ -12,9 +12,13 @@
   ],
   "lang": "pt-BR",
   "name": "Redes com Paco",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "scope": ".",
   "short_name": "Paco",
   "start_url": ".",
-  "theme_color": "#58cc02"
+  "theme_color": "#58cc02",
+  "id": ".",
+  "categories": [
+    "education"
+  ]
 }
