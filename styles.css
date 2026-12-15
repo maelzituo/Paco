@@ -268,3 +268,48 @@ html[data-theme="dark"] .account-message{background:#5a1f24;color:#ffd7d7;border
 
 .mission-xp{margin-left:auto;font-size:.85rem;font-weight:700;white-space:nowrap;padding-top:2px}
 .node{text-shadow:0 1px 2px rgba(0,0,0,.25)}
+
+/* ---------- Cena animada do Paco ---------- */
+.scene{margin-top:.6rem}
+.scene-svg{width:100%;height:auto;display:block;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius)}
+.scene-link{stroke:var(--border);stroke-width:2.5;stroke-dasharray:2 7;stroke-linecap:round}
+.scene-node circle{fill:var(--surface);stroke:var(--border);stroke-width:1.5;transition:stroke .3s}
+.scene-node.active circle{stroke:var(--blue-dark);stroke-width:3}
+.scene-emoji{font-size:30px}
+.scene-label{font-size:14.5px;font-weight:600;fill:var(--text);font-family:var(--font)}
+.scene-paco rect{fill:var(--green);stroke:var(--green-dark);stroke-width:2.5}
+.scene-paco circle{fill:#24313c}
+.scene-paco path{fill:none;stroke:#24313c;stroke-width:2.2;stroke-linecap:round}
+.scene-caption{min-height:3.2em;font-size:1.02rem;line-height:1.5;margin:.9rem 0 .7rem;font-weight:550}
+.scene-controls{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.scene-controls .btn{min-height:44px}
+.scene-dots{display:inline-flex;gap:.35rem;margin-left:auto}
+.scene-dots i{width:9px;height:9px;border-radius:50%;background:var(--border);transition:background .3s}
+.scene-dots i.on{background:var(--blue-dark)}
+.scene-progress{margin-top:.8rem}
+.scene-steps-list{line-height:1.6;padding-left:1.3rem}
+.scene-steps-list li{margin:.45rem 0}
+@media(max-width:430px){.scene-label{font-size:16px}.scene-caption{min-height:4.4em}}
+
+/* ---------- Avatar / conta no canto superior esquerdo ---------- */
+.avatar-btn{flex:0 0 auto;width:44px;height:44px;min-width:44px;border:0;background:none;padding:3px;border-radius:50%;display:grid;place-items:center;transition:background .15s}
+.avatar-btn:hover{background:var(--surface-2)}
+.avatar{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;overflow:hidden;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);flex:0 0 auto}
+.avatar .ico{width:21px;height:21px}
+.avatar-img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar-initials{width:100%;height:100%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.82rem;letter-spacing:.02em}
+.avatar-guest-ico{display:grid;place-items:center}
+.avatar-large{width:72px;height:72px}
+.avatar-large .ico{width:34px;height:34px}
+.avatar-large .avatar-initials{font-size:1.35rem}
+.avatar-editor{display:flex;gap:1rem;align-items:flex-start;margin:1rem 0;padding:1rem;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius)}
+.avatar-editor-body{flex:1;min-width:0}
+.avatar-editor h3{margin:.1rem 0 .35rem}
+.avatar-editor p{margin:.2rem 0 .4rem}
+.avatar-upload-label{cursor:pointer}
+.avatar-upload-label .ico{width:17px;height:17px}
+@media(max-width:430px){
+  .topbar{gap:.35rem;padding-left:.6rem;padding-right:.6rem}
+  .avatar-editor{flex-direction:column;align-items:center;text-align:center}
+  .avatar-editor .account-actions{justify-content:center}
+}

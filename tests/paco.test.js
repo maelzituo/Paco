@@ -274,6 +274,16 @@ test("sem segredos nem dependências externas no código", () => {
   for (const file of ["app.js", "index.html", "sw.js", "styles.css"]) {
     const text = fs.readFileSync(path.join(root, file), "utf8");
     assert.doesNotMatch(text, /(api[_-]?key\s*[:=]|sk-[a-z0-9]{10,}|ghp_[a-z0-9]{10,}|BEGIN [A-Z ]*PRIVATE KEY)/i, file);
-    assert.doesNotMatch(text, /https?:\/\/(?!maelzituo\.github\.io)/, file);
+    assert.doesNotMatch(text, /https?:\/\/(?!maelzituo\.github\.io|www\.gravatar\.com\/avatar\/)/, file);
   }
+});
+
+test("avatar: iniciais, cor estável e MD5 do Gravatar", () => {
+  assert.equal(app.avatarInitials("Ismael Duarte", ""), "ID");
+  assert.equal(app.avatarInitials("", "ismael.duarte@gmail.com"), "ID");
+  assert.equal(app.avatarInitials("Paco", ""), "P");
+  assert.equal(app.avatarInitials("", ""), "");
+  assert.equal(app.normalizeEmail("  Ismael@Exemplo.COM "), "ismael@exemplo.com");
+  assert.equal(app.md5Hex("test@example.com"), "55502f40dc8b7c769880b10874abc9d0");
+  assert.equal(app.avatarColor("ismael@exemplo.com"), app.avatarColor("ismael@exemplo.com"));
 });

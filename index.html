@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Paco">
-  <link rel="stylesheet" href="./styles.css?v=7">
+  <link rel="stylesheet" href="./styles.css?v=8">
   <script>
     // Aplica o tema antes de pintar, para não piscar.
     (function () {
@@ -27,6 +27,9 @@
 </head>
 <body>
   <header class="topbar">
+    <button id="account-avatar-btn" class="avatar-btn" type="button" aria-label="Entrar na conta" title="Conta">
+      <span id="account-avatar" class="avatar avatar-guest" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span>
+    </button>
     <button class="brand" type="button" data-nav="home" aria-label="Ir para o início">
       <span class="brand-paco" data-paco="happy" aria-hidden="true"></span>
       <span class="brand-text">Redes <strong>com Paco</strong></span>
@@ -61,8 +64,8 @@
   <noscript>
     <p style="padding:1rem">O Redes com Paco precisa de JavaScript ativado para funcionar.</p>
   </noscript>
-  <script src="./sync.js?v=7" defer></script>
-  <script src="./app.js?v=7" defer></script>
+  <script src="./sync.js?v=8" defer></script>
+  <script src="./app.js?v=8" defer></script>
   <script>
     // Se o app.js não carregar (rede/cache), avisa em vez de tela branca.
     setTimeout(function () {

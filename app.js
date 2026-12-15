@@ -77,7 +77,9 @@ const ICON_PATHS={
   lock:'<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   crown:'<path d="M4 18h16"/><path d="M4 18 2.8 9 8 13l4-6.5L16 13l5.2-4L20 18"/>',
   activity:'<path d="M3 12h4l2.5-6 4 12L16 12h5"/>',
-  check:'<path d="M4.5 12.5 10 18 19.5 6.5"/>'
+  check:'<path d="M4.5 12.5 10 18 19.5 6.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  camera:'<path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'
 };
 const icon=(name)=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||""}</svg>`;
 
@@ -606,6 +608,14 @@ function routeFromHash(){
 }
 if(typeof document!=="undefined"){
   document.addEventListener("click",(e)=>{
+    if(e.target.closest("#account-avatar-btn")){
+      navigate("more");
+      requestAnimationFrame(()=>{
+        const title=$("#account-title");
+        if(title){ title.scrollIntoView({behavior:scrollBehavior(),block:"start"}); title.focus({preventScroll:true}); }
+      });
+      return;
+    }
     const nav=e.target.closest("[data-nav]");
     if(nav){ navigate(nav.dataset.nav); return; }
     const open=e.target.closest("[data-open-lesson]");
@@ -615,6 +625,7 @@ if(typeof document!=="undefined"){
   /* Outra aba salvou: recarrega o estado sanitizado sem interromper a
      tela atual (aula/revisão em andamento mantém suas respostas). */
   window.addEventListener("storage",(e)=>{
+    if(e.key===AVATAR_KEY){ renderAvatar(); if(view==="more") renderMore(); return; }
     if(pacoSync && window.PacoSync && e.key===window.PacoSync.SYNC_META_KEY){
       pacoSync.handleStorageEvent(e.key);
       if(view==="more" && !["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)) renderMore();
@@ -764,6 +775,127 @@ function renderLearn(){
   if(currentNode) setTimeout(()=>currentNode.scrollIntoView({block:"center",behavior:scrollBehavior()}),60);
 }
 
+
+/* ---------- Cenas animadas do Paco (protótipo) ----------
+   Registro reutilizável por id de aula. Cada cena: nós (dispositivos)
+   e passos com narração; o Paco-pacote viaja entre os nós. */
+const PACO_SCENES={
+  m1l1:{
+    title:"A viagem de um pacote",
+    nodes:[
+      {id:"phone",label:"Seu celular",emoji:"📱",x:90,y:150},
+      {id:"router",label:"Roteador",emoji:"📡",x:270,y:80},
+      {id:"internet",label:"Internet",emoji:"🌐",x:450,y:150},
+      {id:"server",label:"Servidor",emoji:"🖥️",x:580,y:70}
+    ],
+    steps:[
+      {at:"phone",dur:4200,text:"Você toca numa foto no celular. Ela não viaja inteira: é fatiada em pacotinhos — eu sou um deles!"},
+      {from:"phone",to:"router",dur:4200,text:"Pelo Wi-Fi, eu saio do celular e chego ao roteador da sua casa, a porta de saída da rede local."},
+      {from:"router",to:"internet",dur:4200,text:"O roteador me encaminha para a internet, seguindo as regras do acordo chamado protocolo."},
+      {from:"internet",to:"server",dur:4200,text:"Atravesso a internet e chego ao servidor, onde a foto que você pediu está guardada."},
+      {from:"server",to:"internet",dur:4200,text:"O servidor responde: agora eu volto carregando um pedaço da foto, com endereço e número de ordem."},
+      {from:"internet",to:"router",dur:4200,text:"Na volta, posso até seguir por outro caminho — se um trecho cair, desvio por outra rota."},
+      {from:"router",to:"phone",dur:4200,text:"Chego de volta ao celular, que remonta todos os pacotinhos na ordem certa. Isso é uma rede: aparelhos conversando por mensagens! 🎉"}
+    ]
+  }
+};
+let sceneCleanup=null;
+function sceneHTML(scene){
+  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nodeById={}; scene.nodes.forEach(n=>nodeById[n.id]=n);
+  const links=[];
+  for(let i=0;i<scene.nodes.length-1;i++){
+    const A=scene.nodes[i],B=scene.nodes[i+1];
+    links.push(`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="scene-link"/>`);
+  }
+  const nodes=scene.nodes.map(n=>`
+    <g class="scene-node" data-node="${n.id}">
+      <circle cx="${n.x}" cy="${n.y}" r="34"/>
+      <text x="${n.x}" y="${n.y+2}" class="scene-emoji" text-anchor="middle" dominant-baseline="middle">${n.emoji}</text>
+      <text x="${n.x}" y="${n.y+52}" class="scene-label" text-anchor="middle">${esc(n.label)}</text>
+    </g>`).join("");
+  const first=nodeById[scene.steps[0].at||scene.steps[0].from];
+  if(reduced){
+    return `<div class="scene" data-scene>
+      <svg viewBox="0 0 670 240" class="scene-svg" role="img" aria-label="${esc(scene.title)}: ${scene.nodes.map(n=>esc(n.label)).join(", ")}">
+        ${links.join("")}${nodes}
+        <g class="scene-paco" transform="translate(${first.x-16},${first.y-52})"><rect width="32" height="32" rx="9"/><circle cx="11" cy="14" r="2.6"/><circle cx="21" cy="14" r="2.6"/><path d="M10 22q6 5 12 0"/></g>
+      </svg>
+      <ol class="scene-steps-list">${scene.steps.map(s=>`<li>${esc(s.text)}</li>`).join("")}</ol>
+    </div>`;
+  }
+  return `<div class="scene" data-scene>
+    <svg viewBox="0 0 670 240" class="scene-svg" role="img" aria-label="Animação: ${esc(scene.title)}">
+      ${links.join("")}${nodes}
+      <g class="scene-paco" data-scene-paco transform="translate(${first.x-16},${first.y-52})"><rect width="32" height="32" rx="9"/><circle cx="11" cy="14" r="2.6"/><circle cx="21" cy="14" r="2.6"/><path d="M10 22q6 5 12 0"/></g>
+    </svg>
+    <p class="scene-caption" data-scene-caption aria-live="polite"></p>
+    <div class="scene-controls">
+      <button type="button" class="btn btn-small" data-scene-play aria-label="Pausar animação">⏸ Pausar</button>
+      <button type="button" class="btn btn-small btn-ghost" data-scene-replay aria-label="Repetir animação do início">↺ Repetir</button>
+      <span class="scene-dots" data-scene-dots aria-hidden="true">${scene.steps.map(()=>'<i></i>').join("")}</span>
+    </div>
+    <div class="progress scene-progress" role="progressbar" aria-label="Progresso da animação" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-scene-progress><i style="width:0%"></i></div>
+  </div>`;
+}
+function initScene(scene){
+  const root=$("[data-scene]"); if(!root||!root.querySelector("[data-scene-paco]")) return;
+  const paco=root.querySelector("[data-scene-paco]");
+  const caption=root.querySelector("[data-scene-caption]");
+  const playBtn=root.querySelector("[data-scene-play]");
+  const replayBtn=root.querySelector("[data-scene-replay]");
+  const bar=root.querySelector("[data-scene-progress]");
+  const barFill=bar.querySelector("i");
+  const dots=[...root.querySelectorAll("[data-scene-dots] i")];
+  const nodeEls={}; root.querySelectorAll(".scene-node").forEach(el=>nodeEls[el.dataset.node]=el);
+  const nodeById={}; scene.nodes.forEach(n=>nodeById[n.id]=n);
+  const total=scene.steps.reduce((s,x)=>s+x.dur,0);
+  let idx=0,elapsedInStep=0,playing=true,raf=null,lastTs=null,done=false;
+  function place(x,y){ paco.setAttribute("transform",`translate(${x-16},${y-52})`); }
+  function showStep(i){
+    const s=scene.steps[i];
+    caption.textContent=s.text;
+    dots.forEach((d,j)=>d.classList.toggle("on",j<=i));
+    Object.entries(nodeEls).forEach(([id,el])=>el.classList.toggle("active",id===(s.to||s.at)));
+    if(s.at){ const n=nodeById[s.at]; place(n.x,n.y); }
+  }
+  function frame(ts){
+    if(!playing) return;
+    if(lastTs===null) lastTs=ts;
+    elapsedInStep+=ts-lastTs; lastTs=ts;
+    const s=scene.steps[idx];
+    const t=Math.min(1,elapsedInStep/s.dur);
+    if(s.from&&s.to){
+      const A=nodeById[s.from],B=nodeById[s.to];
+      const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+      place(A.x+(B.x-A.x)*e, A.y+(B.y-A.y)*e - Math.sin(e*Math.PI)*26);
+    }
+    const doneMs=scene.steps.slice(0,idx).reduce((sum,x)=>sum+x.dur,0)+elapsedInStep;
+    const pct=Math.min(100,Math.round(100*doneMs/total));
+    barFill.style.width=pct+"%"; bar.setAttribute("aria-valuenow",pct);
+    if(t>=1){
+      if(idx<scene.steps.length-1){ idx++; elapsedInStep=0; showStep(idx); }
+      else { finish(); return; }
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  function finish(){
+    playing=false; done=true; lastTs=null;
+    playBtn.textContent="▶ Assistir de novo"; playBtn.setAttribute("aria-label","Assistir animação de novo");
+    barFill.style.width="100%"; bar.setAttribute("aria-valuenow",100);
+  }
+  function start(){ playing=true; lastTs=null; playBtn.textContent="⏸ Pausar"; playBtn.setAttribute("aria-label","Pausar animação"); raf=requestAnimationFrame(frame); }
+  function restart(){ idx=0; elapsedInStep=0; done=false; showStep(0); if(raf)cancelAnimationFrame(raf); start(); }
+  playBtn.onclick=()=>{
+    if(done){ restart(); return; }
+    if(playing){ playing=false; lastTs=null; if(raf)cancelAnimationFrame(raf); playBtn.textContent="▶ Continuar"; playBtn.setAttribute("aria-label","Continuar animação"); }
+    else start();
+  };
+  replayBtn.onclick=restart;
+  showStep(0); start();
+  sceneCleanup=()=>{ playing=false; if(raf)cancelAnimationFrame(raf); };
+}
+
 /* ---------- Aula + Quiz ---------- */
 const STEPS=["Analogia","Teoria","Visualizar","Exemplo","Aprofundando","Na prática","Resumo","Quiz"];
 function openLesson(id,opts={}){
@@ -786,13 +918,18 @@ function openLesson(id,opts={}){
   let reviewScheduled=false;
 
   function draw(){
+    if(sceneCleanup){sceneCleanup();sceneCleanup=null;}
     const pct=Math.round(100*step/(STEPS.length-1));
     let body="";
     if(step===0) body=`<div class="hero"><div class="paco" data-paco="happy"></div><div class="speech">${esc(lesson.analogy)}</div></div>`;
     if(step===1) body=`<article class="card step"><h2>${icon('book')} Teoria simples</h2>${String(lesson.theory).split(/\n\n+/).map(par=>`<p class="lesson-text">${esc(par)}</p>`).join("")}</article>`;
-    if(step===2) body=`<article class="card step"><h2>${icon('eye')} Visualizar</h2>
+    if(step===2){
+      const scene=PACO_SCENES[lesson.id];
+      body=scene?`<article class="card step"><h2>${icon('eye')} Visualizar — ${esc(scene.title)}</h2>${sceneHTML(scene)}</article>`
+      :`<article class="card step"><h2>${icon('eye')} Visualizar</h2>
       <div class="diagram">${lesson.visual.map((v,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<span class="box">${esc(v)}</span>`).join("")}</div>
       <p class="muted">Imagine eu, o pacotinho, atravessando cada etapa dessa imagem.</p></article>`;
+    }
     if(step===3) body=`<article class="card step"><h2>${icon('globe')} Exemplo do mundo real</h2><p class="lesson-text">${esc(lesson.example)}</p></article>`;
     if(step===4) body=`<section class="step"><h2>${icon('search')} Aprofundando</h2>
       <div class="deep-grid">${(lesson.deep||[]).map(([t,d])=>`<article class="card deep-card"><h3>${esc(t)}</h3><p>${esc(d)}</p></article>`).join("")}</div></section>`;
@@ -840,6 +977,7 @@ function openLesson(id,opts={}){
         ${checked?'<button class="btn" id="lesson-finish" type="button">Concluir aula</button><button class="btn btn-ghost" id="quiz-retry" type="button">Refazer quiz</button>':""}
       </p>`;
     paintPacos();
+    if(step===2&&PACO_SCENES[lesson.id]) initScene(PACO_SCENES[lesson.id]);
     $$("[data-answer]").forEach(btn=>btn.onclick=()=>{
       const [qi,oi]=btn.dataset.answer.split(":").map(Number);
       answers[qi]=oi; draw();
@@ -1579,6 +1717,219 @@ function maybeCertificate(lesson){
   setTimeout(()=>toast(`🏆 Certificado local desbloqueado: ${mod.title}! Veja na aba Mais.`),600);
 }
 
+
+/* ---------- Foto de perfil (por aparelho) ----------
+   Guardada fora do estado sincronizado (chave própria), para não mexer
+   no schema/merge da sincronização: por enquanto a foto vale neste
+   aparelho. Prioridade: foto enviada > Gravatar do e-mail > iniciais. */
+const AVATAR_KEY="paco-avatar";
+const AVATAR_COLORS=["#2e7d00","#0b6fa4","#9a5b00","#7b3fa0","#b42318","#0e7490"];
+function normalizeEmail(email){ return String(email||"").trim().toLowerCase(); }
+function avatarInitials(name,email){
+  const clean=String(name||"").trim();
+  if(clean){
+    const parts=clean.split(/\s+/).filter(Boolean);
+    const first=[...parts[0]][0]||"";
+    const last=parts.length>1?[...parts[parts.length-1]][0]:"";
+    return (first+last).toUpperCase();
+  }
+  const local=normalizeEmail(email).split("@")[0].replace(/[^a-z0-9]+/gi," ").trim();
+  if(local){
+    const parts=local.split(/\s+/);
+    return (([...parts[0]][0]||"")+(parts.length>1?[...parts[1]][0]:"")).toUpperCase();
+  }
+  return "";
+}
+function avatarColor(seed){
+  const s=String(seed||"paco"); let sum=0;
+  for(let i=0;i<s.length;i++) sum+=s.charCodeAt(i)*(i+1);
+  return AVATAR_COLORS[sum%AVATAR_COLORS.length];
+}
+/* MD5 mínimo (só para o hash do Gravatar quando crypto.subtle não
+   está disponível, ex.: arquivo local). Entrada é o e-mail normalizado. */
+function md5Hex(input){
+  const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  const K=[]; for(let i=0;i<64;i++) K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+  const bytes=[...new TextEncoder().encode(String(input))];
+  const bitLen=bytes.length*8;
+  bytes.push(0x80);
+  while(bytes.length%64!==56) bytes.push(0);
+  for(let i=0;i<8;i++) bytes.push(Math.floor(bitLen/Math.pow(2,8*i))%256);
+  let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  const rot=(x,c)=>((x<<c)|(x>>>(32-c)))>>>0;
+  for(let off=0;off<bytes.length;off+=64){
+    const M=[]; for(let i=0;i<16;i++) M[i]=(bytes[off+i*4]|(bytes[off+i*4+1]<<8)|(bytes[off+i*4+2]<<16)|(bytes[off+i*4+3]<<24))>>>0;
+    let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){
+      let F,g;
+      if(i<16){ F=(B&C)|(~B&D); g=i; }
+      else if(i<32){ F=(D&B)|(~D&C); g=(5*i+1)%16; }
+      else if(i<48){ F=B^C^D; g=(3*i+5)%16; }
+      else { F=C^(B|~D); g=(7*i)%16; }
+      F=(F+A+K[i]+M[g])>>>0; A=D; D=C; C=B;
+      B=(B+rot(F,S[i]))>>>0;
+    }
+    a0=(a0+A)>>>0; b0=(b0+B)>>>0; c0=(c0+C)>>>0; d0=(d0+D)>>>0;
+  }
+  return [a0,b0,c0,d0].map(n=>[0,8,16,24].map(s=>((n>>>s)&255).toString(16).padStart(2,"0")).join("")).join("");
+}
+async function gravatarUrl(email){
+  const clean=normalizeEmail(email);
+  let hash="";
+  if(typeof crypto!=="undefined" && crypto.subtle && crypto.subtle.digest){
+    try{
+      const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(clean));
+      hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    }catch(e){ hash=""; }
+  }
+  if(!hash) hash=md5Hex(clean);
+  return `https://www.gravatar.com/avatar/${hash}?s=256&d=404`;
+}
+function loadAvatar(){
+  try{
+    const raw=storageGet(AVATAR_KEY);
+    if(!raw) return null;
+    const data=JSON.parse(raw);
+    if(!data || typeof data.src!=="string") return null;
+    if(data.type==="upload" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data.src) && data.src.length<400000)
+      return {type:"upload",src:data.src,email:""};
+    if(data.type==="gravatar" && /^https:\/\/www\.gravatar\.com\/avatar\/[a-f0-9]{32,64}\?s=256&d=404$/.test(data.src))
+      return {type:"gravatar",src:data.src,email:normalizeEmail(data.email)};
+    return null;
+  }catch(e){ return null; }
+}
+function saveAvatar(avatar){
+  if(!avatar){ try{ localStorage.removeItem(AVATAR_KEY); }catch(e){} return true; }
+  return storageSet(AVATAR_KEY,JSON.stringify(avatar));
+}
+/* Foto vigente para o e-mail atual: upload vale sempre neste aparelho;
+   Gravatar só vale para o e-mail de onde foi puxado. */
+function currentAvatarSrc(email){
+  const avatar=loadAvatar();
+  if(!avatar) return "";
+  if(avatar.type==="gravatar" && avatar.email && normalizeEmail(email) && avatar.email!==normalizeEmail(email)) return "";
+  return avatar.src;
+}
+function avatarInnerHTML(sizeClass){
+  const status=syncStatus();
+  const email=status.email||"";
+  const src=currentAvatarSrc(email);
+  if(src) return `<img class="avatar-img" src="${esc(src)}" alt="" aria-hidden="true" referrerpolicy="no-referrer">`;
+  if(status.mode==="signed-in" || status.mode==="switch-pending"){
+    const initials=avatarInitials(state.name,email);
+    if(initials) return `<span class="avatar-initials" style="background:${avatarColor(email||state.name)}" aria-hidden="true">${esc(initials)}</span>`;
+  }
+  return `<span class="avatar-guest-ico" aria-hidden="true">${icon('user')}</span>`;
+}
+function renderAvatar(){
+  if(typeof document==="undefined") return;
+  const btn=$("#account-avatar-btn"), slot=$("#account-avatar");
+  if(!btn || !slot) return;
+  const status=syncStatus();
+  const signedIn=status.mode==="signed-in"||status.mode==="switch-pending";
+  const who=state.name||status.email||"";
+  btn.setAttribute("aria-label",signedIn?`Conta de ${who}`:"Entrar na conta");
+  btn.title=signedIn?who:"Entrar na conta";
+  slot.innerHTML=avatarInnerHTML();
+  const img=slot.querySelector("img");
+  if(img) img.addEventListener("error",()=>{
+    /* Gravatar removido/offline: cai para iniciais/ícone sem quebrar. */
+    slot.innerHTML=signedIn&&avatarInitials(state.name,status.email)
+      ? `<span class="avatar-initials" style="background:${avatarColor(status.email||state.name)}" aria-hidden="true">${esc(avatarInitials(state.name,status.email))}</span>`
+      : `<span class="avatar-guest-ico" aria-hidden="true">${icon('user')}</span>`;
+  },{once:true});
+  const preview=$("#avatar-preview");
+  if(preview){
+    preview.innerHTML=avatarInnerHTML();
+    const pimg=preview.querySelector("img");
+    if(pimg) pimg.addEventListener("error",()=>{ preview.innerHTML=`<span class="avatar-guest-ico" aria-hidden="true">${icon('user')}</span>`; },{once:true});
+  }
+}
+function avatarBlockHTML(status){
+  const avatar=loadAvatar();
+  return `<div class="avatar-editor">
+    <span id="avatar-preview" class="avatar avatar-large" aria-hidden="true">${avatarInnerHTML()}</span>
+    <div class="avatar-editor-body">
+      <h3>Foto de perfil</h3>
+      <p class="muted">A foto fica guardada neste aparelho. “Usar foto do e-mail” busca a foto do Gravatar associado ao seu e-mail, se você tiver uma lá.</p>
+      <div class="account-actions">
+        <label class="btn btn-ghost avatar-upload-label" for="avatar-file">${icon('camera')} Enviar foto</label>
+        <input id="avatar-file" class="sr-only" type="file" accept="image/*" aria-label="Enviar foto de perfil">
+        <button class="btn btn-ghost" id="avatar-gravatar" type="button">Usar foto do e-mail</button>
+        ${avatar?`<button class="btn btn-ghost" id="avatar-remove" type="button">Remover foto</button>`:""}
+      </div>
+    </div>
+  </div>`;
+}
+function bindAvatarEditor(){
+  const fileInput=$("#avatar-file");
+  if(fileInput) fileInput.addEventListener("change",()=>{
+    const file=fileInput.files && fileInput.files[0];
+    fileInput.value="";
+    if(!file) return;
+    if(!/^image\//.test(file.type||"")){ showAccountMessage("Esse arquivo não é uma imagem. Escolha uma foto JPG, PNG ou WebP."); return; }
+    if(file.size>10*1024*1024){ showAccountMessage("Essa foto é grande demais (máximo 10 MB). Tente uma menor."); return; }
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      try{
+        const size=256, canvas=document.createElement("canvas");
+        canvas.width=size; canvas.height=size;
+        const side=Math.min(img.naturalWidth,img.naturalHeight);
+        const sx=(img.naturalWidth-side)/2, sy=(img.naturalHeight-side)/2;
+        canvas.getContext("2d").drawImage(img,sx,sy,side,side,0,0,size,size);
+        const dataUrl=canvas.toDataURL("image/jpeg",0.85);
+        if(!saveAvatar({type:"upload",src:dataUrl})){
+          showAccountMessage("Não consegui guardar a foto neste aparelho (armazenamento cheio ou bloqueado).");
+          return;
+        }
+        showAccountMessage("");
+        renderAvatar(); refreshMoreAccount(false); renderAvatar();
+        toast("📷 Foto de perfil atualizada!");
+      }catch(e){ showAccountMessage("Não consegui ler essa foto. Tente outra imagem."); }
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); showAccountMessage("Não consegui ler essa foto. Tente outra imagem."); };
+    img.src=url;
+  });
+  const gravatarBtn=$("#avatar-gravatar");
+  if(gravatarBtn) gravatarBtn.onclick=async()=>{
+    const status=syncStatus();
+    const email=normalizeEmail(status.email || ($("#account-email")||{}).value || "");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+      showAccountMessage("Informe seu e-mail primeiro para eu buscar a foto associada a ele.");
+      const emailInput=$("#account-email"); if(emailInput) emailInput.focus();
+      return;
+    }
+    gravatarBtn.disabled=true;
+    const url=await gravatarUrl(email);
+    const probe=new Image();
+    probe.onload=()=>{
+      gravatarBtn.disabled=false;
+      if(!saveAvatar({type:"gravatar",src:url,email})){
+        showAccountMessage("Não consegui guardar a foto neste aparelho (armazenamento cheio ou bloqueado).");
+        return;
+      }
+      showAccountMessage("");
+      renderAvatar(); refreshMoreAccount(false); renderAvatar();
+      toast("📷 Foto do e-mail aplicada!");
+    };
+    probe.onerror=()=>{
+      gravatarBtn.disabled=false;
+      showAccountMessage("Não achei foto no Gravatar para esse e-mail. Você pode enviar uma foto do aparelho ou criar uma conta gratuita em gravatar.com com o mesmo e-mail.");
+    };
+    probe.referrerPolicy="no-referrer";
+    probe.src=url;
+  };
+  const removeBtn=$("#avatar-remove");
+  if(removeBtn) removeBtn.onclick=()=>{
+    saveAvatar(null);
+    showAccountMessage("");
+    renderAvatar(); refreshMoreAccount(false); renderAvatar();
+    toast("Foto removida. Voltamos às iniciais.");
+  };
+}
+
 /* ---------- Conta e sincronização (opcional, via sync.js) ---------- */
 function syncStatus(){
   return pacoSync ? pacoSync.status() : {
@@ -1638,6 +1989,7 @@ function accountCardHTML(){
     return `<section class="card account-card" aria-labelledby="account-title">
       <h2 id="account-title" tabindex="-1">${icon('cloud')} Sua conta</h2>
       <p>Conectado como <b>${esc(status.email)}</b>.</p>
+      ${avatarBlockHTML(status)}
       ${statusBlock}
       <div class="account-actions">
         <button class="btn btn-blue" id="account-sync-now" type="button">Sincronizar agora</button>
@@ -1663,6 +2015,7 @@ function accountCardHTML(){
     <h2 id="account-title" tabindex="-1">${icon('cloud')} Salvar progresso na nuvem</h2>
     ${statusBlock}
     <p>Conta é <b>opcional</b>: sem ela, você estuda como convidado neste aparelho. Com conta, XP, aulas, revisão e certificados acompanham você em outros aparelhos — e o app continua funcionando offline.</p>
+    ${avatarBlockHTML(status)}
     <form id="account-form" novalidate>
       <label for="account-email">E-mail</label>
       <input id="account-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="voce@exemplo.com">
@@ -1692,10 +2045,12 @@ function setAccountBusy(busy){
 }
 function refreshMoreAccount(focusTitle=true){
   renderMore();
+  renderAvatar();
   const title=$("#account-title");
   if(focusTitle && title) title.focus({preventScroll:true});
 }
 function bindAccountCard(){
+  bindAvatarEditor();
   const form=$("#account-form");
   const runAuth=async(action)=>{
     const email=$("#account-email").value;
@@ -1808,6 +2163,7 @@ function initPacoSync(){
     },
     onStatus:(status)=>{
       updateAccountStatusUI(status);
+      renderAvatar();
       const becameSynced=lastSyncState==="syncing" && status.syncState==="synced";
       lastSyncState=status.syncState;
       if(becameSynced && !activeSession && ["home","learn"].includes(view)){
@@ -2037,6 +2393,7 @@ if(typeof navigator!=="undefined" && "serviceWorker" in navigator && typeof loca
 if(typeof document!=="undefined"){
   paintPacos();
   applyTheme();
+  renderAvatar();
   initPacoSync();
   if(ensureReviewSeed()) save(); else renderCounters();
   routeFromHash();
@@ -2052,6 +2409,7 @@ if(typeof module!=="undefined" && module.exports){
     sanitizeState,defaultState,serializeProgress,parseProgressImport,
     nextReviewItem,parseIPv4,isValidIPv4,subnetInfo,prefixFromMask,sameNetwork,
     tutorAnswer,tutorScore,validationCode,unitColor,isUnlocked,
+    avatarInitials,avatarColor,md5Hex,normalizeEmail,
     getState:()=>state,
     setState:(next)=>{ state=sanitizeState(next); return state; },
     getSyncStatus:()=>syncStatus(),
