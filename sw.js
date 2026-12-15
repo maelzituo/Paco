@@ -1,17 +1,17 @@
 /* Service worker do Redes com Paco.
    Suba a versão do CACHE a cada publicação que mude arquivos do app,
    para o navegador detectar a nova versão e avisar o aluno. */
-const CACHE = "redes-com-paco-v8";
-/* O ?v=8 nos essenciais é proposital: a instalação do novo service
+const CACHE = "redes-com-paco-v9";
+/* O ?v=9 nos essenciais é proposital: a instalação do novo service
    worker passa pelo fetch do service worker anterior, que responde
    cache-first. Sem a query, o precache novo guardaria os arquivos
    velhos e a atualização nunca chegaria à tela. Com a query, o
    cache anterior não casa e a rede entrega os arquivos novos. */
 const ESSENTIAL = [
-  "./index.html?v=8",
-  "./styles.css?v=8",
-  "./sync.js?v=8",
-  "./app.js?v=8"
+  "./index.html?v=9",
+  "./styles.css?v=9",
+  "./sync.js?v=9",
+  "./app.js?v=9"
 ];
 const OPTIONAL = [
   "./",

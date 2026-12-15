@@ -648,13 +648,13 @@ test("firestore.rules: só o dono, sem listagem, campos e revisão validados", (
   assert.doesNotMatch(rules, /allow (read|write|get|create|update|delete)[^;]*if true/);
 });
 
-test("PWA carrega sync.js local, cache v8 e não cacheia Firebase", () => {
+test("PWA carrega sync.js local, cache v9 e não cacheia Firebase", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(html, /<script src="\.\/sync\.js\?v=8" defer><\/script>\s*<script src="\.\/app\.js\?v=8" defer><\/script>/);
+  assert.match(html, /<script src="\.\/sync\.js\?v=9" defer><\/script>\s*<script src="\.\/app\.js\?v=9" defer><\/script>/);
   assert.doesNotMatch(html, /(src|href)="https?:\/\//);
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /redes-com-paco-v8/);
-  assert.match(sw, /"\.\/sync\.js\?v=8"/);
+  assert.match(sw, /redes-com-paco-v9/);
+  assert.match(sw, /"\.\/sync\.js\?v=9"/);
   assert.match(sw, /url\.origin !== self\.location\.origin/);
 });
 
@@ -673,4 +673,18 @@ test("sync.js só fala com hosts Firebase esperados e não traz segredo", () => 
   assert.match(text, /projectId: "redes-com-paco-e7d82"/);
   assert.doesNotMatch(text, /apiKey: "COLE_AQUI/);
   assert.equal(sync.isFirebaseConfigured(), true);
+});
+
+test("merge: calibração de confiança fica com o maior contador, sem somar", () => {
+  const merged = sync.mergeStates(
+    app.sanitizeState({ calibration: { total: 10, sure: 6, sureCorrect: 5, unsure: 4, unsureCorrect: 2 } }),
+    app.sanitizeState({ calibration: { total: 8, sure: 7, sureCorrect: 4, unsure: 1, unsureCorrect: 1 } }),
+    app.sanitizeState);
+  assert.deepEqual(merged.calibration,
+    { total: 11, sure: 7, sureCorrect: 5, unsure: 4, unsureCorrect: 2 } /* total sobe para sure+unsure na sanitização */);
+  const projected = sync.syncableState(merged);
+  assert.deepEqual(projected.calibration, merged.calibration);
+  /* Estado antigo, sem o campo, não quebra a projeção nem o merge. */
+  const old = app.sanitizeState({ xp: 5 });
+  assert.deepEqual(old.calibration, { total: 0, sure: 0, sureCorrect: 0, unsure: 0, unsureCorrect: 0 });
 });

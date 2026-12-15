@@ -41,7 +41,7 @@
   const MAX_STATE_JSON_CHARS = 240000;
   const SYNCABLE_FIELDS = [
     "version", "name", "xp", "streak", "lastStudy", "completed",
-    "quizBest", "review", "certificates", "missions", "dailyCaps"
+    "quizBest", "review", "certificates", "missions", "dailyCaps", "calibration"
   ];
   const FIRESTORE_FIELDS = [
     "schema", "state_json", "state_version", "revision",
@@ -103,7 +103,7 @@
      admin local e installDismissed também ficam só neste aparelho. */
   function syncableState(state) {
     const out = {};
-    for (const field of SYNCABLE_FIELDS) out[field] = clone(state[field]);
+    for (const field of SYNCABLE_FIELDS) out[field] = clone(state[field] ?? null);
     out.version = STATE_VERSION;
     return out;
   }
@@ -214,6 +214,16 @@
       subnet: Math.max(a.subnet || 0, b.subnet || 0),
       review: Math.max(a.review || 0, b.review || 0)
     }));
+
+    /* Calibração de confiança: contadores crescem, então o merge fica
+       com o maior valor de cada campo (nunca soma, para não duplicar). */
+    out.calibration = {};
+    for (const field of ["total", "sure", "sureCorrect", "unsure", "unsureCorrect"]) {
+      out.calibration[field] = Math.max(
+        (local.calibration && local.calibration[field]) || 0,
+        (remote.calibration && remote.calibration[field]) || 0
+      );
+    }
 
     /* Campos só deste aparelho nunca vêm da nuvem. */
     out.customLessons = clone(local.customLessons || []);

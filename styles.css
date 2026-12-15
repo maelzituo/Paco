@@ -313,3 +313,25 @@ html[data-theme="dark"] .account-message{background:#5a1f24;color:#ffd7d7;border
   .avatar-editor{flex-direction:column;align-items:center;text-align:center}
   .avatar-editor .account-actions{justify-content:center}
 }
+
+/* ---------- Didática: checkpoint, recuperação, confiança ---------- */
+.checkpoint{border-color:var(--blue)}
+.recall-box{width:100%;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:.8rem .9rem;resize:vertical;min-height:96px}
+.recall-box:focus{outline:2px solid var(--blue-dark);outline-offset:1px}
+.recall-check{list-style:none;padding:0;margin:.4rem 0}
+.recall-check li{margin:.35rem 0}
+.recall-check label{display:flex;gap:.55rem;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+.recall-check input{width:20px;height:20px;flex:0 0 auto}
+.recall-mine{margin:.4rem 0 1rem;padding:.8rem .95rem;border-left:4px solid var(--blue);border-radius:0 12px 12px 0;background:var(--surface-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.confidence-row{display:flex;gap:.6rem;flex-wrap:wrap}
+.confidence-btn{min-height:44px}
+.confidence-btn.selected{border-color:var(--blue-dark);background:color-mix(in srgb,var(--blue) 12%,var(--surface))}
+.worked-example{border:1px solid var(--border);border-radius:12px;padding:.7rem .9rem;margin:.6rem 0 1rem;background:var(--surface-2)}
+.worked-example summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.worked-example ol,.solution-steps{margin:.5rem 0;padding-left:1.3rem}
+.worked-example li,.solution-steps li{margin:.35rem 0}
+.unit-mastery{font-size:.88rem;font-weight:600}
+.unit-progress{margin-top:.45rem;background:rgba(255,255,255,.35)}
+.unit-progress i{background:#fff}
+
+[hidden]{display:none!important}

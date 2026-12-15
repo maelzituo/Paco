@@ -287,3 +287,63 @@ test("avatar: iniciais, cor estável e MD5 do Gravatar", () => {
   assert.equal(app.md5Hex("test@example.com"), "55502f40dc8b7c769880b10874abc9d0");
   assert.equal(app.avatarColor("ismael@exemplo.com"), app.avatarColor("ismael@exemplo.com"));
 });
+
+/* ---------- Didática ---------- */
+test("didática: checkpoint de recuperação em todas as 26 aulas", () => {
+  for (const lesson of app.ALL_LESSONS) {
+    const cp = app.CHECKPOINTS[lesson.id];
+    assert.ok(cp, lesson.id);
+    assert.ok(cp.q && cp.explain, lesson.id);
+    assert.ok(cp.answer >= 0 && cp.answer < cp.options.length, lesson.id);
+    assert.equal(new Set(cp.options).size, cp.options.length, lesson.id);
+  }
+  assert.equal(Object.keys(app.CHECKPOINTS).length, 26);
+});
+
+test("didática: revisão intercalada mistura aulas sem perder questões", () => {
+  const qids = ["m1l1:0", "m1l1:1", "m1l1:2", "m1l2:0", "m1l2:1", "m2l1:0"];
+  const out = app.interleaveReviewQueue(qids);
+  assert.deepEqual([...out].sort(), [...qids].sort());
+  const lessons = out.map((q) => q.split(":")[0]);
+  for (let i = 1; i < lessons.length; i++) {
+    assert.notEqual(lessons[i], lessons[i - 1], `repetiu aula em ${i}: ${lessons.join(",")}`);
+  }
+  assert.deepEqual(app.interleaveReviewQueue([]), []);
+  assert.deepEqual(app.interleaveReviewQueue(["m1l1:0"]), ["m1l1:0"]);
+  /* Só uma aula na fila: mantém todas, sem travar. */
+  assert.equal(app.interleaveReviewQueue(["m1l1:0", "m1l1:1"]).length, 2);
+});
+
+test("didática: calibração de confiança registra e resume", () => {
+  app.setState({});
+  app.recordCalibration("sure", true);
+  app.recordCalibration("sure", false);
+  app.recordCalibration("unsure", true);
+  app.recordCalibration("lixo", true);
+  const c = app.getState().calibration;
+  assert.deepEqual(c, { total: 3, sure: 2, sureCorrect: 1, unsure: 1, unsureCorrect: 1 });
+  const s = app.calibrationSummary();
+  assert.equal(s.surePct, 50);
+  assert.equal(s.unsurePct, 100);
+  /* Sanitização limita contadores incoerentes. */
+  const dirty = app.sanitizeState({ calibration: { total: 1, sure: 2, sureCorrect: 9, unsure: -3, unsureCorrect: 5 } });
+  assert.equal(dirty.calibration.sureCorrect, 2);
+  assert.equal(dirty.calibration.unsure, 0);
+  assert.equal(dirty.calibration.unsureCorrect, 0);
+  assert.ok(dirty.calibration.total >= dirty.calibration.sure);
+});
+
+test("didática: domínio do módulo combina aulas e consolidação", () => {
+  const mod = app.MODULES[0];
+  const none = app.moduleMastery(mod, {}, {});
+  assert.equal(none.pct, 0);
+  assert.equal(none.label, "Não iniciado");
+  const completed = Object.fromEntries(mod.lessons.map((l) => [l.id, true]));
+  const review = {};
+  for (const l of mod.lessons) l.quiz.forEach((_, i) => { review[`${l.id}:${i}`] = { interval: 21 }; });
+  const full = app.moduleMastery(mod, completed, review);
+  assert.equal(full.pct, 100);
+  assert.equal(full.label, "Dominado");
+  const half = app.moduleMastery(mod, completed, {});
+  assert.equal(half.pct, 50);
+});

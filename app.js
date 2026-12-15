@@ -332,6 +332,40 @@ MODULES.forEach(m=>m.lessons.forEach(l=>{
   l.quiz=[...l.quiz,d.extra];
 }));
 
+
+/* ---------- Checkpoints de recuperação ----------
+   Uma pergunta curta logo após a Teoria de cada aula: recuperar da memória
+   antes de seguir (retrieval practice) com feedback imediato. Não vale XP,
+   não bloqueia e não entra no quiz nem na revisão — é treino, não prova. */
+const CHECKPOINTS={
+m1l1:Q("Sem olhar para trás: quando uma mensagem grande atravessa a rede, o que acontece com ela?",["Viaja inteira, de uma vez","É fatiada em pacotes numerados e remontada no destino","Vira um único arquivo no roteador"],1,"Ela é fatiada em pacotes com endereço e número de ordem; o destino remonta tudo na sequência certa."),
+m1l2:Q("Seu fone Bluetooth conversando com o celular é um exemplo de qual rede?",["PAN, a rede pessoal de poucos metros","LAN, a rede local da casa","WAN, a rede de longa distância"],0,"Bluetooth entre aparelhos próximos é PAN. O Wi-Fi de casa é LAN; a internet é a WAN."),
+m1l3:Q("O portal interno de RH, que só abre com login da empresa, vive onde?",["Na internet pública","Numa intranet, rede privada da organização","Numa PAN"],1,"Intranet usa a mesma tecnologia da internet, mas com acesso restrito ao público interno."),
+m1l4:Q("Na rede da sua casa, todos os aparelhos se ligam a um ponto central. Que topologia é essa?",["Barramento","Anel","Estrela"],2,"Estrela: cada aparelho tem seu caminho até o centro, então um cabo cortado afeta só aquele aparelho."),
+m2l1:Q("Um técnico diz: “o problema é de camada 3”. Ele está falando de quê?",["Do cabo e do sinal","Do endereçamento IP e do roteamento","Do aplicativo e do site"],1,"Camada 3 é a de Rede: IP e roteadores. Cabo é camada 1; aplicativo é camada 7."),
+m2l2:Q("Ao abrir um site, qual pilha você está usando de verdade?",["HTTP sobre TCP sobre IP sobre Wi-Fi/Ethernet","Só o modelo OSI de 7 camadas","Apenas a camada física"],0,"É o TCP/IP em ação: aplicação, transporte, internet e acesso à rede trabalhando juntos."),
+m2l3:Q("O que cada camada faz com os dados antes de enviá-los?",["Apaga o cabeçalho anterior","Adiciona seu próprio cabeçalho, como um envelope novo","Comprime tudo num arquivo só"],1,"Encapsulamento: cada camada embrulha os dados com seu cabeçalho; no destino, desembrulha na ordem inversa."),
+m3l1:Q("Seu celular mostra 192.168.1.23. O que os sites enxergam como seu endereço?",["Esse mesmo 192.168.1.23","O IP público do roteador da casa","O endereço MAC do celular"],1,"192.168.x.x é privado e só vale dentro de casa; na internet aparece o IP público do roteador."),
+m3l2:Q("Um PC fala com a impressora local, mas nenhum site abre. Suspeito número um?",["A máscara separando rede e host","O gateway errado ou ausente","O cabo ser Cat6"],1,"Rede local ok + saída quebrada = clássico problema de gateway, a porta de saída da rede."),
+m3l3:Q("Uma sub-rede /26 tem quantos endereços úteis para aparelhos?",["64","62","30"],1,"/26 tem 64 endereços no total; tirando rede e broadcast, sobram 62 úteis."),
+m4l1:Q("Numa chamada de vídeo ao vivo, um pacote se perde. Qual comportamento faz mais sentido?",["Esperar a retransmissão e travar a chamada","Seguir com o áudio novo e ignorar o pacote perdido","Encerrar e reconectar"],1,"Em tempo real, dado atrasado não serve mais: por isso o UDP, rápido e sem retransmissão, domina aqui."),
+m4l2:Q("Você conecta no Wi-Fi e o celular pega um IP estranho 169.254.x.x. O que provavelmente falhou?",["O DNS","O DHCP, que entrega a configuração automática","O HTTPS"],1,"169.254.x.x é autoconfiguração após falha de DHCP: sem IP válido, gateway e DNS, não navega."),
+m4l3:Q("O cadeado no navegador indica HTTPS. Em qual porta ele trabalha?",["80","22","443"],2,"HTTPS usa a 443 com criptografia TLS. HTTP é 80 e SSH é 22."),
+m5l1:Q("Qual aparelho decide o caminho dos pacotes entre redes diferentes, olhando o IP?",["O switch","O roteador","O hub"],1,"Roteador liga redes e escolhe caminhos pelo IP. Switch entrega dentro da LAN pelo MAC."),
+m5l2:Q("Um firewall libera a porta 443 para o servidor web e bloqueia o resto. Ele está fazendo o quê?",["Acelerando o Wi-Fi","Filtrando tráfego por regras","Guardando arquivos"],1,"Firewall filtra: permite ou bloqueia conforme regras de origem, destino e porta."),
+m6l1:Q("Vendas e financeiro no mesmo switch, mas isolados um do outro. Que recurso é esse?",["NAT","VLAN","DHCP"],1,"VLAN separa logicamente uma rede física em várias redes, como condomínios no mesmo prédio."),
+m6l2:Q("Um link cai e a rede encontra outro caminho sozinha, sem ninguém configurar. Isso é…",["Rota estática","Roteamento dinâmico, como o OSPF","Broadcast"],1,"Protocolos dinâmicos trocam informações e recalculam rotas quando a rede muda."),
+m6l3:Q("Celular, notebook e TV em casa saem para a internet com um único IP público. Graças a quê?",["Ao PAT, que diferencia as conexões pela porta","Ao DNS","À VLAN"],0,"PAT traduz muitos endereços privados num público só, separando as conexões pelas portas."),
+m7l1:Q("Longe do roteador, atrás de várias paredes, qual banda tende a funcionar melhor?",["5 GHz","6 GHz","2.4 GHz"],2,"2.4 GHz alcança mais longe e atravessa paredes; 5/6 GHz são mais rápidas, mas de alcance menor."),
+m7l2:Q("Qual é a proteção recomendada para o Wi-Fi de casa hoje?",["WEP","WPA3 (ou WPA2-AES com senha forte)","Rede aberta com nome escondido"],1,"WPA3 é o padrão atual; WEP é obsoleto e rede aberta expõe todo o tráfego local."),
+m8l1:Q("Trabalhando de um café, você acessa os sistemas da empresa por um túnel criptografado. Isso é…",["Uma VLAN","Uma VPN","Um firewall"],1,"VPN cria um túnel seguro sobre a rede pública, como se você estivesse no escritório."),
+m8l2:Q("O servidor do site público fica numa zona isolada, longe da rede interna. Que zona é essa?",["DMZ","PAN","Trunk"],0,"A DMZ é a zona intermediária: se o servidor for atacado, o invasor não cai direto na rede interna."),
+m9l1:Q("Você quer ver em qual salto o caminho até um site está parando. Qual comando usar?",["ipconfig","traceroute (tracert no Windows)","nslookup"],1,"traceroute lista os saltos até o destino e mostra onde o caminho quebra."),
+m9l2:Q("Por que um bom diagnóstico muda uma coisa de cada vez?",["Para demorar mais","Para saber qual mudança causou o efeito e achar a causa","Porque o roteador exige"],1,"Mudar tudo junto esconde a causa; testar uma hipótese por vez isola o problema."),
+m10l1:Q("Um site grande distribui visitas entre vários servidores para não cair. Isso se chama…",["Balanceamento de carga","Subnetting","Encapsulamento"],0,"Balanceamento espalha os pedidos e, com redundância, mantém o serviço no ar mesmo com falhas."),
+m10l2:Q("Qual protocolo troca rotas entre as grandes redes que formam a internet?",["OSPF","BGP","ARP"],1,"BGP liga sistemas autônomos na internet; OSPF trabalha dentro de uma organização.")
+};
+
 const ALL_LESSONS = MODULES.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l,moduleId:m.id,moduleTitle:m.title,moduleColor:m.color,moduleIndex:mi,lessonIndex:li})));
 const lessonById = Object.fromEntries(ALL_LESSONS.map(l=>[l.id,l]));
 const questionIndex = {};
@@ -345,6 +379,7 @@ const defaultState = () => ({
   version:STATE_VERSION,
   name:"", xp:0, streak:0, lastStudy:"", completed:{}, quizBest:{},
   review:{}, certificates:[], customLessons:[], missions:{}, installDismissed:false,
+  calibration:{total:0,sure:0,sureCorrect:0,unsure:0,unsureCorrect:0},
   dailyCaps:{date:"",lab:0,subnet:0,review:0}
 });
 const isPlainObject = (v) => !!v && typeof v==="object" && !Array.isArray(v);
@@ -390,6 +425,20 @@ function sanitizeState(raw){
       };
       if(out.review[qid].correct>out.review[qid].seen) out.review[qid].correct=out.review[qid].seen;
     }
+  }
+  if(isPlainObject(raw.calibration)){
+    const c=raw.calibration;
+    out.calibration={
+      total:clampInt(c.total,0,1000000),
+      sure:clampInt(c.sure,0,1000000),
+      sureCorrect:clampInt(c.sureCorrect,0,1000000),
+      unsure:clampInt(c.unsure,0,1000000),
+      unsureCorrect:clampInt(c.unsureCorrect,0,1000000)
+    };
+    if(out.calibration.sureCorrect>out.calibration.sure) out.calibration.sureCorrect=out.calibration.sure;
+    if(out.calibration.unsureCorrect>out.calibration.unsure) out.calibration.unsureCorrect=out.calibration.unsure;
+    if(out.calibration.total<out.calibration.sure+out.calibration.unsure)
+      out.calibration.total=out.calibration.sure+out.calibration.unsure;
   }
   if(Array.isArray(raw.certificates)){
     const seenCert=new Set();
@@ -751,6 +800,7 @@ function renderLearn(){
     <section aria-label="Módulo ${mi+1}: ${esc(mod.title)}">
       <div class="unit" style="background:${unitColor(mod)}">
         <h2>Unidade ${mi+1} · ${esc(mod.title)}</h2><p>${esc(mod.desc)}</p>
+        ${(()=>{const mm=moduleMastery(mod);return mm.pct>0?`<p class="unit-mastery">Domínio: ${mm.pct}% · ${esc(mm.label)} (${mm.lessonsDone}/${mm.lessonsTotal} aulas · ${mm.consolidated}/${mm.questionsTotal} questões consolidadas)</p><div class="progress unit-progress" role="progressbar" aria-valuenow="${mm.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Domínio da unidade ${mi+1}"><i style="width:${mm.pct}%"></i></div>`:"";})()}
       </div>
       <div class="path">
       ${mod.lessons.map(l=>{
@@ -916,13 +966,35 @@ function openLesson(id,opts={}){
   const optionOrder=lesson.quiz.map(q=>shuffled(q.options.map((_,i)=>i)));
   let checked=false;
   let reviewScheduled=false;
+  let checkpointAnswer=null;
+  const checkpointOrder=CHECKPOINTS[lesson.id]?shuffled(CHECKPOINTS[lesson.id].options.map((_,i)=>i)):[];
+  let recallText="";
+  let recallRevealed=false;
+  const recallChecked=new Set();
 
   function draw(){
     if(sceneCleanup){sceneCleanup();sceneCleanup=null;}
     const pct=Math.round(100*step/(STEPS.length-1));
     let body="";
     if(step===0) body=`<div class="hero"><div class="paco" data-paco="happy"></div><div class="speech">${esc(lesson.analogy)}</div></div>`;
-    if(step===1) body=`<article class="card step"><h2>${icon('book')} Teoria simples</h2>${String(lesson.theory).split(/\n\n+/).map(par=>`<p class="lesson-text">${esc(par)}</p>`).join("")}</article>`;
+    if(step===1){
+      const cp=CHECKPOINTS[lesson.id];
+      body=`<article class="card step"><h2>${icon('book')} Teoria simples</h2>${String(lesson.theory).split(/\n\n+/).map(par=>`<p class="lesson-text">${esc(par)}</p>`).join("")}</article>`
+      +(cp?`<article class="card step checkpoint" style="margin-top:1rem"><h3>🧠 Pause e lembre</h3>
+        <p class="muted">Antes de seguir, tente recuperar da memória — errar aqui também ensina, e não vale nota.</p>
+        <p><b>${esc(cp.q)}</b></p>
+        <div role="group" aria-label="Opções do checkpoint">
+        ${checkpointOrder.map((oi)=>{
+          let cls="option";
+          if(checkpointAnswer===oi) cls+=" selected";
+          if(checkpointAnswer!==null && oi===cp.answer) cls+=" correct";
+          if(checkpointAnswer===oi && oi!==cp.answer) cls+=" wrong";
+          return `<button type="button" class="${cls}" data-checkpoint="${oi}" aria-pressed="${checkpointAnswer===oi}">${esc(cp.options[oi])}</button>`;
+        }).join("")}
+        </div>
+        ${checkpointAnswer!==null?`<div class="feedback ${checkpointAnswer===cp.answer?"good":"bad"}" aria-live="polite">${checkpointAnswer===cp.answer?"🎉 Isso aí!":"💡 Quase!"} ${esc(cp.explain)}</div>`:""}
+      </article>`:"");
+    }
     if(step===2){
       const scene=PACO_SCENES[lesson.id];
       body=scene?`<article class="card step"><h2>${icon('eye')} Visualizar — ${esc(scene.title)}</h2>${sceneHTML(scene)}</article>`
@@ -936,7 +1008,19 @@ function openLesson(id,opts={}){
     if(step===5) body=`<section class="step"><h2>${icon('wrench')} Erro comum e prática</h2>
       <article class="card mistake-card"><h3>⚠️ Erro comum</h3><p class="lesson-text">${esc(lesson.mistake||"")}</p></article>
       <article class="card practice-card"><h3>🎯 Na prática</h3><p class="lesson-text">${esc(lesson.practice||"")}</p></article></section>`;
-    if(step===6) body=`<article class="card step analogy"><h2>${icon('sparkles')} Resumo do Paco</h2><p class="lesson-text"><b>${esc(lesson.summary)}</b></p></article>`;
+    if(step===6) body=`<article class="card step analogy"><h2>${icon('sparkles')} Resumo do Paco</h2>
+      ${recallRevealed
+        ? `${recallText.trim()?`<h3>O que você escreveu</h3><blockquote class="recall-mine">${esc(recallText.trim())}</blockquote>`:""}
+           <h3>Agora compare com o resumo</h3>
+           <p class="lesson-text"><b>${esc(lesson.summary)}</b></p>
+           <h3>Confira o que você lembrou</h3>
+           <ul class="recall-check">${(lesson.deep||[]).map(([t],i)=>`<li><label><input type="checkbox" data-recall-check="${i}" ${recallChecked.has(i)?"checked":""}> ${esc(t)}</label></li>`).join("")}</ul>
+           <p class="muted">Marcou poucos? Normal: o que faltou é exatamente o que a Revisão vai trazer de volta nos próximos dias.</p>`
+        : `<p class="lesson-text">Antes de ver o resumo, <b>explique com suas palavras</b> o que você aprendeu nesta aula. Escrever de memória fixa muito mais do que reler.</p>
+           <label class="sr-only" for="recall-text">Sua explicação com suas palavras</label>
+           <textarea id="recall-text" class="recall-box" rows="4" maxlength="600" placeholder="Ex.: eu entendi que…">${esc(recallText)}</textarea>
+           <p><button type="button" class="btn btn-blue" id="recall-reveal">Revelar o resumo e conferir</button></p>`}
+      </article>`;
     if(step===7){
       body=`<section class="step"><h2>${icon('target')} Quiz da aula</h2>
       ${lesson.quiz.map((q,qi)=>`
@@ -953,7 +1037,9 @@ function openLesson(id,opts={}){
           }).join("")}
           </div>
           ${checked?`<div class="feedback ${answers[qi]===q.answer?"good":"bad"}" aria-live="polite">
-            ${answers[qi]===q.answer?"🎉 Isso aí!":"💡 Quase!"} ${esc(q.explain)}
+            ${answers[qi]===q.answer
+              ? `🎉 Isso aí! ${esc(q.explain)}`
+              : `💡 Você escolheu “${esc(q.options[answers[qi]])}”. O certo é “${esc(q.options[q.answer])}”: ${esc(q.explain)}`}
           </div>`:""}
         </article>`).join("")}
       ${checked?`<div class="hero"><div class="paco small" data-paco="${answers.every((a,i)=>a===lesson.quiz[i].answer)?"celebrate":"think"}" aria-hidden="true"></div>
@@ -983,6 +1069,19 @@ function openLesson(id,opts={}){
       answers[qi]=oi; draw();
       const again=$(`[data-answer="${qi}:${oi}"]`);
       if(again) again.focus({preventScroll:true});
+    });
+    $$("[data-checkpoint]").forEach(btn=>btn.onclick=()=>{
+      checkpointAnswer=Number(btn.dataset.checkpoint); draw();
+      const again=$(`[data-checkpoint="${checkpointAnswer}"]`);
+      if(again) again.focus({preventScroll:true});
+    });
+    const recallBox=$("#recall-text");
+    if(recallBox) recallBox.oninput=()=>{ recallText=recallBox.value; };
+    const recallBtn=$("#recall-reveal");
+    if(recallBtn) recallBtn.onclick=()=>{ recallRevealed=true; draw(); };
+    $$("[data-recall-check]").forEach(box=>box.onchange=()=>{
+      const i=Number(box.dataset.recallCheck);
+      if(box.checked) recallChecked.add(i); else recallChecked.delete(i);
     });
     const focusStep=()=>{ const h=$("#app h1, #app h2"); if(h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } };
     const back=$("#lesson-back"); if(back) back.onclick=()=>{step--;draw();focusStep();};
@@ -1024,6 +1123,70 @@ function openLesson(id,opts={}){
   }
   draw();
   window.scrollTo(0,0);
+}
+
+
+/* ---------- Didática: intercalação, calibração e domínio ---------- */
+/* Intercala a fila de revisão misturando aulas/módulos: em vez de revisar
+   um tema inteiro em bloco (previsível), o aluno precisa discriminar
+   conceitos diferentes a cada questão. Mantém a prioridade de entrada
+   (mais lapsos primeiro) como ordem dentro de cada aula. */
+function interleaveReviewQueue(qids){
+  const byLesson=new Map();
+  for(const qid of qids){
+    const lessonId=(questionIndex[qid]||{}).lessonId||qid;
+    if(!byLesson.has(lessonId)) byLesson.set(lessonId,[]);
+    byLesson.get(lessonId).push(qid);
+  }
+  const groups=[...byLesson.values()];
+  const out=[];
+  let lastLesson=null;
+  while(groups.some(g=>g.length)){
+    /* Escolhe o grupo com mais itens restantes que não seja o da questão
+       anterior; se só restar ele, aceita repetir (não há alternativa). */
+    let best=null;
+    for(const g of groups){
+      if(!g.length) continue;
+      const lessonId=(questionIndex[g[0]]||{}).lessonId;
+      if(lessonId===lastLesson) continue;
+      if(!best || g.length>best.length) best=g;
+    }
+    if(!best) best=groups.find(g=>g.length);
+    const qid=best.shift();
+    out.push(qid);
+    lastLesson=(questionIndex[qid]||{}).lessonId;
+  }
+  return out;
+}
+/* Registra a confiança declarada antes de corrigir (metacognição):
+   "sure" = tenho certeza; "unsure" = chutei/acho que sei. */
+function recordCalibration(confidence,correct){
+  if(confidence!=="sure" && confidence!=="unsure") return state.calibration;
+  const c=state.calibration;
+  c.total++;
+  if(confidence==="sure"){ c.sure++; if(correct) c.sureCorrect++; }
+  else { c.unsure++; if(correct) c.unsureCorrect++; }
+  save();
+  return c;
+}
+function calibrationSummary(cal=state.calibration){
+  const pct=(a,b)=>b?Math.round(100*a/b):null;
+  return {
+    total:cal.total||0,
+    surePct:pct(cal.sureCorrect||0,cal.sure||0),
+    unsurePct:pct(cal.unsureCorrect||0,cal.unsure||0)
+  };
+}
+/* Domínio de um módulo: mistura aulas concluídas com questões já
+   consolidadas na revisão (intervalo >= 14 dias). É um termômetro de
+   consolidação, não uma trava: avançar continua permitido. */
+function moduleMastery(mod,completed=state.completed,review=state.review){
+  const lessonsDone=mod.lessons.filter(l=>completed[l.id]===true).length;
+  const qids=mod.lessons.flatMap(l=>l.quiz.map((_,i)=>`${l.id}:${i}`));
+  const consolidated=qids.filter(qid=>review[qid] && review[qid].interval>=14).length;
+  const pct=qids.length?Math.round(100*(0.5*(lessonsDone/mod.lessons.length)+0.5*(consolidated/qids.length))):0;
+  const label=pct>=90?"Dominado":pct>=60?"Consolidando":pct>0?"Em andamento":"Não iniciado";
+  return {lessonsDone,lessonsTotal:mod.lessons.length,consolidated,questionsTotal:qids.length,pct,label};
 }
 
 /* ---------- Revisão inteligente (SM-2 simplificado) ---------- */
@@ -1113,14 +1276,15 @@ function renderReview(){
   <section class="card" style="margin-top:1rem">
     <h2>${icon('calendar')} Próximos 7 dias</h2>
     <div class="agenda">${agenda}</div>
-    <p class="muted">Algoritmo SM-2, o mesmo espírito do Anki: intervalos crescem com a sua facilidade.</p>
+    <p class="muted">Algoritmo SM-2, o mesmo espírito do Anki: intervalos crescem com a sua facilidade. As questões vêm <b>misturadas entre temas</b> de propósito: discriminar conceitos diferentes fixa mais do que revisar um bloco só.</p>
+    ${(()=>{const cs=calibrationSummary();return cs.total>=5?`<p class="muted">🎯 Sua calibração: quando você diz “tenho certeza”, acerta ${cs.surePct??"—"}% das vezes; quando está inseguro, ${cs.unsurePct??"—"}%. ${cs.surePct!==null&&cs.surePct<70?"Certeza alta com acerto baixo pede revisar a explicação com calma.":"Confiança bem calibrada ajuda a saber o que revisar."}</p>`:"";})()}
     ${due.length?`<button class="btn" id="review-start" type="button">Começar revisão · ${due.length} questão(ões)</button>`
       :`<p>🎉 Fila zerada por hoje. Faça uma aula nova para eu guardar questões futuras.</p>
         <button type="button" class="btn btn-blue" data-nav="learn">Ir para a trilha</button>`}
   </section>`;
   paintPacos(); renderCounters();
   const start=$("#review-start");
-  if(start) start.onclick=()=>runReview(due.map(d=>d.qid));
+  if(start) start.onclick=()=>runReview(interleaveReviewQueue(due.map(d=>d.qid)));
 }
 function runReview(queue){
   activeSession=true;
@@ -1146,7 +1310,7 @@ function runReview(queue){
     const q=questionIndex[qid];
     const item=state.review[qid]||{};
     const order=shuffled(q.options.map((_,i)=>i));
-    let selected=null, checked=false;
+    let selected=null, checked=false, revealed=false, confidence=null;
     $("#app").innerHTML=`
       <div class="lesson-head">
         <button type="button" class="icon-btn" data-nav="review" aria-label="Sair da revisão">✕</button>
@@ -1156,8 +1320,32 @@ function runReview(queue){
       <div class="pills"><span class="pill on">${inSecondChance?"Segunda chance (reforço)":"Revisão de hoje"}</span>
       ${item.lapses?`<span class="pill">Você já tropeçou aqui ${item.lapses}x</span>`:""}
       <span class="pill">${esc(q.lessonTitle)}</span></div>
-      <article class="card"><h2>${esc(q.q)}</h2><div id="review-options" role="group" aria-label="Opções de resposta"></div><div id="review-feedback" aria-live="polite"></div></article>
-      <p style="margin-top:1rem"><button class="btn" id="review-check" type="button">Corrigir</button></p>`;
+      <article class="card"><h2>${esc(q.q)}</h2>
+      <div id="review-think"><p class="muted">🧠 Primeiro recupere a resposta de memória, sem olhar as opções. Só depois confira.</p>
+      <button type="button" class="btn btn-blue" id="review-reveal">Já pensei — mostrar opções</button></div>
+      <div id="review-options" role="group" aria-label="Opções de resposta" hidden></div>
+      <div id="review-confidence" hidden>
+        <p class="muted" style="margin:.8rem 0 .3rem">Quão confiante você está nesta resposta?</p>
+        <div class="confidence-row" role="group" aria-label="Sua confiança na resposta">
+          <button type="button" class="btn btn-ghost confidence-btn" data-confidence="unsure" aria-pressed="false">🤔 Chutei / acho que sei</button>
+          <button type="button" class="btn btn-ghost confidence-btn" data-confidence="sure" aria-pressed="false">💪 Tenho certeza</button>
+        </div>
+      </div>
+      <div id="review-feedback" aria-live="polite"></div></article>
+      <p style="margin-top:1rem"><button class="btn" id="review-check" type="button" hidden>Corrigir</button></p>`;
+    $("#review-reveal").onclick=()=>{
+      revealed=true;
+      $("#review-think").hidden=true;
+      $("#review-options").hidden=false;
+      $("#review-confidence").hidden=false;
+      $("#review-check").hidden=false;
+      const first=$("#review-options .option");
+      if(first) first.focus({preventScroll:true});
+    };
+    $$("[data-confidence]").forEach(b=>b.onclick=()=>{
+      confidence=b.dataset.confidence;
+      $$("[data-confidence]").forEach(x=>{ x.classList.toggle("selected",x===b); x.setAttribute("aria-pressed",x===b?"true":"false"); });
+    });
     const box=$("#review-options");
     order.forEach((oi)=>{
       const b=document.createElement("button");
@@ -1172,12 +1360,14 @@ function runReview(queue){
       box.appendChild(b);
     });
     $("#review-check").onclick=(e)=>{
+      if(!revealed){ toast("Pense na resposta e mostre as opções primeiro."); return; }
       if(selected===null){ toast("Escolha uma resposta primeiro."); return; }
       if(!checked){
         checked=true;
         const ok=selected===q.answer;
         let granted=0;
         if(!inSecondChance){
+          if(confidence) recordCalibration(confidence,ok);
           scheduleReview(qid,ok,false);
           if(ok){ score++; granted=awardXP("review",5); xpGranted+=granted; }
           else if(!secondChance.includes(qid)) secondChance.push(qid);
@@ -1193,7 +1383,7 @@ function runReview(queue){
             ? (ok?"Isso! Agora fixou.":"Sem problema: ela volta na revisão de hoje para você tentar de novo.")
             : ok?(granted?`🎉 +${granted} XP! Essa vai voltar mais longe.`:"🎉 Isso aí! (teto de XP de revisão de hoje atingido)")
             :"💡 Sem problema: ela volta hoje e você tem uma segunda chance de reforço nesta sessão."}</div></div>
-          <div class="feedback ${ok?"good":"bad"}">${esc(q.explain)}</div>`;
+          <div class="feedback ${ok?"good":"bad"}">${ok?esc(q.explain):`Você escolheu “${esc(q.options[selected])}”. O certo é “${esc(q.options[q.answer])}”: ${esc(q.explain)}`}${confidence==="sure"&&!ok?`<br>⚠️ Você tinha certeza e errou: esse é o erro que mais ensina — leia a explicação com calma, ela volta hoje.`:confidence==="unsure"&&ok?`<br>🌱 Você acertou sem confiança: a Revisão vai trazer de novo até virar certeza.`:""}</div>`;
         paintPacos();
         e.target.textContent=index+1>=queue.length&&!secondChance.length?"Terminar":"Continuar";
         e.target.focus({preventScroll:true});
@@ -1285,7 +1475,18 @@ function renderSubnet(el){
     ];
     current=kinds[Math.floor(Math.random()*kinds.length)];
     const options=shuffled([current.answer,...distractors(current.kind,info,prefix)]);
+    const exInfo=subnetInfo("192.168.1.130",26);
     el.innerHTML=`<h2>${icon('calc')} Treinador de subnetting</h2>
+      <details class="worked-example">
+        <summary>📐 Ver um exemplo resolvido antes de tentar</summary>
+        <ol>
+          <li>Exemplo: <b>192.168.1.130/26</b>. O /26 deixa 32−26 = <b>6 bits</b> para hosts.</li>
+          <li>Bloco de endereços: 2<sup>6</sup> = <b>64</b> por sub-rede (0, 64, 128, 192…).</li>
+          <li>130 cai no bloco que começa em <b>${exInfo.network}</b> — esse é o endereço de rede.</li>
+          <li>Broadcast é o fim do bloco: <b>${exInfo.broadcast}</b>. Hosts úteis: 64−2 = <b>${exInfo.hosts}</b>. Máscara: <b>${exInfo.mask}</b>.</li>
+        </ol>
+        <p class="muted">Agora tente o exercício abaixo com o mesmo raciocínio, sem olhar o exemplo.</p>
+      </details>
       <p><b>${esc(current.label)}</b></p>
       <div id="subnet-options" role="group" aria-label="Opções de resposta"></div><div id="subnet-feedback" aria-live="polite"></div>
       <p><button class="btn btn-blue" id="subnet-new" type="button">Novo exercício</button></p>`;
@@ -1303,7 +1504,12 @@ function renderSubnet(el){
         });
         if(!ok) b.classList.add("wrong");
         const granted=ok?awardXP("subnet",5):0;
-        $("#subnet-feedback",el).innerHTML=`<div class="feedback ${ok?"good":"bad"}">${ok?(granted?`🎉 +${granted} XP! `:"🎉 Isso aí! (teto de XP do treinador de hoje atingido) "):"💡 "}Resposta: <b>${esc(current.answer)}</b>. Rede ${info.network}, broadcast ${info.broadcast}, hosts úteis ${info.hosts}, máscara ${info.mask}.</div>`;
+        $("#subnet-feedback",el).innerHTML=`<div class="feedback ${ok?"good":"bad"}">${ok?(granted?`🎉 +${granted} XP! `:"🎉 Isso aí! (teto de XP do treinador de hoje atingido) "):"💡 "}Resposta: <b>${esc(current.answer)}</b>.</div>
+        <ol class="solution-steps">
+          <li>/${prefix} deixa 32−${prefix} = <b>${32-prefix} bits</b> para hosts → bloco de <b>${info.total}</b> endereços.</li>
+          <li>Endereço de rede (início do bloco): <b>${info.network}</b>. Broadcast (fim do bloco): <b>${info.broadcast}</b>.</li>
+          <li>Hosts úteis: ${info.total}−2 = <b>${info.hosts}</b>. Máscara: <b>${info.mask}</b>.</li>
+        </ol>`;
       };
       box.appendChild(b);
     });
@@ -2404,7 +2610,8 @@ if(typeof document!=="undefined"){
    no navegador. */
 if(typeof module!=="undefined" && module.exports){
   module.exports={
-    MODULES,ALL_LESSONS,lessonById,questionIndex,TUTOR,
+    MODULES,ALL_LESSONS,lessonById,questionIndex,TUTOR,CHECKPOINTS,
+    interleaveReviewQueue,recordCalibration,calibrationSummary,moduleMastery,
     esc,todayKey,parseDayKey,addDays,normalizeText,
     sanitizeState,defaultState,serializeProgress,parseProgressImport,
     nextReviewItem,parseIPv4,isValidIPv4,subnetInfo,prefixFromMask,sameNetwork,
