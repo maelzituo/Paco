@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// Redes com Paco — progresso por usuário.
+// Cole este arquivo inteiro em Firestore Database -> Rules -> Publish.
+// A configuração pública do app não protege nada sozinha: quem protege
+// é esta regra. Sem login, ou no documento de outra pessoa, nega tudo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function validProgressDocument(data) {
+      return data.keys().hasAll([
+          'schema', 'state_json', 'state_version', 'revision',
+          'updated_at', 'last_device_id'
+        ])
+        && data.keys().hasOnly([
+          'schema', 'state_json', 'state_version', 'revision',
+          'updated_at', 'last_device_id'
+        ])
+        && data.schema == 'redes-com-paco-progresso'
+        && data.state_json is string
+        && data.state_json.size() > 0
+        && data.state_json.size() <= 262144
+        && data.state_version is int
+        && data.state_version == 2
+        && data.revision is int
+        && data.revision >= 1
+        && data.revision <= 1000000000
+        // updated_at vem do relógio do servidor (REQUEST_TIME no app).
+        && data.updated_at is timestamp
+        && data.updated_at == request.time
+        && data.last_device_id is string
+        && data.last_device_id.size() > 0
+        && data.last_device_id.size() <= 120;
+    }
+
+    // Um único documento por conta: users/{uid}.
+    match /users/{userId} {
+      allow get: if signedInAs(userId);
+
+      // Nada de listar usuários nem consultar a coleção inteira.
+      allow list: if false;
+
+      allow create: if signedInAs(userId)
+        && validProgressDocument(request.resource.data)
+        && request.resource.data.revision == 1;
+
+      // A revisão sobe exatamente de um em um. Junto com a pré-condição
+      // de updateTime que o app envia, isso impede um aparelho atrasado
+      // de sobrescrever o progresso de outro sem perceber.
+      allow update: if signedInAs(userId)
+        && validProgressDocument(request.resource.data)
+        && resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1;
+
+      allow delete: if signedInAs(userId);
+    }
+
+    // Qualquer outro caminho nasce negado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

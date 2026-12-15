@@ -1,10 +1,11 @@
 /* Service worker do Redes com Paco.
    Suba a versão do CACHE a cada publicação que mude arquivos do app,
    para o navegador detectar a nova versão e avisar o aluno. */
-const CACHE = "redes-com-paco-v4";
+const CACHE = "redes-com-paco-v5";
 const ESSENTIAL = [
   "./index.html",
   "./styles.css",
+  "./sync.js",
   "./app.js"
 ];
 const OPTIONAL = [
@@ -53,6 +54,8 @@ const OFFLINE_HTML = `<!doctype html><html lang="pt-BR"><head><meta charset="utf
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
+  /* Firebase Auth/Firestore são outra origem: nunca interceptar nem
+     cachear login, tokens ou progresso da nuvem no service worker. */
   if (url.origin !== self.location.origin) return;
 
   /* Páginas: rede primeiro, cache como reserva (offline).

@@ -425,7 +425,8 @@ function loadState(){
   }
 }
 let saveWarned=false;
-function save(){
+let pacoSync=null; /* camada opcional de conta/sincronização (sync.js) */
+function save(opts={}){
   const ok=storageSet(STORE_KEY,JSON.stringify(state));
   if(!ok && !saveWarned){
     saveWarned=true;
@@ -433,6 +434,9 @@ function save(){
   }
   if(ok) saveWarned=false;
   renderCounters();
+  /* Salvar local é imediato e nunca espera a rede. A sincronização só
+     recebe o aviso e agenda o envio agrupado, se houver conta. */
+  if(ok && !opts.fromSync && pacoSync) pacoSync.notifyLocalChange(state);
   return ok;
 }
 function serializeProgress(){
@@ -580,10 +584,16 @@ if(typeof document!=="undefined"){
   /* Outra aba salvou: recarrega o estado sanitizado sem interromper a
      tela atual (aula/revisão em andamento mantém suas respostas). */
   window.addEventListener("storage",(e)=>{
+    if(pacoSync && window.PacoSync && e.key===window.PacoSync.SYNC_META_KEY){
+      pacoSync.handleStorageEvent(e.key);
+      if(view==="more" && !["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)) renderMore();
+      return;
+    }
     if(e.key!==STORE_KEY || !e.newValue) return;
     try{
       state=sanitizeState(JSON.parse(e.newValue));
       renderCounters();
+      if(pacoSync) pacoSync.notifyLocalChange(state);
       toast("🔄 Progresso atualizado a partir de outra aba.");
     }catch(err){ /* valor inválido de outra aba: mantém o estado atual */ }
   });
@@ -1538,11 +1548,256 @@ function maybeCertificate(lesson){
   setTimeout(()=>toast(`🏆 Certificado local desbloqueado: ${mod.title}! Veja na aba Mais.`),600);
 }
 
+/* ---------- Conta e sincronização (opcional, via sync.js) ---------- */
+function syncStatus(){
+  return pacoSync ? pacoSync.status() : {
+    configured:false, mode:"unconfigured", email:"", syncState:"local",
+    pending:false, lastSyncAt:0,
+    message:"Conta ainda não configurada: progresso salvo só neste aparelho."
+  };
+}
+function syncPill(status){
+  const labels={
+    local:"💾 Neste aparelho", synced:"☁️ Sincronizado", pending:"⏳ Para sincronizar",
+    syncing:"🔄 Sincronizando…", offline:"📴 Offline", error:"⚠️ Sincronização pendente",
+    "auth-required":"🔐 Entre de novo"
+  };
+  return `<span class="sync-pill sync-${esc(status.syncState)}" id="account-sync-pill">${esc(labels[status.syncState]||labels.local)}</span>`;
+}
+function lastSyncText(status){
+  if(!status.lastSyncAt) return "";
+  const when=new Date(status.lastSyncAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+  return `Última sincronização: ${when}.`;
+}
+function accountCardHTML(){
+  const status=syncStatus();
+  const statusBlock=`
+    <p class="account-status-line">${syncPill(status)}
+      <span id="account-status-text" role="status" aria-live="polite">${esc(status.message||"")}</span>
+    </p>
+    <p class="muted" id="account-last-sync">${esc(lastSyncText(status))}</p>
+    <p class="account-message" id="account-message" role="alert" tabindex="-1"></p>`;
+
+  if(!status.configured){
+    return `<section class="card account-card" aria-labelledby="account-title">
+      <h2 id="account-title" tabindex="-1">☁️ Conta e sincronização</h2>
+      ${statusBlock}
+      <p>Por enquanto, seu progresso fica <b>só neste aparelho</b>, como convidado — e continua funcionando offline. Quando o Firebase do Paco for configurado, aqui você poderá criar uma conta para o progresso acompanhar você no celular e no computador.</p>
+      <p class="muted">Nada muda no seu estudo: conta sempre será opcional.</p>
+    </section>`;
+  }
+
+  if(status.mode==="switch-pending"){
+    return `<section class="card account-card" aria-labelledby="account-title">
+      <h2 id="account-title" tabindex="-1">☁️ Troca de conta neste aparelho</h2>
+      ${statusBlock}
+      <div class="feedback" role="alert">
+        <p>Você entrou como <b>${esc(status.email)}</b>, mas este aparelho já tem progresso de outra conta. Nada foi misturado ainda. O que o Paco deve fazer?</p>
+      </div>
+      <div class="account-actions">
+        <button class="btn" type="button" data-switch-choice="merge">Juntar os progressos</button>
+        <button class="btn btn-blue" type="button" data-switch-choice="replace">Usar só o da nuvem</button>
+        <button class="btn btn-ghost" type="button" data-switch-choice="cancel">Cancelar</button>
+      </div>
+      <p class="muted">“Juntar” soma aulas concluídas sem duplicar XP. “Usar só o da nuvem” guarda o progresso atual em backup neste aparelho antes de trocar.</p>
+    </section>`;
+  }
+
+  if(status.mode==="signed-in"){
+    return `<section class="card account-card" aria-labelledby="account-title">
+      <h2 id="account-title" tabindex="-1">☁️ Sua conta</h2>
+      <p>Conectado como <b>${esc(status.email)}</b>.</p>
+      ${statusBlock}
+      <div class="account-actions">
+        <button class="btn btn-blue" id="account-sync-now" type="button">Sincronizar agora</button>
+        <button class="btn btn-ghost" id="account-logout" type="button">Sair da conta</button>
+      </div>
+      <p class="muted">Sair não apaga o progresso deste aparelho: você continua estudando como convidado.</p>
+      <hr class="account-divider">
+      <h3>Excluir conta</h3>
+      <p class="muted">Apaga sua conta e o progresso guardado na nuvem. Isso não tem volta. Se quiser, exporte um backup antes, na área administrativa abaixo.</p>
+      <form id="account-delete-form" novalidate>
+        <label for="account-delete-password">Sua senha atual</label>
+        <input id="account-delete-password" name="password" type="password" autocomplete="current-password" required>
+        <label class="check-row" for="account-delete-local">
+          <input id="account-delete-local" type="checkbox">
+          <span>Também apagar o progresso deste aparelho</span>
+        </label>
+        <button class="btn btn-danger" id="account-delete" type="submit">Excluir minha conta</button>
+      </form>
+    </section>`;
+  }
+
+  return `<section class="card account-card" aria-labelledby="account-title">
+    <h2 id="account-title" tabindex="-1">☁️ Salvar progresso na nuvem</h2>
+    ${statusBlock}
+    <p>Conta é <b>opcional</b>: sem ela, você estuda como convidado neste aparelho. Com conta, XP, aulas, revisão e certificados acompanham você em outros aparelhos — e o app continua funcionando offline.</p>
+    <form id="account-form" novalidate>
+      <label for="account-email">E-mail</label>
+      <input id="account-email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="voce@exemplo.com">
+      <label for="account-password">Senha</label>
+      <input id="account-password" name="password" type="password" autocomplete="current-password" required aria-describedby="account-password-help">
+      <p class="muted" id="account-password-help">Para criar conta, use pelo menos 8 caracteres. Não reutilize a senha do seu e-mail.</p>
+      <div class="account-actions">
+        <button class="btn" id="account-login" type="submit">Entrar</button>
+        <button class="btn btn-blue" id="account-signup" type="button">Criar conta</button>
+        <button class="btn btn-ghost" id="account-reset" type="button">Esqueci minha senha</button>
+      </div>
+    </form>
+    <p class="muted">Ao criar conta, guardamos seu e-mail e seu progresso de estudo para sincronizar seus aparelhos. Tema e aulas extras locais continuam só neste aparelho.</p>
+  </section>`;
+}
+function showAccountMessage(message){
+  const el=$("#account-message");
+  if(!el) return;
+  el.textContent=message||"";
+  el.classList.toggle("show",!!message);
+  if(message) el.focus({preventScroll:true});
+}
+function setAccountBusy(busy){
+  $$(".account-card button, .account-card input").forEach(el=>{ el.disabled=busy; });
+  const card=$(".account-card");
+  if(card) card.setAttribute("aria-busy",busy?"true":"false");
+}
+function refreshMoreAccount(focusTitle=true){
+  renderMore();
+  const title=$("#account-title");
+  if(focusTitle && title) title.focus({preventScroll:true});
+}
+function bindAccountCard(){
+  const form=$("#account-form");
+  const runAuth=async(action)=>{
+    const email=$("#account-email").value;
+    const password=$("#account-password").value;
+    setAccountBusy(true);
+    try{
+      const result=action==="signup"
+        ? await pacoSync.signUp(email,password)
+        : await pacoSync.signIn(email,password);
+      refreshMoreAccount();
+      toast(result.needsAccountSwitchDecision
+        ? "⚠️ Este aparelho tem progresso de outra conta. Escolha o que fazer."
+        : "☁️ Conta conectada!");
+    }catch(err){
+      setAccountBusy(false);
+      showAccountMessage(err.userMessage||"Não consegui concluir agora. Tente de novo.");
+    }
+  };
+  if(form){
+    form.addEventListener("submit",(e)=>{ e.preventDefault(); runAuth("login"); });
+    $("#account-signup").onclick=()=>runAuth("signup");
+    $("#account-reset").onclick=async()=>{
+      setAccountBusy(true);
+      try{
+        const result=await pacoSync.sendPasswordReset($("#account-email").value);
+        setAccountBusy(false);
+        showAccountMessage(result.message);
+      }catch(err){
+        setAccountBusy(false);
+        showAccountMessage(err.userMessage||"Não consegui enviar o e-mail agora. Tente de novo.");
+      }
+    };
+  }
+  $$("[data-switch-choice]").forEach(btn=>{
+    btn.onclick=async()=>{
+      setAccountBusy(true);
+      try{
+        const result=await pacoSync.resolveAccountSwitch(btn.dataset.switchChoice);
+        refreshMoreAccount();
+        if(result && result.ok===false) showAccountMessage(syncStatus().message);
+      }catch(err){
+        setAccountBusy(false);
+        showAccountMessage(err.userMessage||"Não consegui concluir a troca de conta.");
+      }
+    };
+  });
+  const syncNowBtn=$("#account-sync-now");
+  if(syncNowBtn) syncNowBtn.onclick=async()=>{
+    setAccountBusy(true);
+    const result=await pacoSync.syncNow("manual");
+    setAccountBusy(false);
+    updateAccountStatusUI(syncStatus());
+    if(result && !result.ok) showAccountMessage(syncStatus().message);
+  };
+  const logoutBtn=$("#account-logout");
+  if(logoutBtn) logoutBtn.onclick=()=>{
+    if(syncStatus().pending &&
+       !confirm("Há progresso ainda não sincronizado. Sair agora mantém tudo neste aparelho e sincroniza na próxima entrada nesta conta. Sair mesmo assim?")) return;
+    pacoSync.logout();
+    refreshMoreAccount();
+    toast("Você saiu. Progresso mantido neste aparelho.");
+  };
+  const deleteForm=$("#account-delete-form");
+  if(deleteForm) deleteForm.addEventListener("submit",async(e)=>{
+    e.preventDefault();
+    const eraseLocal=$("#account-delete-local").checked;
+    const warning=eraseLocal
+      ? "Excluir sua conta, o progresso da nuvem E o progresso deste aparelho? Isso não tem volta."
+      : "Excluir sua conta e o progresso da nuvem? O progresso deste aparelho continua aqui, como convidado. Isso não tem volta para a conta.";
+    if(!confirm(warning)) return;
+    setAccountBusy(true);
+    try{
+      await pacoSync.deleteAccount($("#account-delete-password").value,{eraseLocal});
+      if(eraseLocal) ensureReviewSeed();
+      refreshMoreAccount();
+      toast("Conta excluída.");
+    }catch(err){
+      setAccountBusy(false);
+      showAccountMessage(err.userMessage||"Não consegui excluir a conta agora. Nada foi apagado sem confirmação do serviço.");
+    }
+  });
+}
+function updateAccountStatusUI(status){
+  const pill=$("#account-sync-pill");
+  if(pill){
+    const fresh=document.createElement("span");
+    fresh.innerHTML=syncPill(status);
+    pill.replaceWith(fresh.firstElementChild);
+  }
+  const text=$("#account-status-text");
+  if(text) text.textContent=status.message||"";
+  const last=$("#account-last-sync");
+  if(last) last.textContent=lastSyncText(status);
+}
+let lastSyncState="";
+function initPacoSync(){
+  if(typeof window==="undefined" || !window.PacoSync) return;
+  pacoSync=window.PacoSync.createSyncEngine({
+    sanitizeState,
+    getState:()=>state,
+    applyState:(next)=>{
+      state=sanitizeState(next);
+      ensureReviewSeed();
+      save({fromSync:true});
+    },
+    backupLocalState:(previous)=>storageSet(BACKUP_KEY,JSON.stringify(previous)),
+    resetLocalState:()=>{
+      state=defaultState();
+      save({fromSync:true});
+    },
+    onStatus:(status)=>{
+      updateAccountStatusUI(status);
+      const becameSynced=lastSyncState==="syncing" && status.syncState==="synced";
+      lastSyncState=status.syncState;
+      if(becameSynced && !activeSession && ["home","learn"].includes(view)){
+        navigate(view,{keepHash:true,keepScroll:true});
+      }
+    }
+  });
+  pacoSync.init();
+  window.addEventListener("online",()=>pacoSync.syncNow("online").catch(()=>{}));
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible") pacoSync.syncNow("voltar-aba").catch(()=>{});
+    else if(syncStatus().pending) pacoSync.syncNow("sair-aba").catch(()=>{});
+  });
+}
+
 /* ---------- Mais: busca, subnetting, troféus, admin ---------- */
 function renderMore(){
   $("#app").innerHTML=`
   <h1>🏆 Mais com o Paco</h1>
-  <section class="card">
+  ${accountCardHTML()}
+  <section class="card" style="margin-top:1rem">
     <h2>🔎 Buscar conteúdo</h2>
     <label for="search">Buscar aula ou tema</label>
     <input id="search" type="search" placeholder="Ex.: DNS, VLAN, subnetting, OSI…" enterkeyhint="search">
@@ -1565,7 +1820,7 @@ function renderMore(){
   </section>
   <section class="card" style="margin-top:1rem">
     <h2>⚙️ Área administrativa local</h2>
-    <p class="muted">Tudo fica salvo só neste aparelho, no navegador.</p>
+    <p class="muted">Nome, aulas extras e tema ficam neste aparelho. Com conta, o progresso de estudo também sincroniza na nuvem.</p>
     <label for="admin-name">Nome do aluno (aparece nos certificados)</label>
     <input id="admin-name" value="${esc(state.name)}" placeholder="Seu nome">
     <button class="btn btn-blue" id="admin-save-name" type="button">Salvar nome</button>
@@ -1597,6 +1852,7 @@ function renderMore(){
     <p><button class="btn btn-ghost" id="reset-progress" type="button">Apagar progresso deste aparelho</button></p>
   </section>`;
   paintPacos();
+  bindAccountCard();
   renderSubnet($("#subnet-card"));
 
   const search=$("#search"), results=$("#search-results");
@@ -1658,7 +1914,10 @@ function renderMore(){
       let imported;
       try{ imported=parseProgressImport(text); }
       catch(err){ toast("⚠️ Não reconheci esse arquivo como backup do Paco. Nada foi alterado."); return; }
-      if(!confirm(`Importar progresso com ${imported.xp} XP e ${Object.keys(imported.completed).length} aula(s) concluída(s)? Isso substitui o progresso atual deste aparelho.`)) return;
+      const cloudNote=syncStatus().mode==="signed-in"
+        ? " Como você está conectado, o importado será juntado com o progresso da nuvem sem apagar aulas nem duplicar XP."
+        : "";
+      if(!confirm(`Importar progresso com ${imported.xp} XP e ${Object.keys(imported.completed).length} aula(s) concluída(s)? Isso substitui o progresso atual deste aparelho.${cloudNote}`)) return;
       storageSet(BACKUP_KEY,JSON.stringify(state));
       state=imported;
       ensureReviewSeed();
@@ -1669,11 +1928,16 @@ function renderMore(){
   };
   $("#install-more").onclick=()=>{ state.installDismissed=false; save(); promptInstall(); };
   $("#reset-progress").onclick=()=>{
-    if(confirm("Apagar XP, aulas concluídas, revisão e certificados deste aparelho? Dica: exporte o progresso antes, se quiser guardar uma cópia.")){
+    const signedIn=syncStatus().mode==="signed-in";
+    const warning=signedIn
+      ? "Apagar o progresso deste aparelho e sair da conta? O progresso guardado na nuvem continua lá e volta quando você entrar de novo. Para apagar a conta e a nuvem, use “Excluir conta” acima."
+      : "Apagar XP, aulas concluídas, revisão e certificados deste aparelho? Dica: exporte o progresso antes, se quiser guardar uma cópia.";
+    if(confirm(warning)){
+      if(signedIn && pacoSync) pacoSync.logout();
       const theme=localStorage.getItem("paco-theme");
       state=defaultState(); save();
       if(theme) localStorage.setItem("paco-theme",theme);
-      toast("Progresso apagado. O Paco está pronto para recomeçar!");
+      toast("Progresso deste aparelho apagado. O Paco está pronto para recomeçar!");
       navigate("home");
     }
   };
@@ -1742,6 +2006,7 @@ if(typeof navigator!=="undefined" && "serviceWorker" in navigator && typeof loca
 if(typeof document!=="undefined"){
   paintPacos();
   applyTheme();
+  initPacoSync();
   if(ensureReviewSeed()) save(); else renderCounters();
   routeFromHash();
   window.__pacoReady=true;
@@ -1758,6 +2023,7 @@ if(typeof module!=="undefined" && module.exports){
     tutorAnswer,tutorScore,validationCode,unitColor,isUnlocked,
     getState:()=>state,
     setState:(next)=>{ state=sanitizeState(next); return state; },
+    getSyncStatus:()=>syncStatus(),
     awardXP,addXP,effectiveStreak,completedCount,progressPct,level,gems,
     labPingProblems,validateLabDevice,labPath,
     setLabDevices:(devices)=>{ labDevices=devices; return labDevices; },
