@@ -151,7 +151,7 @@ para outras pessoas.
 
 Depois de colar a configuração, a publicação no GitHub Pages precisa
 incluir pelo menos: `index.html`, `styles.css`, `sync.js`, `app.js`,
-`sw.js` (cache `redes-com-paco-v5`), `manifest.webmanifest`,
+`sw.js` (cache `redes-com-paco-v6`), `manifest.webmanifest`,
 `icon.svg`, `README.md`, `FIREBASE.md`, `firestore.rules` e os testes.
 Publicação só com autorização do Ismael; este documento não publica
 nada sozinho.

@@ -1,12 +1,17 @@
 /* Service worker do Redes com Paco.
    Suba a versão do CACHE a cada publicação que mude arquivos do app,
    para o navegador detectar a nova versão e avisar o aluno. */
-const CACHE = "redes-com-paco-v5";
+const CACHE = "redes-com-paco-v6";
+/* O ?v=6 nos essenciais é proposital: a instalação do novo service
+   worker passa pelo fetch do service worker anterior, que responde
+   cache-first. Sem a query, o precache novo guardaria os arquivos
+   velhos e a atualização nunca chegaria à tela. Com a query, o
+   cache anterior não casa e a rede entrega os arquivos novos. */
 const ESSENTIAL = [
-  "./index.html",
-  "./styles.css",
-  "./sync.js",
-  "./app.js"
+  "./index.html?v=6",
+  "./styles.css?v=6",
+  "./sync.js?v=6",
+  "./app.js?v=6"
 ];
 const OPTIONAL = [
   "./",
@@ -84,7 +89,7 @@ self.addEventListener("fetch", (event) => {
 
   /* Arquivos do app: cache primeiro, atualizando em segundo plano. */
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       const network = fetch(event.request)
         .then((response) => {
           if (response && response.ok) {

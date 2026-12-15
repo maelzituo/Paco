@@ -103,7 +103,7 @@ L("m1l1", "O que é uma rede?", "🌐",
 - O número no meio do `Q(...)` é o índice da resposta certa, começando em `0`.
 - Mantenha os `id` das aulas únicos e estáveis: o progresso e a revisão salvos no navegador usam esses IDs.
 - Ao adicionar uma aula nova, ela entra automaticamente na trilha, na busca e na revisão inteligente.
-- Se mudar arquivos do app, **suba a versão do cache em `sw.js`** (a sincronização usa `redes-com-paco-v5`): é isso que faz o navegador detectar a nova versão e mostrar o aviso de atualização ao aluno.
+- Se mudar arquivos do app, **suba a versão do cache em `sw.js`** (a sincronização usa `redes-com-paco-v6`): é isso que faz o navegador detectar a nova versão e mostrar o aviso de atualização ao aluno.
 
 ## Limitações da versão estática
 
