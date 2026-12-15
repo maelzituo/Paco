@@ -847,9 +847,83 @@ const PACO_SCENES={
       {from:"internet",to:"router",dur:4200,text:"Na volta, posso até seguir por outro caminho — se um trecho cair, desvio por outra rota."},
       {from:"router",to:"phone",dur:4200,text:"Chego de volta ao celular, que remonta todos os pacotinhos na ordem certa. Isso é uma rede: aparelhos conversando por mensagens! 🎉"}
     ]
+  },
+  m4l1:{
+    title:"O aperto de mão do TCP",
+    nodes:[
+      {id:"client",label:"Seu aparelho",emoji:"💻",x:110,y:150},
+      {id:"internet",label:"Internet",emoji:"🌐",x:335,y:70},
+      {id:"server",label:"Servidor",emoji:"🖥️",x:560,y:150}
+    ],
+    steps:[
+      {at:"client",dur:4200,text:"Antes de baixar qualquer dado, o TCP faz um aperto de mão em 3 passos. Eu levo o primeiro: o SYN."},
+      {from:"client",to:"server",dur:4400,text:"Passo 1 — SYN: “oi, quero conversar! Minha numeração começa em 100”. O SYN sincroniza os números de sequência."},
+      {from:"server",to:"client",dur:4400,text:"Passo 2 — SYN-ACK: o servidor responde “recebi o 100, espero o 101. E a minha numeração começa em 300”."},
+      {from:"client",to:"server",dur:4400,text:"Passo 3 — ACK: “recebi o seu 300, espero o 301”. Agora os dois lados sabem que o outro ouve e responde."},
+      {at:"server",dur:4200,text:"São 3 passos porque cada lado precisa confirmar duas coisas: que consegue enviar e que consegue receber."},
+      {from:"server",to:"client",dur:4200,text:"Conexão aberta! Daqui pra frente, cada pedaço vai numerado e confirmado — se um sumir, é reenviado. Isso é o TCP confiável. 🤝"}
+    ]
+  },
+  m4l2:[
+    {
+      title:"DNS: a agenda de contatos",
+      nodes:[
+        {id:"phone",label:"Celular",emoji:"📱",x:75,y:150},
+        {id:"recursive",label:"Recursivo",emoji:"📒",x:205,y:70},
+        {id:"root",label:"Raiz",emoji:"🌳",x:335,y:150},
+        {id:"tld",label:"TLD .com",emoji:"🏷️",x:465,y:70},
+        {id:"auth",label:"Autoritativo",emoji:"🎯",x:595,y:150}
+      ],
+      steps:[
+        {from:"phone",to:"recursive",dur:4400,text:"Você digita exemplo.com. O cache do celular não tem o número, então a pergunta vai ao servidor recursivo: “qual o IP?”"},
+        {from:"recursive",to:"root",dur:4200,text:"O recursivo pergunta à raiz, o topo da hierarquia. Ela não sabe o IP, mas aponta quem cuida dos nomes .com."},
+        {from:"root",to:"recursive",dur:4000,text:"A raiz devolve a indicação: “pergunte ao servidor TLD do .com”. O recursivo é quem faz a próxima pergunta."},
+        {from:"recursive",to:"tld",dur:4200,text:"O TLD também não tem o IP final: ele indica o servidor autoritativo, o dono oficial da resposta de exemplo.com."},
+        {from:"tld",to:"recursive",dur:4000,text:"Mais uma indicação de volta ao recursivo. Cada nível da agenda só conhece o nível seguinte — ninguém guarda tudo."},
+        {from:"recursive",to:"auth",dur:4200,text:"Agora sim: o autoritativo responde o endereço, por exemplo 93.184.215.14. É a fonte oficial daquele nome."},
+        {from:"auth",to:"recursive",dur:4200,text:"A resposta volta ao recursivo, que guarda uma cópia em cache para responder mais rápido da próxima vez."},
+        {from:"recursive",to:"phone",dur:4400,text:"O celular recebe o IP e finalmente conecta no servidor certo. Nome virou número: é o DNS trabalhando! 📒"}
+      ]
+    },
+    {
+      title:"DHCP: a recepção do hotel",
+      nodes:[
+        {id:"phone",label:"Aparelho novo",emoji:"📱",x:110,y:150},
+        {id:"lan",label:"Rede local",emoji:"📣",x:335,y:70},
+        {id:"dhcp",label:"Servidor DHCP",emoji:"🏨",x:560,y:150}
+      ],
+      steps:[
+        {at:"phone",dur:4200,text:"Você entra no Wi-Fi de um lugar novo. Seu aparelho ainda não tem IP: é um hóspede sem quarto na recepção."},
+        {from:"phone",to:"lan",dur:4400,text:"Passo 1 — Discover: ele grita para a rede inteira (broadcast): “alguém aí pode me dar um endereço?”"},
+        {from:"lan",to:"dhcp",dur:4000,text:"O grito chega a todos, inclusive ao servidor DHCP, a recepção que controla os endereços livres."},
+        {from:"dhcp",to:"phone",dur:4400,text:"Passo 2 — Offer: a recepção oferece um quarto: “o IP 192.168.1.50 está livre, quer?”"},
+        {from:"phone",to:"dhcp",dur:4200,text:"Passo 3 — Request: seu aparelho aceita em voz alta, para as outras recepções saberem: “quero esse mesmo!”"},
+        {from:"dhcp",to:"phone",dur:4400,text:"Passo 4 — Ack: confirmado! Junto vêm máscara, gateway e DNS, com prazo de validade: o famoso DORA."},
+        {at:"phone",dur:4200,text:"Pronto: com IP, gateway e DNS, o aparelho navega sem você configurar nada na mão. 🏨"}
+      ]
+    }
+  ],
+  m6l2:{
+    title:"Saltando de roteador em roteador",
+    nodes:[
+      {id:"origin",label:"Origem",emoji:"💻",x:70,y:150},
+      {id:"r1",label:"Roteador 1",emoji:"📡",x:205,y:70},
+      {id:"r2",label:"Roteador 2",emoji:"📡",x:340,y:150},
+      {id:"r3",label:"Roteador 3",emoji:"📡",x:475,y:70},
+      {id:"dest",label:"Destino",emoji:"🖥️",x:600,y:150}
+    ],
+    steps:[
+      {at:"origin",dur:4200,text:"Meu destino está em outra rede, longe daqui. Nenhum roteador conhece o caminho inteiro — cada um só sabe o próximo salto."},
+      {from:"origin",to:"r1",dur:4200,text:"Saio pelo gateway, o Roteador 1, a porta de saída da minha rede local."},
+      {from:"r1",to:"r2",dur:4400,text:"Ele consulta a tabela de rotas: “para essa rede, próximo salto é o Roteador 2”. E desconta 1 do meu TTL, meu prazo de vida."},
+      {at:"r2",dur:4400,text:"Se um link cair, o roteamento dinâmico (OSPF) recalcula o caminho sozinho; rota estática, só ajustando na mão."},
+      {from:"r2",to:"r3",dur:4200,text:"O Roteador 2 consulta a tabela dele e me passa adiante. Salto a salto, sem mapa completo, eu avanço."},
+      {from:"r3",to:"dest",dur:4200,text:"O Roteador 3 reconhece: “essa rede é a minha!” e me entrega ao destino. Cheguei! 🎉"},
+      {from:"dest",to:"origin",dur:4400,text:"A resposta faz o caminho de volta — e pode até vir por outra rota. Roteamento é isso: decisões locais, salto a salto."}
+    ]
   }
 };
-let sceneCleanup=null;
+let sceneCleanups=[];
 function sceneHTML(scene){
   const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const nodeById={}; scene.nodes.forEach(n=>nodeById[n.id]=n);
@@ -888,8 +962,8 @@ function sceneHTML(scene){
     <div class="progress scene-progress" role="progressbar" aria-label="Progresso da animação" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-scene-progress><i style="width:0%"></i></div>
   </div>`;
 }
-function initScene(scene){
-  const root=$("[data-scene]"); if(!root||!root.querySelector("[data-scene-paco]")) return;
+function initScene(scene,root,opts={}){
+  if(!root||!root.querySelector("[data-scene-paco]")) return;
   const paco=root.querySelector("[data-scene-paco]");
   const caption=root.querySelector("[data-scene-caption]");
   const playBtn=root.querySelector("[data-scene-play]");
@@ -942,8 +1016,12 @@ function initScene(scene){
     else start();
   };
   replayBtn.onclick=restart;
-  showStep(0); start();
-  sceneCleanup=()=>{ playing=false; if(raf)cancelAnimationFrame(raf); };
+  showStep(0);
+  if(opts.autoplay===false){
+    playing=false;
+    playBtn.textContent="▶ Assistir"; playBtn.setAttribute("aria-label","Assistir animação");
+  } else start();
+  sceneCleanups.push(()=>{ playing=false; if(raf)cancelAnimationFrame(raf); });
 }
 
 /* ---------- Aula + Quiz ---------- */
@@ -973,7 +1051,7 @@ function openLesson(id,opts={}){
   const recallChecked=new Set();
 
   function draw(){
-    if(sceneCleanup){sceneCleanup();sceneCleanup=null;}
+    sceneCleanups.forEach(fn=>fn()); sceneCleanups=[];
     const pct=Math.round(100*step/(STEPS.length-1));
     let body="";
     if(step===0) body=`<div class="hero"><div class="paco" data-paco="happy"></div><div class="speech">${esc(lesson.analogy)}</div></div>`;
@@ -997,7 +1075,8 @@ function openLesson(id,opts={}){
     }
     if(step===2){
       const scene=PACO_SCENES[lesson.id];
-      body=scene?`<article class="card step"><h2>${icon('eye')} Visualizar — ${esc(scene.title)}</h2>${sceneHTML(scene)}</article>`
+      const scenes=Array.isArray(scene)?scene:(scene?[scene]:[]);
+      body=scenes.length?scenes.map(sc=>`<article class="card step" style="margin-bottom:1rem"><h2>${icon('eye')} Visualizar — ${esc(sc.title)}</h2>${sceneHTML(sc)}</article>`).join("")
       :`<article class="card step"><h2>${icon('eye')} Visualizar</h2>
       <div class="diagram">${lesson.visual.map((v,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<span class="box">${esc(v)}</span>`).join("")}</div>
       <p class="muted">Imagine eu, o pacotinho, atravessando cada etapa dessa imagem.</p></article>`;
@@ -1063,7 +1142,12 @@ function openLesson(id,opts={}){
         ${checked?'<button class="btn" id="lesson-finish" type="button">Concluir aula</button><button class="btn btn-ghost" id="quiz-retry" type="button">Refazer quiz</button>':""}
       </p>`;
     paintPacos();
-    if(step===2&&PACO_SCENES[lesson.id]) initScene(PACO_SCENES[lesson.id]);
+    if(step===2&&PACO_SCENES[lesson.id]){
+      const scenes=Array.isArray(PACO_SCENES[lesson.id])?PACO_SCENES[lesson.id]:[PACO_SCENES[lesson.id]];
+      /* Só a primeira cena toca sozinha; as demais esperam o play,
+         para duas animações não competirem na mesma tela. */
+      $$("[data-scene]").forEach((root,i)=>{ if(scenes[i]) initScene(scenes[i],root,{autoplay:i===0}); });
+    }
     $$("[data-answer]").forEach(btn=>btn.onclick=()=>{
       const [qi,oi]=btn.dataset.answer.split(":").map(Number);
       answers[qi]=oi; draw();
@@ -2610,7 +2694,7 @@ if(typeof document!=="undefined"){
    no navegador. */
 if(typeof module!=="undefined" && module.exports){
   module.exports={
-    MODULES,ALL_LESSONS,lessonById,questionIndex,TUTOR,CHECKPOINTS,
+    MODULES,ALL_LESSONS,lessonById,questionIndex,TUTOR,CHECKPOINTS,PACO_SCENES,
     interleaveReviewQueue,recordCalibration,calibrationSummary,moduleMastery,
     esc,todayKey,parseDayKey,addDays,normalizeText,
     sanitizeState,defaultState,serializeProgress,parseProgressImport,

@@ -347,3 +347,40 @@ test("didática: domínio do módulo combina aulas e consolidação", () => {
   const half = app.moduleMastery(mod, completed, {});
   assert.equal(half.pct, 50);
 });
+
+test("cenas animadas: integridade de aulas, nós, passos e duração", () => {
+  const lessonIds = new Set(app.ALL_LESSONS.map((l) => l.id));
+  const entries = Object.entries(app.PACO_SCENES);
+  assert.ok(entries.length >= 4, "pelo menos 4 aulas com cena");
+  let sceneCount = 0;
+  for (const [lessonId, value] of entries) {
+    assert.ok(lessonIds.has(lessonId), `aula inexistente: ${lessonId}`);
+    const scenes = Array.isArray(value) ? value : [value];
+    for (const scene of scenes) {
+      sceneCount++;
+      assert.ok(scene.title, lessonId);
+      assert.ok(scene.nodes.length >= 2, lessonId);
+      const nodeIds = new Set(scene.nodes.map((n) => n.id));
+      assert.equal(nodeIds.size, scene.nodes.length, lessonId);
+      for (const n of scene.nodes) {
+        assert.ok(n.label && n.emoji, lessonId);
+        assert.ok(n.x >= 40 && n.x <= 630 && n.y >= 40 && n.y <= 190, `${lessonId}/${n.id} fora da área`);
+      }
+      assert.ok(scene.steps.length >= 5 && scene.steps.length <= 9, lessonId);
+      let total = 0;
+      for (const step of scene.steps) {
+        assert.ok(step.text && step.text.length >= 30, lessonId);
+        assert.ok(step.dur >= 3000 && step.dur <= 6000, lessonId);
+        total += step.dur;
+        if (step.at) assert.ok(nodeIds.has(step.at), `${lessonId}: nó ${step.at}`);
+        else {
+          assert.ok(nodeIds.has(step.from), `${lessonId}: nó ${step.from}`);
+          assert.ok(nodeIds.has(step.to), `${lessonId}: nó ${step.to}`);
+          assert.notEqual(step.from, step.to, lessonId);
+        }
+      }
+      assert.ok(total >= 20000 && total <= 45000, `${lessonId}: duração total ${total}`);
+    }
+  }
+  assert.ok(sceneCount >= 5, "m1l1 + TCP + DNS + DHCP + roteamento");
+});
