@@ -274,3 +274,30 @@ conta principal.
 Preços, cotas, telas do console e políticas das lojas mudam.
 Reconfirmar nas páginas oficiais antes de assinar plano pago ou
 submeter às lojas.
+
+## Personalização dos e-mails (pendente de liberação do Firebase)
+
+Em 15/12/2026 tentamos personalizar Authentication → Modelos e o console
+recusou salvar com "As atualizações do modelo de e-mail não estão
+disponíveis para este projeto", revertendo aos padrões. Nada foi salvo.
+Os e-mails padrão continuam funcionando (o app pede pt-BR via
+X-Firebase-Locale e o remetente padrão já é "Redes com Paco").
+Textos aprovados pelo Ismael para reaplicar quando liberar:
+
+- Remetente: Redes com Paco 📦
+- Redefinição de senha — assunto: "Redefina sua senha do Redes com Paco";
+  corpo: "Oi! O Paco aqui 📦 Recebemos um pedido para redefinir a senha
+  da sua conta no Redes com Paco. Toque no link abaixo para criar uma
+  senha nova e voltar aos estudos: %LINK% Se não foi você que pediu,
+  pode ignorar este e-mail — sua senha continua a mesma e seu progresso
+  está guardado. Bons estudos! Equipe Redes com Paco"
+- Verificação de e-mail — assunto: "Confirme seu e-mail no Redes com
+  Paco" (corpo não é editável neste modelo).
+
+Atualização 15/12/2026: conta gratuita do Brevo criada (organização
+"Redes com Paco", 300 e-mails/dia, sem cartão), remetente validado e
+SMTP personalizado ativado no Firebase (smtp-relay.brevo.com:587
+STARTTLS). Mesmo com SMTP próprio, o console continua recusando salvar
+os modelos personalizados ("atualizações de modelos de e-mail não
+estão disponíveis para este projeto") e sugere contato com o suporte
+do Firebase. Idioma do modelo ficou português (Brasil).

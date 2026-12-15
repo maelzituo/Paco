@@ -50,6 +50,37 @@ function pacoSVG(mood="happy"){
 }
 function paintPacos(root=document){ $$("[data-paco]",root).forEach(el=>{ el.innerHTML=pacoSVG(el.dataset.paco||"happy"); }); }
 
+/* Ícones da interface: SVG inline, um só estilo (stroke 2, cantos
+   arredondados), sem dependência externa. Emojis ficam só no
+   conteúdo pedagógico e nas falas do Paco. */
+const ICON_PATHS={
+  flame:'<path d="M12 3c1 3-2 4.5-2 7a2 2 0 0 0 4 0c0-1-.5-2-.5-2s3.5 2 3.5 6a5 5 0 0 1-10 0c0-5 4-7 5-11z"/>',
+  gem:'<path d="M6 3h12l3 5-9 13L3 8l3-5z"/><path d="M3 8h18"/><path d="M12 21 8.5 8 12 3l3.5 5L12 21z"/>',
+  heart:'<path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.8c0 5.7-8 10.7-8 10.7z"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/>',
+  review:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  eye:'<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  wrench:'<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/>',
+  sparkles:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  calc:'<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01M8.5 19h7"/>',
+  cloud:'<path d="M7 18h10a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.2 11 3.8 3.8 0 0 0 7 18z"/>',
+  trophy:'<path d="M8 21h8M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/>',
+  sliders:'<path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h11M21 17h-2"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="17" r="2.2"/>',
+  lock:'<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  crown:'<path d="M4 18h16"/><path d="M4 18 2.8 9 8 13l4-6.5L16 13l5.2-4L20 18"/>',
+  activity:'<path d="M3 12h4l2.5-6 4 12L16 12h5"/>',
+  check:'<path d="M4.5 12.5 10 18 19.5 6.5"/>'
+};
+const icon=(name)=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||""}</svg>`;
+
 /* ---------- Conteúdo: 10 módulos, 26 aulas, 78 questões ---------- */
 const Q=(q,options,answer,explain)=>({q,options,answer,explain});
 const L=(id,title,icon,analogy,theory,visual,example,summary,quiz)=>({id,title,icon,analogy,theory,visual,example,summary,quiz});
@@ -622,7 +653,7 @@ function missionsToday(){
   return state.missions;
 }
 function missionRow(done,label,xp){
-  return `<p>${done?"✅":"⬜"} ${esc(label)} <span class="muted">(vale ${xp} XP na atividade)</span></p>
+  return `<p class="mission-row"><span class="mission-check${done?" done":""}" aria-hidden="true">${done?icon('check'):""}</span> ${esc(label)} <span class="muted mission-xp">${xp} XP</span></p>
   <div class="progress" aria-hidden="true"><i style="width:${done?100:0}%"></i></div>`;
 }
 function renderHome(){
@@ -638,27 +669,27 @@ function renderHome(){
     <div class="speech">${state.name?`Oi, ${esc(state.name)}!`:"Oi! Eu sou o Paco!"}<br>
     <span class="muted" style="font-size:.95rem">Vamos aprender redes um pacotinho de cada vez?</span></div>
   </section>
-  ${installed?`<div class="card" style="margin-bottom:1rem">✅ <b>Você está usando o app instalado.</b> Ele abre em tela cheia e funciona offline após a primeira visita.</div>`:""}
+  ${installed?`<div class="card" style="margin-bottom:1rem"><b>Você está usando o app instalado.</b> Ele abre em tela cheia e funciona offline após a primeira visita.</div>`:""}
   <div class="grid">
     <article class="card">
       <h2>Nível ${level()} · ${state.xp} XP</h2>
       <div class="progress" role="progressbar" aria-valuenow="${progressPct()}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso geral"><i style="width:${progressPct()}%"></i></div>
-      <p class="muted">${progressPct()}% da trilha · ${hearts()} de ${ALL_LESSONS.length} aulas concluídas · 🔥 ${effectiveStreak()} dia(s) de sequência</p>
-      <button type="button" class="btn" data-open-lesson="${cur.id}">▶ Continuar: ${esc(cur.title)}</button>
+      <p class="muted">${progressPct()}% da trilha · ${hearts()} de ${ALL_LESSONS.length} aulas concluídas · ${icon('flame')} ${effectiveStreak()} dia(s) de sequência</p>
+      <button type="button" class="btn" data-open-lesson="${cur.id}">Continuar: ${esc(cur.title)}</button>
     </article>
     <article class="card">
-      <h2>🧠 Revisão de hoje</h2>
+      <h2>${icon('review')} Revisão de hoje</h2>
       <p>${due?`Você tem <b>${due} questão(ões)</b> esperando na fila do Paco.`:"Nenhuma revisão vencida agora. Faça uma aula e eu guardo as questões para o dia certo."}</p>
       <button type="button" class="btn btn-blue" data-nav="review">Abrir revisão</button>
     </article>
     <article class="card">
-      <h2>🎯 Missões diárias</h2>
+      <h2>${icon('target')} Missões diárias</h2>
       ${missionRow(m.lesson,"Concluir uma aula",30)}
       ${missionRow(m.review,"Fazer uma revisão",5)}
       ${missionRow(m.lab,"Testar um ping no laboratório",10)}
     </article>
     ${state.installDismissed||installed||!canInstall?"":`<article class="card">
-      <h2>📱 Leve o Paco no bolso: instale o app!</h2>
+      <h2>${icon('phone')} Leve o Paco no bolso: instale o app!</h2>
       <p class="muted">Android/Chrome: menu ⋮ → <b>Instalar app</b>.<br>iPhone/Safari: Compartilhar → <b>Adicionar à Tela de Início</b>.</p>
       <p>
         <button class="btn btn-orange" id="install-card" type="button">Instalar</button>
@@ -667,9 +698,9 @@ function renderHome(){
     </article>`}
   </div>
   <section class="card" style="margin-top:1rem">
-    <h2>🗺️ Sua trilha</h2>
+    <h2>${icon('map')} Sua trilha</h2>
     <div class="stat-row">
-      ${MODULES.map(mod=>`<div class="stat"><b>${moduleDone(mod)?"👑":mod.lessons.filter(l=>state.completed[l.id]).length+"/"+mod.lessons.length}</b><small>${esc(mod.title)}</small></div>`).join("")}
+      ${MODULES.map(mod=>`<div class="stat"><b>${moduleDone(mod)?icon("crown"):mod.lessons.filter(l=>state.completed[l.id]).length+"/"+mod.lessons.length}</b><small>${esc(mod.title)}</small></div>`).join("")}
     </div>
     <p><button type="button" class="btn btn-blue" data-nav="learn">Ver caminho completo</button></p>
   </section>`;
@@ -703,7 +734,7 @@ function renderLearn(){
   $("#app").innerHTML=`
   <h1 class="sr-only">Trilha de aprendizagem</h1>
   <section class="hero"><div class="paco small" data-paco="happy" aria-hidden="true"></div>
-    <div class="speech">Siga o caminho, um nó de cada vez. O nó azul pulsante é onde você está!</div>
+    <div class="speech">Siga o caminho, um nó de cada vez. O nó azul destacado é onde você está!</div>
   </section>
   ${MODULES.map((mod,mi)=>`
     <section aria-label="Módulo ${mi+1}: ${esc(mod.title)}">
@@ -721,7 +752,7 @@ function renderLearn(){
             style="background:${done?mod.color:isCur?"#1cb0f6":mod.color}"
             data-open-lesson="${l.id}" ${unlocked?"":'aria-disabled="true"'}
             aria-label="${esc(l.title)}${done?`, concluída, melhor quiz ${state.quizBest[l.id]||0} de ${l.quiz.length}`:unlocked?"":", bloqueada"}">
-            ${done?'<span class="crown" aria-hidden="true">👑</span>✓':unlocked?esc(l.icon):"🔒"}
+            ${done?`<span class="crown" aria-hidden="true">${icon("crown")}</span>✓`:unlocked?esc(l.icon):icon("lock")}
           </button>
           <span class="node-label">${esc(l.title)}${done?`<br><small class="muted">Quiz ${state.quizBest[l.id]||0}/${l.quiz.length}</small>`:""}</span>
         </div>`;
@@ -758,19 +789,19 @@ function openLesson(id,opts={}){
     const pct=Math.round(100*step/(STEPS.length-1));
     let body="";
     if(step===0) body=`<div class="hero"><div class="paco" data-paco="happy"></div><div class="speech">${esc(lesson.analogy)}</div></div>`;
-    if(step===1) body=`<article class="card step"><h2>📚 Teoria simples</h2>${String(lesson.theory).split(/\n\n+/).map(par=>`<p class="lesson-text">${esc(par)}</p>`).join("")}</article>`;
-    if(step===2) body=`<article class="card step"><h2>👀 Visualizar</h2>
+    if(step===1) body=`<article class="card step"><h2>${icon('book')} Teoria simples</h2>${String(lesson.theory).split(/\n\n+/).map(par=>`<p class="lesson-text">${esc(par)}</p>`).join("")}</article>`;
+    if(step===2) body=`<article class="card step"><h2>${icon('eye')} Visualizar</h2>
       <div class="diagram">${lesson.visual.map((v,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<span class="box">${esc(v)}</span>`).join("")}</div>
       <p class="muted">Imagine eu, o pacotinho, atravessando cada etapa dessa imagem.</p></article>`;
-    if(step===3) body=`<article class="card step"><h2>🌍 Exemplo do mundo real</h2><p class="lesson-text">${esc(lesson.example)}</p></article>`;
-    if(step===4) body=`<section class="step"><h2>🔎 Aprofundando</h2>
+    if(step===3) body=`<article class="card step"><h2>${icon('globe')} Exemplo do mundo real</h2><p class="lesson-text">${esc(lesson.example)}</p></article>`;
+    if(step===4) body=`<section class="step"><h2>${icon('search')} Aprofundando</h2>
       <div class="deep-grid">${(lesson.deep||[]).map(([t,d])=>`<article class="card deep-card"><h3>${esc(t)}</h3><p>${esc(d)}</p></article>`).join("")}</div></section>`;
-    if(step===5) body=`<section class="step"><h2>🛠️ Erro comum e prática</h2>
+    if(step===5) body=`<section class="step"><h2>${icon('wrench')} Erro comum e prática</h2>
       <article class="card mistake-card"><h3>⚠️ Erro comum</h3><p class="lesson-text">${esc(lesson.mistake||"")}</p></article>
       <article class="card practice-card"><h3>🎯 Na prática</h3><p class="lesson-text">${esc(lesson.practice||"")}</p></article></section>`;
-    if(step===6) body=`<article class="card step analogy"><h2>✨ Resumo do Paco</h2><p class="lesson-text"><b>${esc(lesson.summary)}</b></p></article>`;
+    if(step===6) body=`<article class="card step analogy"><h2>${icon('sparkles')} Resumo do Paco</h2><p class="lesson-text"><b>${esc(lesson.summary)}</b></p></article>`;
     if(step===7){
-      body=`<section class="step"><h2>🎯 Quiz da aula</h2>
+      body=`<section class="step"><h2>${icon('target')} Quiz da aula</h2>
       ${lesson.quiz.map((q,qi)=>`
         <article class="card" style="margin-bottom:1rem">
           <h3>${qi+1}. ${esc(q.q)}</h3>
@@ -942,7 +973,7 @@ function renderReview(){
     <article class="card stat"><b>${accuracy}%</b>Precisão</article>
   </div>
   <section class="card" style="margin-top:1rem">
-    <h2>📅 Próximos 7 dias</h2>
+    <h2>${icon('calendar')} Próximos 7 dias</h2>
     <div class="agenda">${agenda}</div>
     <p class="muted">Algoritmo SM-2, o mesmo espírito do Anki: intervalos crescem com a sua facilidade.</p>
     ${due.length?`<button class="btn" id="review-start" type="button">Começar revisão · ${due.length} questão(ões)</button>`
@@ -1116,7 +1147,7 @@ function renderSubnet(el){
     ];
     current=kinds[Math.floor(Math.random()*kinds.length)];
     const options=shuffled([current.answer,...distractors(current.kind,info,prefix)]);
-    el.innerHTML=`<h2>🧮 Treinador de subnetting</h2>
+    el.innerHTML=`<h2>${icon('calc')} Treinador de subnetting</h2>
       <p><b>${esc(current.label)}</b></p>
       <div id="subnet-options" role="group" aria-label="Opções de resposta"></div><div id="subnet-feedback" aria-live="polite"></div>
       <p><button class="btn btn-blue" id="subnet-new" type="button">Novo exercício</button></p>`;
@@ -1285,7 +1316,7 @@ function renderLab(){
     <div class="devices">
     ${labDevices.map(d=>`<button type="button" class="device ${sel&&d.id===sel.id?"selected":""}" data-device="${d.id}" aria-pressed="${sel&&d.id===sel.id}" aria-label="Selecionar ${esc(d.name)}">
       <span class="ico" aria-hidden="true">${d.icon}</span>${esc(d.name)}
-      <small>${esc(d.ip||"sem IP")}${d.vlan?` · VLAN ${d.vlan}`:""}</small>
+      <small>${esc(d.ip||"sem IP")}</small>${d.vlan?`<small>VLAN ${d.vlan}</small>`:""}
       <small>↔ ${esc(d.connect||"sem conexão")}</small>
     </button>`).join("")}
     </div>
@@ -1311,7 +1342,7 @@ function renderLab(){
     </p>
   </section>`:""}
   <section class="card" style="margin-top:1rem">
-    <h2>🏓 Testar ping</h2>
+    <h2>${icon('activity')} Testar ping</h2>
     <div class="grid">
       <div><label for="ping-from">De</label><select id="ping-from">${labDevices.filter(d=>d.ip).map(d=>`<option>${esc(d.name)}</option>`).join("")}</select></div>
       <div><label for="ping-to">Para</label><select id="ping-to">${labDevices.filter(d=>d.ip).map((d,i)=>`<option ${i===labDevices.filter(x=>x.ip).length-1?"selected":""}>${esc(d.name)}</option>`).join("")}</select></div>
@@ -1580,7 +1611,7 @@ function accountCardHTML(){
 
   if(!status.configured){
     return `<section class="card account-card" aria-labelledby="account-title">
-      <h2 id="account-title" tabindex="-1">☁️ Conta e sincronização</h2>
+      <h2 id="account-title" tabindex="-1">${icon('cloud')} Conta e sincronização</h2>
       ${statusBlock}
       <p>Por enquanto, seu progresso fica <b>só neste aparelho</b>, como convidado — e continua funcionando offline. Quando o Firebase do Paco for configurado, aqui você poderá criar uma conta para o progresso acompanhar você no celular e no computador.</p>
       <p class="muted">Nada muda no seu estudo: conta sempre será opcional.</p>
@@ -1589,7 +1620,7 @@ function accountCardHTML(){
 
   if(status.mode==="switch-pending"){
     return `<section class="card account-card" aria-labelledby="account-title">
-      <h2 id="account-title" tabindex="-1">☁️ Troca de conta neste aparelho</h2>
+      <h2 id="account-title" tabindex="-1">${icon('cloud')} Troca de conta neste aparelho</h2>
       ${statusBlock}
       <div class="feedback" role="alert">
         <p>Você entrou como <b>${esc(status.email)}</b>, mas este aparelho já tem progresso de outra conta. Nada foi misturado ainda. O que o Paco deve fazer?</p>
@@ -1605,7 +1636,7 @@ function accountCardHTML(){
 
   if(status.mode==="signed-in"){
     return `<section class="card account-card" aria-labelledby="account-title">
-      <h2 id="account-title" tabindex="-1">☁️ Sua conta</h2>
+      <h2 id="account-title" tabindex="-1">${icon('cloud')} Sua conta</h2>
       <p>Conectado como <b>${esc(status.email)}</b>.</p>
       ${statusBlock}
       <div class="account-actions">
@@ -1629,7 +1660,7 @@ function accountCardHTML(){
   }
 
   return `<section class="card account-card" aria-labelledby="account-title">
-    <h2 id="account-title" tabindex="-1">☁️ Salvar progresso na nuvem</h2>
+    <h2 id="account-title" tabindex="-1">${icon('cloud')} Salvar progresso na nuvem</h2>
     ${statusBlock}
     <p>Conta é <b>opcional</b>: sem ela, você estuda como convidado neste aparelho. Com conta, XP, aulas, revisão e certificados acompanham você em outros aparelhos — e o app continua funcionando offline.</p>
     <form id="account-form" novalidate>
@@ -1795,17 +1826,17 @@ function initPacoSync(){
 /* ---------- Mais: busca, subnetting, troféus, admin ---------- */
 function renderMore(){
   $("#app").innerHTML=`
-  <h1>🏆 Mais com o Paco</h1>
+  <h1>${icon('trophy')} Mais com o Paco</h1>
   ${accountCardHTML()}
   <section class="card" style="margin-top:1rem">
-    <h2>🔎 Buscar conteúdo</h2>
+    <h2>${icon('search')} Buscar conteúdo</h2>
     <label for="search">Buscar aula ou tema</label>
     <input id="search" type="search" placeholder="Ex.: DNS, VLAN, subnetting, OSI…" enterkeyhint="search">
     <div id="search-results" aria-live="polite"></div>
   </section>
   <section class="card" id="subnet-card" style="margin-top:1rem"></section>
   <section style="margin-top:1rem">
-    <h2>🏆 Sala de troféus</h2>
+    <h2>${icon('trophy')} Sala de troféus</h2>
     <div class="grid" id="certs">
     ${state.certificates.length?state.certificates.map(c=>`
       <article class="cert">
@@ -1819,7 +1850,7 @@ function renderMore(){
     </div>
   </section>
   <section class="card" style="margin-top:1rem">
-    <h2>⚙️ Área administrativa local</h2>
+    <h2>${icon('sliders')} Área administrativa local</h2>
     <p class="muted">Nome, aulas extras e tema ficam neste aparelho. Com conta, o progresso de estudo também sincroniza na nuvem.</p>
     <label for="admin-name">Nome do aluno (aparece nos certificados)</label>
     <input id="admin-name" value="${esc(state.name)}" placeholder="Seu nome">
@@ -1948,9 +1979,9 @@ function renderMore(){
 function applyTheme(){
   const dark=document.documentElement.dataset.theme==="dark";
   const btn=$("#theme-toggle");
-  btn.textContent=dark?"☀️":"🌙";
+  btn.innerHTML=icon(dark?"sun":"moon");
   btn.setAttribute("aria-label",dark?"Ativar modo claro":"Ativar modo noturno");
-  document.querySelector('meta[name="theme-color"]').setAttribute("content",dark?"#0e1e30":"#58cc02");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content",dark?"#0d1826":"#f6f8fa");
 }
 if(typeof document!=="undefined") $("#theme-toggle").addEventListener("click",()=>{
   const dark=document.documentElement.dataset.theme==="dark";

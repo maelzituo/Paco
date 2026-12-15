@@ -11,7 +11,7 @@ Endereço previsto no GitHub Pages: <https://maelzituo.github.io/Paco/>
 ## O que tem no app
 
 - **Início** com XP, nível, sequência de dias, gemas, missões diárias, progresso geral, card de revisão do dia e card de instalação do PWA.
-- **Trilha sinuosa** estilo Duolingo com 10 módulos e 26 aulas, desbloqueio progressivo, nó atual pulsante com “COMEÇAR”, aulas concluídas com check e coroa e bloqueadas com cadeado.
+- **Trilha sinuosa** estilo Duolingo com 10 módulos e 26 aulas, desbloqueio progressivo, nó atual destacado com “COMEÇAR”, aulas concluídas com check e coroa e bloqueadas com cadeado.
 - **Aulas** no ciclo: analogia do dia a dia → teoria aprofundada → visualizar → exemplo real → aprofundando (pontos-chave) → erro comum e prática → resumo → quiz (3 questões por aula, 78 no total), com correção imediata, explicação detalhada e o Paco reagindo.
 - **Revisão inteligente** com repetição espaçada estilo SM-2: errou, volta hoje; acertou, volta em 1 dia, 3 dias e intervalos crescentes. +5 XP por acerto, segunda chance na sessão, estatísticas e agenda dos próximos 7 dias.
 - **Laboratório virtual**: adicionar PC, switch e roteador, conectar, configurar IP, máscara, gateway e VLAN, testar ping com animação do pacote e diagnóstico de erros comuns.
@@ -69,7 +69,7 @@ Todos os caminhos do app são relativos (`./styles.css`, `./app.js`, `start_url:
 | Arquivo | Para que serve |
 |---|---|
 | `index.html` | Estrutura da página, cabeçalho, navegação e registro do tema inicial |
-| `styles.css` | Visual Duolingo-like, modo noturno, trilha sinuosa, botões chunky e responsivo |
+| `styles.css` | Identidade do Paco com acabamento EdTech profissional (refinamento visual de 15/12/2026): tipografia moderna, ícones SVG consistentes, cards e botões sóbrios, modo noturno, trilha sinuosa e responsivo |
 | `sync.js` | Configuração pública do Firebase (placeholder até ativar), conta, merge, fila offline e sincronização REST |
 | `app.js` | Conteúdo das aulas, estado, trilha, quiz, revisão SM-2, laboratório, tutor, certificados, busca, conta e admin |
 | `manifest.webmanifest` | Nome, ícone, cores e modo standalone do PWA |
@@ -103,7 +103,7 @@ L("m1l1", "O que é uma rede?", "🌐",
 - O número no meio do `Q(...)` é o índice da resposta certa, começando em `0`.
 - Mantenha os `id` das aulas únicos e estáveis: o progresso e a revisão salvos no navegador usam esses IDs.
 - Ao adicionar uma aula nova, ela entra automaticamente na trilha, na busca e na revisão inteligente.
-- Se mudar arquivos do app, **suba a versão do cache em `sw.js`** (a sincronização usa `redes-com-paco-v6`): é isso que faz o navegador detectar a nova versão e mostrar o aviso de atualização ao aluno.
+- Se mudar arquivos do app, **suba a versão do cache em `sw.js`** (o refinamento visual usa `redes-com-paco-v7`): é isso que faz o navegador detectar a nova versão e mostrar o aviso de atualização ao aluno.
 
 ## Limitações da versão estática
 

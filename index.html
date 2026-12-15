@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Redes com Paco — Aprenda Redes de Computadores</title>
   <meta name="description" content="App interativo e gamificado para aprender Redes de Computadores do zero ao profissional, com o Paco.">
-  <meta name="theme-color" content="#58cc02">
+  <meta name="theme-color" content="#f6f8fa">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon.svg">
@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Paco">
-  <link rel="stylesheet" href="./styles.css?v=6">
+  <link rel="stylesheet" href="./styles.css?v=7">
   <script>
     // Aplica o tema antes de pintar, para não piscar.
     (function () {
@@ -31,25 +31,25 @@
       <span class="brand-paco" data-paco="happy" aria-hidden="true"></span>
       <span class="brand-text">Redes <strong>com Paco</strong></span>
     </button>
+<nav class="main-nav" aria-label="Navegação principal">
+    <button type="button" data-nav="home" class="nav-btn is-active" aria-current="page"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Início</button>
+    <button type="button" data-nav="learn" class="nav-btn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Aprender</button>
+    <button type="button" data-nav="review" class="nav-btn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Revisar <span id="review-badge" class="badge hidden">0</span></button>
+    <button type="button" data-nav="lab" class="nav-btn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7.5 15h9"/></svg>Laboratório</button>
+    <button type="button" data-nav="tutor" class="nav-btn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>Tutor</button>
+    <button type="button" data-nav="more" class="nav-btn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></svg>Mais</button>
+  </nav>
     <div class="counters" role="group" aria-label="Seu progresso">
-      <span class="counter" title="Sequência de dias"><span aria-hidden="true">🔥</span> <b id="c-streak">0</b><span class="sr-only"> dias de sequência</span></span>
-      <span class="counter" title="Gemas de XP"><span aria-hidden="true">💎</span> <b id="c-xp">0</b><span class="sr-only"> gemas de XP</span></span>
-      <span class="counter counter-hearts" title="Aulas concluídas"><span aria-hidden="true">❤️</span> <b id="c-hearts">0</b><span class="sr-only"> aulas concluídas</span></span>
+      <span class="counter counter-flame" title="Sequência de dias"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3-2 4.5-2 7a2 2 0 0 0 4 0c0-1-.5-2-.5-2s3.5 2 3.5 6a5 5 0 0 1-10 0c0-5 4-7 5-11z"/></svg> <b id="c-streak">0</b><span class="sr-only"> dias de sequência</span></span>
+      <span class="counter counter-gem" title="Gemas de XP"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l3 5-9 13L3 8l3-5z"/><path d="M3 8h18"/><path d="M12 21 8.5 8 12 3l3.5 5L12 21z"/></svg> <b id="c-xp">0</b><span class="sr-only"> gemas de XP</span></span>
+      <span class="counter counter-hearts" title="Aulas concluídas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.8c0 5.7-8 10.7-8 10.7z"/></svg> <b id="c-hearts">0</b><span class="sr-only"> aulas concluídas</span></span>
     </div>
     <div class="top-actions">
       <button id="install-top" class="btn btn-small btn-blue hidden" type="button">Instalar</button>
-      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Ativar modo noturno">🌙</button>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="Ativar modo noturno"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></button>
     </div>
   </header>
 
-  <nav class="main-nav" aria-label="Navegação principal">
-    <button type="button" data-nav="home" class="nav-btn is-active" aria-current="page"><span aria-hidden="true">🏠</span>Início</button>
-    <button type="button" data-nav="learn" class="nav-btn"><span aria-hidden="true">🗺️</span>Aprender</button>
-    <button type="button" data-nav="review" class="nav-btn"><span aria-hidden="true">🧠</span>Revisar <span id="review-badge" class="badge hidden">0</span></button>
-    <button type="button" data-nav="lab" class="nav-btn"><span aria-hidden="true">🧪</span>Laboratório</button>
-    <button type="button" data-nav="tutor" class="nav-btn"><span aria-hidden="true">💬</span>Tutor</button>
-    <button type="button" data-nav="more" class="nav-btn"><span aria-hidden="true">🏆</span>Mais</button>
-  </nav>
 
   <main id="app" class="app" tabindex="-1">
     <p class="loading" role="status">📦 Carregando o Paco…</p>
@@ -61,8 +61,8 @@
   <noscript>
     <p style="padding:1rem">O Redes com Paco precisa de JavaScript ativado para funcionar.</p>
   </noscript>
-  <script src="./sync.js?v=6" defer></script>
-  <script src="./app.js?v=6" defer></script>
+  <script src="./sync.js?v=7" defer></script>
+  <script src="./app.js?v=7" defer></script>
   <script>
     // Se o app.js não carregar (rede/cache), avisa em vez de tela branca.
     setTimeout(function () {
