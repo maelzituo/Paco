@@ -335,3 +335,22 @@ html[data-theme="dark"] .account-message{background:#5a1f24;color:#ffd7d7;border
 .unit-progress i{background:#fff}
 
 [hidden]{display:none!important}
+
+/* ---------- Mapa CCNA ---------- */
+.ccna-card{margin:0 0 1.25rem}
+.ccna-domain{border-top:1px solid var(--border);padding:.7rem 0}
+.ccna-domain summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;cursor:pointer;min-height:44px;font-weight:700;list-style-position:outside}
+.ccna-domain-pct{font-variant-numeric:tabular-nums;color:var(--blue-deep);white-space:nowrap}
+html[data-theme="dark"] .ccna-domain-pct{color:var(--blue)}
+.ccna-progress{margin:.35rem 0 .5rem}
+.ccna-counts{margin:.2rem 0 .6rem;font-size:.9rem}
+.ccna-topics{list-style:none;margin:0;padding:0;display:grid;gap:.65rem}
+.ccna-topics li{display:flex;gap:.6rem;align-items:flex-start}
+.ccna-chip{flex:0 0 auto;font-size:.75rem;font-weight:800;border-radius:999px;padding:.18rem .55rem;margin-top:.12rem;border:1px solid var(--border)}
+.ccna-covered{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green-deep)}
+html[data-theme="dark"] .ccna-covered{color:var(--green)}
+.ccna-partial{background:color-mix(in srgb,var(--orange) 18%,transparent);color:#9a5b00}
+html[data-theme="dark"] .ccna-partial{color:var(--orange)}
+.ccna-gap{background:color-mix(in srgb,var(--red) 14%,transparent);color:#c62828}
+html[data-theme="dark"] .ccna-gap{color:#ff8a80}
+.ccna-criterion{font-size:.88rem;margin:.8rem 0 0}

@@ -10,10 +10,10 @@ const app = require("../app.js");
 const root = path.join(__dirname, "..");
 
 /* ---------- Conteúdo ---------- */
-test("conteúdo: 10 módulos, 26 aulas, 78 questões, IDs únicos", () => {
+test("conteúdo: 10 módulos, 30 aulas, 90 questões, IDs únicos", () => {
   assert.equal(app.MODULES.length, 10);
-  assert.equal(app.ALL_LESSONS.length, 26);
-  assert.equal(Object.keys(app.questionIndex).length, 78);
+  assert.equal(app.ALL_LESSONS.length, 30);
+  assert.equal(Object.keys(app.questionIndex).length, 90);
   const ids = app.ALL_LESSONS.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const lesson of app.ALL_LESSONS) {
@@ -289,7 +289,7 @@ test("avatar: iniciais, cor estável e MD5 do Gravatar", () => {
 });
 
 /* ---------- Didática ---------- */
-test("didática: checkpoint de recuperação em todas as 26 aulas", () => {
+test("didática: checkpoint de recuperação em todas as 30 aulas", () => {
   for (const lesson of app.ALL_LESSONS) {
     const cp = app.CHECKPOINTS[lesson.id];
     assert.ok(cp, lesson.id);
@@ -297,7 +297,7 @@ test("didática: checkpoint de recuperação em todas as 26 aulas", () => {
     assert.ok(cp.answer >= 0 && cp.answer < cp.options.length, lesson.id);
     assert.equal(new Set(cp.options).size, cp.options.length, lesson.id);
   }
-  assert.equal(Object.keys(app.CHECKPOINTS).length, 26);
+  assert.equal(Object.keys(app.CHECKPOINTS).length, 30);
 });
 
 test("didática: revisão intercalada mistura aulas sem perder questões", () => {
@@ -383,4 +383,44 @@ test("cenas animadas: integridade de aulas, nós, passos e duração", () => {
     }
   }
   assert.ok(sceneCount >= 5, "m1l1 + TCP + DNS + DHCP + roteamento");
+});
+
+test("CCNA v2.0: mapa cobre 5 domínios, 29 tópicos e 10 módulos", () => {
+  const { domains, overall } = app.ccnaCoverage();
+  assert.equal(domains.length, 5);
+  assert.equal(domains.reduce((a, d) => a + d.weight, 0), 100);
+  assert.equal(domains.reduce((a, d) => a + d.topics.length, 0), 29);
+  assert.ok(overall > 0 && overall < 100);
+  const moduleIds = new Set();
+  for (const d of domains) {
+    assert.ok(d.pct >= 0 && d.pct <= 100, d.code);
+    for (const t of d.topics) {
+      assert.ok(["covered", "partial", "gap"].includes(t.status), t.code);
+      assert.ok(t.title && t.note, t.code);
+      for (const id of t.lessons) {
+        assert.ok(app.lessonById[id], `${t.code} -> ${id}`);
+        moduleIds.add(app.lessonById[id].moduleId);
+      }
+      if (t.status === "gap") assert.equal(t.lessons.length, 0, t.code);
+    }
+  }
+  for (const d of domains) for (const id of d.modules) moduleIds.add(id);
+  assert.equal(moduleIds.size, 10);
+});
+
+test("CCNA v2.0: aulas das lacunas nomeadas existem e estão íntegras", () => {
+  for (const id of ["m4l4", "m6l4", "m8l3", "m10l3"]) {
+    const lesson = app.lessonById[id];
+    assert.ok(lesson, id);
+    assert.equal(lesson.quiz.length, 3, id);
+    assert.equal(lesson.deep.length, 4, id);
+    assert.ok(lesson.analogy && lesson.theory.length > 600 && lesson.example && lesson.summary, id);
+    assert.ok(app.CHECKPOINTS[id], id);
+  }
+  assert.match(app.lessonById.m4l4.theory, /AAAA/);
+  assert.match(app.lessonById.m4l4.theory, /CNAME/);
+  assert.match(app.lessonById.m6l4.theory, /OSPFv3/);
+  assert.match(app.lessonById.m8l3.theory, /TACACS\+/);
+  assert.match(app.lessonById.m8l3.theory, /RADIUS/);
+  assert.match(app.lessonById.m10l3.theory, /agentes de IA|IA generativa/);
 });
