@@ -10,14 +10,14 @@ const app = require("../app.js");
 const root = path.join(__dirname, "..");
 
 /* ---------- Conteúdo ---------- */
-test("conteúdo: 10 módulos, 30 aulas, 90 questões, IDs únicos", () => {
+test("conteúdo: 10 módulos, 36 aulas, 126 questões, IDs únicos", () => {
   assert.equal(app.MODULES.length, 10);
-  assert.equal(app.ALL_LESSONS.length, 30);
-  assert.equal(Object.keys(app.questionIndex).length, 90);
+  assert.equal(app.ALL_LESSONS.length, 36);
+  assert.equal(Object.keys(app.questionIndex).length, 126);
   const ids = app.ALL_LESSONS.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const lesson of app.ALL_LESSONS) {
-    assert.equal(lesson.quiz.length, 3, lesson.id);
+    assert.ok(lesson.quiz.length===3||lesson.quiz.length===4, lesson.id);
     assert.equal(lesson.deep.length, 4, lesson.id);
     assert.ok(lesson.mistake && lesson.practice, lesson.id);
     for (const q of lesson.quiz) {
@@ -289,7 +289,7 @@ test("avatar: iniciais, cor estável e MD5 do Gravatar", () => {
 });
 
 /* ---------- Didática ---------- */
-test("didática: checkpoint de recuperação em todas as 30 aulas", () => {
+test("didática: checkpoint de recuperação em todas as 36 aulas", () => {
   for (const lesson of app.ALL_LESSONS) {
     const cp = app.CHECKPOINTS[lesson.id];
     assert.ok(cp, lesson.id);
@@ -297,7 +297,7 @@ test("didática: checkpoint de recuperação em todas as 30 aulas", () => {
     assert.ok(cp.answer >= 0 && cp.answer < cp.options.length, lesson.id);
     assert.equal(new Set(cp.options).size, cp.options.length, lesson.id);
   }
-  assert.equal(Object.keys(app.CHECKPOINTS).length, 30);
+  assert.equal(Object.keys(app.CHECKPOINTS).length, 36);
 });
 
 test("didática: revisão intercalada mistura aulas sem perder questões", () => {
@@ -423,4 +423,87 @@ test("CCNA v2.0: aulas das lacunas nomeadas existem e estão íntegras", () => {
   assert.match(app.lessonById.m8l3.theory, /TACACS\+/);
   assert.match(app.lessonById.m8l3.theory, /RADIUS/);
   assert.match(app.lessonById.m10l3.theory, /agentes de IA|IA generativa/);
+});
+
+/* ---------- Conteúdo novo 2026-12-20: lacunas, IOS, cenários, diagramas ---------- */
+test("lacunas CCNA fechadas: 6 aulas novas íntegras e mapa sem lacuna", () => {
+  for (const id of ["m5l3","m9l3","m6l5","m6l6","m9l4","m10l4"]) {
+    const lesson = app.lessonById[id];
+    assert.ok(lesson, id);
+    assert.equal(lesson.quiz.length, 3, id);
+    assert.equal(lesson.deep.length, 4, id);
+    assert.ok(lesson.analogy && lesson.theory.length > 600 && lesson.example && lesson.summary, id);
+    assert.ok(app.CHECKPOINTS[id], id);
+    assert.ok(app.LESSON_DIAGRAMS[id], `diagrama ${id}`);
+  }
+  const { domains, overall } = app.ccnaCoverage();
+  assert.equal(domains.reduce((a,d)=>a+d.gaps,0), 0, "nenhuma lacuna");
+  assert.equal(overall, 69);
+  assert.match(app.lessonById.m5l3.theory, /hipervisor/i);
+  assert.match(app.lessonById.m9l3.theory, /LLDP/);
+  assert.match(app.lessonById.m6l5.theory, /root bridge|raiz/i);
+  assert.match(app.lessonById.m6l6.theory, /HSRP/);
+  assert.match(app.lessonById.m9l4.theory, /SNMPv3|MIB/);
+  assert.match(app.lessonById.m10l4.theory, /playbook/i);
+});
+
+test("diagramas: SVG inline acessível, sem recurso externo", () => {
+  const entries = Object.entries(app.LESSON_DIAGRAMS);
+  assert.equal(entries.length, 12);
+  for (const [id, dg] of entries) {
+    assert.ok(app.lessonById[id], id);
+    assert.ok(dg.title && dg.caption && dg.alt, id);
+    assert.match(dg.svg, /<svg[^>]*viewBox="0 0 640 360"/, id);
+    assert.match(dg.svg, /role="img"/, id);
+    assert.doesNotMatch(dg.svg, /https?:\/\/|<image|href=/, id);
+  }
+});
+
+test("terminal IOS: missões fecham pelo caminho feliz e erro ensina", () => {
+  assert.equal(app.IOS_MISSIONS.length, 6);
+  const scripts = {
+    ios1:["enable","show ip interface brief","show ip route","show version"],
+    ios2:["enable","configure terminal","hostname PACO-R1","end","write memory"],
+    ios3:["enable","configure terminal","interface gi0/0","ip address 192.168.1.1 255.255.255.0","no shutdown","end","show ip interface brief"],
+    ios4:["enable","configure terminal","vlan 10","name ALUNOS","exit","interface gi0/1","switchport mode access","switchport access vlan 10","end","show vlan brief"],
+    ios5:["enable","configure terminal","ip route 10.0.2.0 255.255.255.0 192.168.1.2","end","show ip route"],
+    ios6:["enable","ping 192.168.1.2","traceroute 8.8.8.8","show cdp neighbors"]
+  };
+  for (const m of app.IOS_MISSIONS) {
+    assert.ok(app.lessonById[m.lesson], `${m.id} -> ${m.lesson}`);
+    const dev = app.createIosDevice(m.device);
+    app.applyIosMissionSetup(dev, m);
+    for (const cmd of scripts[m.id]) app.iosExec(dev, cmd);
+    for (const step of m.steps) {
+      assert.ok(app.IOS_CHECKS[step.check](dev), `${m.id}/${step.check}`);
+    }
+  }
+  const dev = app.createIosDevice("router");
+  const bad = app.iosExec(dev, "comando-inventado");
+  assert.equal(bad.ok, false);
+  assert.match(bad.output + (bad.hint||""), /[Dd]ica|não reconhecido|nao reconhecido/);
+  const wrongMode = app.iosExec(dev, "hostname X");
+  assert.equal(wrongMode.ok, false);
+  assert.equal(app.iosPrompt(dev), "Roteador>");
+});
+
+test("cenários de troubleshooting: estrutura e caminho bom existe", () => {
+  assert.equal(app.TROUBLE_SCENARIOS.length, 4);
+  for (const sc of app.TROUBLE_SCENARIOS) {
+    assert.ok(sc.id && sc.title && sc.intro, sc.id);
+    assert.ok(app.lessonById[sc.lesson], `${sc.id} -> ${sc.lesson}`);
+    assert.ok(sc.steps.length >= 3, sc.id);
+    for (const step of sc.steps) {
+      assert.ok(step.prompt, sc.id);
+      assert.equal(step.options.length, 3, sc.id);
+      assert.equal(step.options.filter(o=>o.good).length, 1, `${sc.id}: exatamente uma opção boa`);
+      for (const o of step.options) assert.ok(o.text && o.feedback, sc.id);
+    }
+  }
+});
+
+test("estado: iosDone e scenarioDone sanitizados", () => {
+  const s = app.sanitizeState({ iosDone:{ios1:true,"<script>":true,ios2:"sim"}, scenarioDone:{ts1:true} });
+  assert.deepEqual(s.iosDone, {ios1:true});
+  assert.deepEqual(s.scenarioDone, {ts1:true});
 });

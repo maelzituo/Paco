@@ -354,3 +354,29 @@ html[data-theme="dark"] .ccna-partial{color:var(--orange)}
 .ccna-gap{background:color-mix(in srgb,var(--red) 14%,transparent);color:#c62828}
 html[data-theme="dark"] .ccna-gap{color:#ff8a80}
 .ccna-criterion{font-size:.88rem;margin:.8rem 0 0}
+
+/* ---------- Diagramas didáticos SVG (lições) ---------- */
+.lesson-diagram{margin:0}
+.lesson-diagram svg{width:100%;height:auto;display:block;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius)}
+.lesson-diagram figcaption{margin-top:.6rem;color:var(--muted);font-size:.95rem}
+.dg-box{fill:var(--surface);stroke:var(--border);stroke-width:2}
+.dg-box2{fill:var(--surface-2);stroke:var(--border);stroke-width:2}
+.dg-accent{fill:color-mix(in srgb,var(--blue) 18%,var(--surface));stroke:var(--blue-dark);stroke-width:2}
+.dg-good{fill:color-mix(in srgb,var(--green) 18%,var(--surface));stroke:var(--green-deep);stroke-width:2}
+.dg-warn{fill:color-mix(in srgb,var(--orange) 20%,var(--surface));stroke:#b25e00;stroke-width:2}
+html[data-theme="dark"] .dg-warn{stroke:var(--orange)}
+.dg-line{stroke:var(--muted);stroke-width:2.5;fill:none;stroke-linecap:round}
+.dg-dash{stroke:var(--muted);stroke-width:2.5;fill:none;stroke-dasharray:6 6;stroke-linecap:round}
+.dg-text{fill:var(--text);font-size:16px;font-weight:600;font-family:var(--font)}
+.dg-small{fill:var(--muted);font-size:14px;font-family:var(--font)}
+.dg-title{fill:var(--text);font-size:19px;font-weight:800;font-family:var(--font)}
+/* ---------- Terminal IOS simulado ---------- */
+.ios-screen{background:#0b1520;color:#d7f0d0;border:1px solid var(--border);border-radius:var(--radius);padding:1rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88rem;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:380px;overflow:auto}
+.ios-input-row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem}
+.ios-input-row input{flex:1 1 220px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.7rem .9rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+.ios-steps{list-style:none;padding:0;margin:.6rem 0}
+.ios-steps li{padding:.35rem 0;color:var(--muted)}
+.ios-steps li.ios-step-done{color:var(--green-deep);font-weight:600}
+html[data-theme="dark"] .ios-steps li.ios-step-done{color:var(--green)}
+/* ---------- Cenários de troubleshooting ---------- */
+.scenario-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}

@@ -83,7 +83,7 @@ const ICON_PATHS={
 };
 const icon=(name)=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||""}</svg>`;
 
-/* ---------- Conteúdo: 10 módulos, 30 aulas, 90 questões ---------- */
+/* ---------- Conteúdo: 10 módulos, 36 aulas, 126 questões ---------- */
 const Q=(q,options,answer,explain)=>({q,options,answer,explain});
 const L=(id,title,icon,analogy,theory,visual,example,summary,quiz)=>({id,title,icon,analogy,theory,visual,example,summary,quiz});
 
@@ -402,6 +402,831 @@ m8l3:Q("AAA responde a três perguntas. Quais são elas?",["Quem é, o que pode 
 m10l3:Q("Antes de colar uma configuração da empresa num prompt de IA externa, o que você faz?",["Cola tudo, a IA precisa de contexto","Remove senhas e dados sensíveis, classificando o que pode sair","Aumenta o tamanho do prompt"],1,"Classificação de dados vem primeiro: segredo não sai da empresa num prompt.")
 };
 
+/* Diagramas didáticos SVG por aula (preenchidos nas frentes de conteúdo). */
+const LESSON_DIAGRAMS={};
+/* Frente 1 — lacunas CCNA 200-301 v2.0: virtualização, CDP/LLDP, Rapid PVST+, HSRP/VRRP, SNMP e Ansible.
+   Fragmento de conteúdo para colar no app.js (usa os helpers L e Q já existentes). */
+const NEW_LESSONS_F1=[
+ {module:"m5",lesson:L("m5l3","Virtualização: vários computadores num só","🧩","Eu, o Paco, já morei em casa sozinho e também em prédio: no prédio, vários apartamentos dividem o mesmo terreno, a mesma portaria e o mesmo encanamento, mas cada um tem sua porta e sua rotina. Virtualizar é isso: vários computadores lógicos morando num servidor físico só, e eu visito cada um pelo seu próprio endereço, como se fossem máquinas separadas.",
+  "Virtualização permite rodar vários sistemas isolados sobre um mesmo hardware, gerenciados por um software chamado hipervisor. Cada máquina virtual (VM) tem processador, memória, disco e placa de rede virtuais e seu próprio sistema operacional. Containers são mais leves: compartilham o sistema do host e isolam só a aplicação. Um switch virtual (vSwitch) conecta tudo isso à rede.",
+  ["🖥️ Host físico","🧩 Hipervisor","📦 VMs e containers"],
+  "Uma empresa troca dez servidores antigos, cada um usando 10% da capacidade, por dois servidores potentes rodando essas dez máquinas como VMs — menos energia, menos espaço e cópia de segurança bem mais fácil.",
+  "Hipervisor divide um hardware em várias VMs isoladas; containers dividem o sistema do host. O vSwitch liga esse mundo virtual à rede de verdade.",
+  [Q("Uma VM e um container rodam no mesmo servidor. Qual é a diferença central entre eles?",["A VM tem sistema operacional próprio; o container compartilha o sistema do host", "O container tem sistema operacional próprio; a VM compartilha o do host", "Não há diferença, são dois nomes para a mesma coisa"],0,"A VM carrega um sistema operacional completo sobre hardware virtual. O container reaproveita o núcleo do sistema do host e isola só a aplicação e suas bibliotecas — por isso é mais leve e sobe mais rápido."),
+   Q("Para que serve o switch virtual (vSwitch) dentro de um host de virtualização?",["Aumentar a memória RAM das VMs", "Substituir o hipervisor quando ele falha", "Conectar as placas de rede virtuais das VMs entre si e à rede física, inclusive separando por VLAN"],2,"O vSwitch é um switch de software: ele recebe os quadros das VMs, pode separá-los por VLAN e os entrega à placa física do host rumo ao restante da rede. Sem ele, a VM ficaria isolada dentro da caixa.")])},
+ {module:"m9",lesson:L("m9l3","CDP e LLDP: quem é meu vizinho?","🤝","Eu, o Paco, chego numa rua nova e me apresento na porta de cada vizinho: 'sou o Paco, moro no número tal, meu telefone é este'. CDP e LLDP fazem exatamente isso entre equipamentos de rede: cada switch e roteador anuncia quem é, em qual porta está falando e como ser alcançado, para ninguém precisar adivinhar o mapa da rua.",
+  "CDP e LLDP são protocolos de descoberta de vizinhos de camada 2: equipamentos diretamente conectados trocam anúncios periódicos se apresentando. O CDP é proprietário da Cisco; o LLDP é o padrão aberto IEEE 802.1AB, que funciona entre marcas diferentes. Eles mostram nome, modelo, porta local e remota e endereço de gerência do vizinho — ótimo para conferir se a documentação bate com a realidade.",
+  ["🔀 Switch se apresenta","🤝 CDP ou LLDP","🔀 Vizinho responde"],
+  "O diagrama da empresa diz que o switch do 2º andar liga no roteador pela porta Gi0/1. Com um comando de vizinhos, o técnico descobre que na verdade ele está ligado no switch do 3º andar — o cabo foi trocado numa manutenção e ninguém atualizou o desenho.",
+  "CDP (Cisco) e LLDP (padrão aberto) revelam só os vizinhos diretamente conectados. Servem para validar documentação — e devem ser desligados em portas de usuário.",
+  [Q("Você roda o comando de vizinhos LLDP num switch e vê três equipamentos. O que essa lista representa?",["Apenas os vizinhos diretamente conectados às portas daquele switch", "Todos os equipamentos da rede inteira", "Os roteadores do caminho até a internet"],0,"CDP e LLDP são protocolos de camada 2 e só enxergam quem está do outro lado do cabo, porta a porta. Para montar o mapa completo, você repete a consulta em cada equipamento."),
+   Q("Por que desligar CDP/LLDP nas portas ligadas a computadores de usuários?",["Porque esses protocolos deixam a rede lenta", "Porque usuário não pode saber o próprio endereço IP", "Porque os anúncios revelam modelo, nome, IP de gerência e topologia para quem plugar algo ali"],2,"Os anúncios são um cartão de visitas detalhado da infraestrutura. Numa porta de usuário, um invasor pode coletar essas informações para planejar um ataque. Entre switches e roteadores, o benefício supera o risco; na ponta, não.")])},
+ {module:"m6",lesson:L("m6l5","Rapid PVST+: loop sem tempestade","🔁","Eu, o Paco, já entrei numa rotatória sem saída: cada volta eu passava pelo mesmo lugar, e atrás de mim vinham cópias minhas fazendo o mesmo, até a rua entupir. Um loop de camada 2 é essa rotatória: o mesmo quadro gira para sempre se multiplicando. O Rapid PVST+ é o guarda de trânsito que fecha uma das entradas de propósito — o caminho continua existindo, mas só abre se o principal cair.",
+  "Ligar switches em anel cria redundância, mas também loop: quadros de broadcast giram e se multiplicam até derrubar a rede numa tempestade de broadcast. O Rapid PVST+ resolve elegendo um switch raiz (root bridge) e bloqueando portas redundantes, deixando um único caminho ativo por VLAN. Se um link cai, ele recalcula em segundos e libera o caminho reserva.",
+  ["🔀 Switch raiz","✅ Caminho ativo","⛔ Porta bloqueada"],
+  "Um funcionário liga as duas pontas de um cabo de rede na parede 'para não perder o fio'. Sem proteção, em minutos a rede do andar inteiro fica lenta e cai; com spanning tree bem configurado, a porta extra é bloqueada e o estrago é contido.",
+  "Rapid PVST+ mantém um caminho ativo por VLAN e bloqueia os redundantes, evitando tempestades de broadcast e convergindo em segundos quando algo falha.",
+  [Q("Por que um loop de camada 2 é tão destrutivo, a ponto de derrubar a rede?",["Porque o loop apaga os endereços IP dos computadores", "Porque os quadros Ethernet não têm tempo de vida (TTL) e o broadcast gira se multiplicando sem parar", "Porque switches em loop desligam sozinhos por segurança"],1,"Diferente do pacote IP, o quadro Ethernet não carrega um contador de saltos. Num loop, cada broadcast é copiado a cada volta, a tabela de MACs fica instável e os links saturam: é a tempestade de broadcast."),
+   Q("Numa rede com Rapid PVST+, uma porta em estado de bloqueio (blocking/alternate) significa que…",["A porta está com defeito e deve ser trocada", "O switch inteiro está fora da rede", "Ela está de reserva: não encaminha dados, mas escuta e assume se o caminho ativo cair"],2,"Bloqueada não é quebrada: é a redundância trabalhando. A porta continua recebendo BPDUs para saber que o caminho reserva existe e entra em ação na falha do caminho principal.")])},
+ {module:"m6",lesson:L("m6l6","HSRP e VRRP: gateway que não cai","🛟","Eu, o Paco, sempre saio da minha rua pelo mesmo portão: é o endereço que eu decorei como 'saída'. Se o porteiro some, eu fico preso mesmo com outro portão aberto ao lado, porque ninguém me avisou. HSRP e VRRP colocam dois porteiros dividindo o mesmo portão e o mesmo nome: se um cai, o outro assume na hora, e eu continuo saindo pelo endereço de sempre, sem perceber a troca.",
+  "HSRP e VRRP são protocolos de redundância de gateway: dois ou mais roteadores compartilham um IP virtual e um MAC virtual, que os computadores usam como gateway padrão. Um deles fica ativo e encaminha o tráfego; o outro fica de reserva, ouvindo mensagens de 'estou vivo' (hellos). Se o ativo cai, a reserva assume o IP virtual em segundos, sem reconfigurar nenhum computador.",
+  ["🛟 Roteador ativo","🎭 IP virtual","💤 Roteador reserva"],
+  "Num escritório, o roteador principal queima numa sexta à noite. Como havia um segundo roteador em HSRP assumindo o gateway virtual, na segunda-feira ninguém percebeu nada — os computadores continuaram usando o mesmo gateway de sempre.",
+  "Gateway virtual compartilhado: um roteador encaminha, o outro vigia. Na falha, a reserva assume o mesmo IP e MAC, e os hosts nem percebem.",
+  [Q("Os computadores de uma rede usam 192.168.1.1 como gateway, mas nenhum roteador tem esse IP configurado na interface. Como isso funciona?",["192.168.1.1 é o IP virtual do grupo HSRP/VRRP, assumido pelo roteador ativo", "É um erro de configuração que precisa ser corrigido", "O switch responde pelo gateway usando ARP"],0,"O IP virtual pertence ao grupo, não a uma interface física. Cada roteador tem seu IP real na mesma rede, e o ativo responde pelo IP e MAC virtuais. É isso que permite a troca sem tocar nos computadores."),
+   Q("Qual é a diferença de origem entre HSRP e VRRP?",["HSRP é padrão aberto e VRRP é proprietário da Cisco", "HSRP é proprietário da Cisco (ativo/standby) e VRRP é padrão aberto (master/backup)", "Os dois são proprietários, um da Cisco e outro da Juniper"],1,"HSRP nasceu na Cisco e fala em ativo e standby. VRRP é o padrão aberto do IETF, com master e backup, e funciona entre marcas diferentes. O conceito dos dois é o mesmo: gateway virtual redundante.")])},
+ {module:"m9",lesson:L("m9l4","SNMP: o vigia da rede","📡","Eu, o Paco, trabalho melhor quando alguém vigia a rua: um vigia passa de tempos em tempos perguntando 'está tudo bem por aqui?' e anotando as respostas, e cada porteiro tem um caderno com tudo o que aconteceu na sua porta. Se algo grave acontece, o porteiro não espera a ronda: ele apita na hora. SNMP é esse sistema de rondas, cadernos e apitos da rede.",
+  "SNMP é o protocolo de monitoramento clássico: um gerente (o sistema de monitoramento) consulta agentes que rodam nos equipamentos. Cada agente expõe uma base de informações chamada MIB, onde cada dado — tráfego de uma interface, erros, tempo ligado — tem um endereço numérico chamado OID. O gerente pergunta periodicamente (polling) e o equipamento avisa na hora quando algo importante acontece (trap).",
+  ["🖥️ Gerente","❓ GET / 🚨 trap","🔀 Agente + MIB"],
+  "O gráfico de tráfego do link da empresa, que o chefe olha toda manhã, geralmente nasce de consultas SNMP a cada cinco minutos. E quando o link cai de madrugada, é um trap SNMP que acorda o plantão antes dos usuários reclamarem.",
+  "Gerente consulta, agente responde com dados da MIB; traps avisam eventos na hora. Versão segura de verdade é a v3, com autenticação e criptografia.",
+  [Q("Numa rede monitorada por SNMP, quem guarda os contadores de tráfego de uma interface do switch?",["O gerente, que calcula tudo sozinho", "O servidor DNS", "O agente no próprio switch, que expõe esses valores na MIB para o gerente consultar"],2,"O equipamento conta o que passa pelas suas interfaces e o agente publica esses números na MIB, cada um com seu OID. O gerente só pergunta e transforma as respostas em gráficos e alertas."),
+   Q("Por que o SNMPv3 é o recomendado, em vez de v1 ou v2c?",["Porque v1/v2c usam uma 'community' enviada em texto aberto, enquanto a v3 tem autenticação e criptografia por usuário", "Porque é mais rápido que as versões antigas", "Porque as versões antigas não funcionam em switches"],0,"Nas versões antigas, a community funciona como uma senha compartilhada trafegando sem criptografia — quem captura o tráfego lê tudo e, se a community for de escrita, pode até alterar o equipamento. A v3 autentica o usuário e pode criptografar a conversa.")])},
+ {module:"m10",lesson:L("m10l4","Ansible: configurar todos de uma vez","🤖","Eu, o Paco, já entreguei o mesmo recado em cinquenta casas, uma por uma, repetindo a mesma frase e torcendo para não trocar nenhuma palavra. Com Ansible, eu escrevo o recado uma vez numa receita, digo em quais casas ele vale, e um mensageiro fiel bate em todas as portas fazendo exatamente o combinado — e se a casa já estiver do jeito pedido, ele nem mexe em nada.",
+  "Ansible é uma ferramenta de automação que configura muitos equipamentos a partir de um ponto central, o control node, sem instalar agente nos alvos: ele se conecta por SSH ou API. Você descreve o estado desejado em playbooks escritos em YAML, lista os equipamentos num inventário e usa módulos prontos para cada tarefa. Como ele é idempotente, rodar de novo não duplica nada: só muda o que estiver fora do combinado.",
+  ["🎛️ Control node","📜 Playbook YAML","🔀 Vários equipamentos"],
+  "A empresa decide trocar o servidor NTP e o banner de login de 80 switches. Em vez de entrar um por um no fim de semana, o analista roda um playbook e em minutos todos ficam iguais — com registro do que mudou em cada um.",
+  "Ansible: inventário diz onde, playbook diz o quê, módulos executam. Idempotência garante que repetir a receita não bagunça o que já está certo.",
+  [Q("O que significa dizer que o Ansible é idempotente?",["Ele roda cada tarefa duas vezes para confirmar", "Rodar o mesmo playbook de novo só altera o que estiver diferente do estado desejado; o resto fica intacto", "Ele apaga a configuração anterior antes de aplicar a nova"],1,"Idempotência é descrever o resultado final, não os passos cegos. Se o equipamento já está como o playbook pede, nada muda — por isso dá para rodar de novo sem medo de duplicar regras ou quebrar o que funciona."),
+   Q("Num projeto com Ansible, qual é o papel do inventário?",["Guardar as senhas dos equipamentos", "Registrar os erros de cada execução", "Listar os equipamentos gerenciados, organizados em grupos, para os playbooks saberem onde agir"],2,"O inventário é a lista de alvos: quais switches e roteadores existem, seus endereços e grupos (por exemplo, 'filiais' e 'matriz'). O playbook diz o que fazer; o inventário diz em quem fazer.")])}
+];
+const NEW_DEEPENING_F1={
+ m5l3:{theory:"Virtualizar é separar o sistema do hardware: em vez de um sistema operacional por servidor físico, um software chamado hipervisor reparte processador, memória, disco e rede entre várias máquinas virtuais, cada uma acreditando ser um computador completo, com sistema e IP próprios. O hipervisor tipo 1 roda direto sobre o hardware, sem sistema operacional no meio, e é o padrão em servidores e nuvem — exemplos são VMware ESXi e Microsoft Hyper-V. O tipo 2 roda como um programa dentro do seu Windows ou Linux, como VirtualBox e VMware Workstation: perfeito para estudar e testar, mas com uma camada a mais no caminho.\n\nContainers seguem outra lógica: eles compartilham o núcleo do sistema do host e isolam apenas a aplicação e suas bibliotecas, então sobem em segundos e cabem dezenas no mesmo servidor, ao custo de um isolamento menor que o da VM. Para a rede, o ponto-chave é o switch virtual, o vSwitch: ele conecta as placas virtuais das VMs entre si e à placa física do host, separando o tráfego por VLAN como um switch de verdade — inclusive, duas VMs no mesmo host podem conversar sem o quadro sequer sair da caixa. Isso muda o trabalho de redes: servidores viram arquivos que se copiam e migram, roteadores e firewalls também podem ser virtuais, e um laboratório inteiro cabe no seu notebook. O preço é que o host vira ponto crítico: se ele cai, caem todas as VMs dele, e disputas por processador e rede entre vizinhos virtuais viram um novo tipo de problema para diagnosticar.",deep:[["Hipervisor tipo 1 x tipo 2","Tipo 1 direto no hardware (servidores e nuvem); tipo 2 dentro de um sistema operacional (estudo e testes no seu PC)."],["VM x container","VM tem sistema completo e isolamento forte; container compartilha o sistema do host, é leve e rápido, mas isola menos."],["vSwitch e VLANs","O switch virtual liga as VMs à rede física e separa o tráfego por VLAN, igual a um switch real."],["Host é ponto crítico","Consolidar economiza, mas a falha do host derruba todas as VMs dele: redundância continua necessária."]],mistake:"Achar que container é só uma 'VM pequenininha com sistema próprio' — ele compartilha o sistema do host, e é exatamente daí que vêm sua leveza e seu isolamento menor.",practice:"Instale o VirtualBox, crie uma VM Linux simples e teste os modos de rede: em NAT, veja o IP que ela recebe; em bridge, veja ela pegar IP da sua rede de casa como um aparelho de verdade. Anote a diferença e faça ping da VM para o seu PC nos dois modos.",extra:Q("Duas VMs no mesmo servidor trocam arquivos muito rápido, e o administrador nota que esse tráfego nem aparece no switch físico da sala. Qual é a explicação mais provável?",["As VMs estão usando a internet para conversar", "O vSwitch do host entrega os quadros entre elas internamente, sem sair pela placa física", "O tráfego está sendo bloqueado pelo firewall"],1,"Quando origem e destino moram no mesmo host e na mesma rede virtual, o vSwitch resolve a entrega por dentro. É eficiente, mas significa que esse tráfego fica invisível para quem só monitora a rede física.")},
+ m9l3:{theory:"CDP e LLDP resolvem um problema simples e constante: saber o que está ligado do outro lado de cada cabo. Periodicamente, cada equipamento anuncia em camada 2 uma apresentação com nome do aparelho, modelo, versão de sistema, endereço IP de gerência, capacidades (switch, roteador, telefone) e, crucialmente, qual porta dele está falando com qual porta sua. O CDP é proprietário da Cisco e vem ligado por padrão em muitos equipamentos da marca; o LLDP é o padrão aberto IEEE 802.1AB, entendido por praticamente todos os fabricantes, e em equipamentos Cisco pode precisar ser ativado globalmente antes de funcionar. Com um comando como 'show cdp neighbors detail' ou 'show lldp neighbors detail', você recebe esse cartão de visitas completo de cada vizinho direto.\n\nO uso profissional é validar a realidade contra o papel: conferir se o cabeamento foi feito como o projeto mandava, descobrir um switch esquecido ligado numa sala, identificar a porta certa e corrigir diagramas desatualizados. Mas há o outro lado: esses anúncios entregam de bandeja nome, modelo, versão e IP de gerência da infraestrutura para qualquer um que conecte algo na porta — um prato cheio para um invasor. Por isso a boa prática é manter CDP/LLDP nas ligações entre equipamentos de rede, onde ele ajuda a operar, e desligar nas portas de usuário e em qualquer ponto voltado a quem não deveria mapear a sua rede. E lembre do limite: ele só enxerga o vizinho imediato, não atravessa switches nem mostra rotas; o mapa completo se monta consultando equipamento por equipamento.",deep:[["CDP x LLDP","CDP é Cisco e costuma vir ligado; LLDP é padrão aberto IEEE 802.1AB e funciona entre marcas diferentes."],["O que o anúncio mostra","Nome, modelo, versão, IP de gerência, capacidades e o par de portas local/remota de cada vizinho direto."],["Validar documentação","Comparar vizinhos reais com o diagrama revela cabo trocado, equipamento esquecido e erro de projeto."],["Desligar na ponta","Em porta de usuário, o anúncio vaza topologia e dados da infraestrutura: desligue ali, mantenha entre equipamentos."]],mistake:"Esperar que CDP/LLDP mostre a rede inteira ou o caminho até um destino — ele só apresenta quem está do outro lado do cabo, porta a porta.",practice:"Monte (no Packet Tracer ou num laboratório) dois switches e um roteador ligados entre si, rode os comandos de vizinhos CDP e LLDP em cada um e desenhe o mapa só com o que os comandos mostraram. Depois compare com as ligações reais e anote nome, porta local e porta remota de cada vizinho.",extra:Q("O diagrama oficial diz que o switch SW-ANDAR2 liga direto no roteador principal. Ao consultar os vizinhos no SW-ANDAR2, você vê outro switch, o SW-ANDAR3, na porta que deveria ir ao roteador. Qual é a conclusão correta?",["A ligação real difere do diagrama: há um switch no caminho, e a documentação precisa ser corrigida após confirmar o cabeamento", "O comando está errado e deve ser ignorado", "O roteador foi renomeado para SW-ANDAR3"],0,"CDP/LLDP mostra o vizinho físico real daquela porta. Se ele não bate com o desenho, quem está desatualizado é o desenho — confirme o cabo e atualize a documentação antes de qualquer manutenção.")},
+ m6l5:{theory:"Redundância em camada 2 é uma faca de dois gumes: caminhos alternativos entre switches protegem contra a queda de um link, mas criam loops — e loop em Ethernet é desastre, porque o quadro não tem tempo de vida. Um broadcast no anel é copiado a cada volta, a tabela de MACs fica pulando de porta em porta, os links saturam e a rede entra em tempestade de broadcast em segundos. O protocolo spanning tree existe para permitir o anel físico mantendo um único caminho lógico ativo: os switches trocam mensagens chamadas BPDUs, elegem um switch raiz (root bridge, o de menor identificador) e cada outro switch escolhe sua melhor porta rumo à raiz, a root port. Em cada trecho, uma porta fica designated, responsável por encaminhar; as portas redundantes restantes entram em bloqueio, sem encaminhar dados.\n\nO Rapid PVST+ é a evolução rápida e por VLAN desse mecanismo: cada VLAN tem sua própria árvore e sua própria raiz, o que permite balancear caminhos entre VLANs, e a convergência usa negociação ativa entre vizinhos em vez de esperar temporizadores, caindo de dezenas de segundos para poucos segundos quando um link falha. Dois ajustes completam: PortFast faz a porta de um computador final começar a encaminhar imediatamente, sem esperar a negociação, e BPDU Guard desliga essa porta se um switch aparecer nela enviando BPDUs — defesa contra o usuário que pluga um switch e fecha um loop. A raiz deve ser escolhida por você, baixando a prioridade do switch central, não deixada ao acaso do menor MAC.",deep:[["Root bridge","O switch raiz é a referência da árvore: eleito pelo menor identificador (prioridade + MAC), deve ser o central, escolhido de propósito."],["Root, designated e blocking","Root port é o melhor caminho até a raiz; designated encaminha em cada trecho; a redundante bloqueia e fica de reserva."],["Rapid = segundos","O RSTP negocia ativamente com o vizinho e converge em segundos, contra dezenas de segundos do spanning tree clássico."],["PortFast + BPDU Guard","PortFast libera a porta do PC na hora; BPDU Guard desliga a porta se um switch indevido aparecer nela."]],mistake:"Tratar porta bloqueada como defeito e 'consertar' religando cabos até ela encaminhar — o bloqueio é justamente o que impede a tempestade; quem precisa de ajuste é o desenho, não a porta.",practice:"No Packet Tracer, monte três switches em triângulo com um PC em cada ponta. Rode 'show spanning-tree', identifique quem é a raiz, quais portas são root/designated e qual ficou bloqueada. Depois desligue o link ativo e observe a porta bloqueada assumir, anotando quanto tempo o ping entre PCs ficou fora.",extra:Q("Um usuário ligou um switch pequeno debaixo da mesa, conectando dois pontos de rede da parede nele, e a rede do andar começou a travar. A porta do switch da empresa tinha PortFast e BPDU Guard. O que deve acontecer?",["Nada, PortFast impede qualquer problema", "A porta entra em err-disable ao receber BPDUs do switch indevido, contendo o loop naquela porta", "O switch da empresa vira a raiz da rede automaticamente"],1,"PortFast acelera a porta do usuário final, e o BPDU Guard é o vigia: se aparecer BPDU ali, é sinal de switch indevido e risco de loop, então a porta é desligada antes que a tempestade se espalhe.")},
+ m6l6:{theory:"Todo computador tem um único gateway padrão: se esse roteador cai, a rede local continua viva, mas ninguém sai dela. HSRP e VRRP eliminam esse ponto fraco criando um roteador virtual: dois ou mais roteadores reais, cada um com seu IP na mesma rede, compartilham um IP virtual e um MAC virtual, e é esse endereço virtual que os computadores usam como gateway. Um roteador encaminha o tráfego — ativo no HSRP, master no VRRP — e os demais ficam de reserva (standby/backup), trocando hellos, mensagens de 'estou vivo'. Se os hellos param, a reserva conclui que o ativo caiu e assume o IP e o MAC virtuais em segundos, sem os computadores perceberem.\n\nQuem manda é a prioridade: por padrão vale 100 nos dois protocolos, e vence a maior; em empate, decide o maior IP da interface. O preempt define se um roteador que voltou de uma falha retoma o posto ao recuperar a maior prioridade — no VRRP isso é o comportamento padrão, no HSRP precisa ser ligado. Dá para amarrar a prioridade ao link de saída: se a internet do ativo cai, sua prioridade diminui e a reserva assume. HSRP é proprietário da Cisco; VRRP é o padrão aberto do IETF, entre marcas. Em redes com várias VLANs, um truque comum é criar um grupo por VLAN e alternar quem é o ativo em cada uma, dividindo a carga entre os dois roteadores em vez de deixar um parado.",deep:[["IP e MAC virtuais","Os hosts apontam para o gateway virtual; o roteador ativo responde por ele e a reserva assume os mesmos endereços na falha."],["Prioridade e preempt","Maior prioridade vence (padrão 100). Preempt decide se quem voltou de falha retoma o posto: padrão no VRRP, opcional no HSRP."],["Hellos vigiam a saúde","Mensagens periódicas entre os roteadores detectam a queda do ativo em segundos e disparam a troca."],["HSRP x VRRP","HSRP é Cisco (ativo/standby); VRRP é padrão aberto (master/backup) e mistura marcas na mesma rede."]],mistake:"Configurar o IP virtual também como IP real de uma interface, ou apontar os computadores para o IP real de um dos roteadores — aí a troca automática deixa de proteger justamente quem deveria.",practice:"Desenhe no papel uma rede 192.168.10.0/24 com dois roteadores (IPs reais .2 e .3) e gateway virtual .1. Defina prioridades para o R1 ser o ativo, decida se haverá preempt e escreva o que acontece, passo a passo, quando o R1 desliga e quando ele volta. Se tiver Packet Tracer, monte e teste com ping contínuo de um PC para fora.",extra:Q("Num grupo HSRP, o R1 (prioridade 110) caiu, o R2 (prioridade 100) assumiu e, horas depois, o R1 voltou saudável — mas o R2 continua como ativo. Qual é a explicação mais provável?",["O R1 perdeu a configuração ao desligar", "HSRP nunca devolve o papel de ativo", "O preempt não está configurado no R1, então ele não retoma o posto automaticamente"],2,"Sem preempt, quem assumiu continua ativo mesmo com o roteador de maior prioridade de volta. É um comportamento válido — evita trocas desnecessárias — mas precisa ser uma escolha consciente do projeto.")},
+ m9l4:{theory:"SNMP é a linguagem clássica de monitoramento: o gerente coleta, grafica e alerta; um agente roda em cada switch, roteador ou servidor. O agente organiza tudo o que sabe numa base chamada MIB, uma árvore de variáveis em que cada folha tem um endereço numérico único, o OID: tráfego de uma interface, erros, tempo ligado, temperatura. O gerente usa operações de leitura, GET e suas variações de varredura, para perguntar esses valores em intervalos regulares — o polling, tipicamente a cada poucos minutos — e pode usar SET para alterar variáveis permitidas, algo poderoso e perigoso. No sentido contrário, quando acontece um evento importante, como um link cair, o equipamento não espera a próxima ronda: ele envia um trap ao gerente na hora; a variante inform faz o mesmo, mas pede confirmação de recebimento.\n\nA segurança é onde as versões se separam. Nas versões 1 e 2c, o acesso é controlado por uma palavra compartilhada chamada community, que viaja em texto aberto: quem captura o tráfego aprende a 'senha'; a padrão 'public' é conhecida por todos. A versão 3 corrige isso com usuários de verdade, autenticação e criptografia, e é a que deve ser usada. Na operação, polling e trap se completam: o polling constrói o histórico e os gráficos de tendência, mas pode perder um evento rápido entre consultas; o trap avisa na hora, mas sem confirmação pode se perder — daí o inform. Boas práticas: acesso somente leitura sempre que possível, restringir quais IPs podem consultar o agente e trocar qualquer community padrão.",deep:[["Gerente, agente e MIB","O gerente coleta e alerta; o agente no equipamento expõe os dados na MIB, cada variável com seu OID."],["GET, SET, trap e inform","GET lê, SET altera, trap avisa um evento sem confirmação e inform avisa pedindo confirmação."],["Polling x trap","Polling gera histórico e gráficos; trap avisa o evento na hora. Um complementa o outro."],["v1/v2c x v3","Community em texto aberto nas versões antigas; v3 traz autenticação e criptografia por usuário."]],mistake:"Deixar a community padrão 'public' ativa e ainda por cima com permissão de escrita — é entregar a chave de leitura, e às vezes de alteração, do equipamento para qualquer um na rede.",practice:"Num laboratório ou Packet Tracer, ative SNMP somente leitura num switch e anote três OIDs que você consultaria (por exemplo, tráfego de entrada e saída de uma interface e tempo de atividade). Monte uma tabelinha com OID, o que ele mede e de quanto em quanto tempo você faria polling, justificando cada intervalo.",extra:Q("Um link importante caiu e voltou em menos de um minuto, entre dois pollings de cinco minutos, e o gráfico de monitoramento nem registrou o evento. O que faltou nessa estratégia?",["Traps ou informs do equipamento, que avisam o evento no momento em que ele acontece", "Polling mais rápido é a única solução possível", "Um servidor DNS secundário"],0,"Polling enxerga o estado nos instantes da consulta e pode perder eventos curtos. Trap/inform existe para isso: o próprio equipamento avisa a queda na hora, e o inform ainda confirma que o aviso chegou.")},
+ m10l4:{theory:"Configurar na mão, um por um, funciona até a rede crescer: aí o mesmo comando em dezenas de switches vira horas — e cada um fica um pouco diferente. O Ansible ataca isso a partir de um ponto central, o control node, que se conecta aos equipamentos gerenciados sem instalar agente neles — em rede, normalmente via SSH usando módulos próprios para cada fabricante. Três peças organizam o trabalho: o inventário lista os equipamentos e os agrupa (matriz, filiais, switches de acesso); o playbook, escrito em YAML legível até para quem não programa, descreve as tarefas na ordem; e os módulos são as ferramentas prontas que sabem executar cada tarefa, como aplicar configuração, coletar informações ou garantir um serviço. Variáveis adaptam o mesmo playbook a cada grupo ou equipamento.\n\nA ideia que separa o Ansible de um script solto é a idempotência: em vez de mandar comandos cegos ('adicione esta linha'), você descreve o estado desejado ('esta linha deve existir'), e a ferramenta só altera o que estiver fora do combinado. Rodar o playbook de novo num equipamento já correto resulta em 'nenhuma mudança', o que torna a automação segura de repetir e auditar pelo relatório de mudanças. Isso não elimina o cuidado profissional: playbook se testa antes em laboratório ou num equipamento só, usa modo de verificação quando disponível, guarda senhas em cofre (Ansible Vault) e fica versionado junto com o inventário, para qualquer mudança ter histórico e volta. Bem usado, 'configurar 80 switches iguais' vira receita revisada, executada em minutos.",deep:[["Control node e inventário","Um ponto central comanda; o inventário lista os equipamentos e grupos que os playbooks vão atingir."],["Playbook em YAML","A receita legível das tarefas, com variáveis para o que muda de um grupo ou equipamento para outro."],["Módulos fazem o trabalho","Ferramentas prontas por tarefa e fabricante, executadas via SSH ou API, sem agente instalado no alvo."],["Idempotência","Descreve o estado desejado e só muda o que estiver fora dele: repetir a receita não duplica nem quebra."]],mistake:"Guardar senha de equipamento em texto aberto dentro do playbook ou do inventário — segredo vai para o cofre (Ansible Vault) e o arquivo versionado guarda só a referência.",practice:"Escreva no papel um mini-projeto: um inventário com três switches fictícios agrupados como 'acesso' e um playbook em YAML (pode ser pseudocódigo fiel ao formato) que garanta o mesmo servidor NTP e o mesmo banner nos três. Ao lado de cada tarefa, anote o que o Ansible relataria na primeira execução e na segunda.",extra:Q("Você roda um playbook que garante o servidor NTP correto em 40 switches. Na primeira vez, 38 aparecem como 'alterados'; na segunda, todos aparecem como 'sem mudança'. Como interpretar esse resultado?",["A segunda execução falhou e precisa ser refeita", "É a idempotência funcionando: depois da primeira aplicação, todos já estavam no estado desejado", "Os switches ignoraram o playbook na segunda vez"],1,"'Sem mudança' na repetição é o sinal de que a rede convergiu para o estado descrito no playbook. É exatamente essa previsibilidade que diferencia automação idempotente de um script que empilha comandos a cada execução.")}
+};
+const NEW_CHECKPOINTS_F1={
+ m5l3:Q("Sem olhar para trás: o que diferencia uma VM de um container?",["O container é sempre mais seguro que a VM", "A VM tem sistema operacional próprio; o container compartilha o sistema do host", "VMs não podem ter endereço IP"],1,"VM carrega um sistema completo sobre hardware virtual; container compartilha o núcleo do host e isola só a aplicação — mais leve, isolamento menor."),
+ m6l5:Q("Sem olhar para trás: para que serve a porta bloqueada no Rapid PVST+?",["Ela está quebrada e aguarda troca", "Ela serve só para computadores de usuários", "Ela é o caminho reserva que impede o loop e assume se o caminho ativo cair"],2,"O bloqueio é proposital: mantém um único caminho ativo por VLAN, evitando a tempestade de broadcast, e libera a reserva na falha."),
+ m6l6:Q("Sem olhar para trás: o que os computadores usam como gateway num desenho com HSRP ou VRRP?",["Um IP virtual compartilhado pelos roteadores, assumido por quem estiver ativo", "O IP real do roteador mais rápido", "O endereço do switch"],0,"O gateway é o IP virtual do grupo. Na falha do ativo, a reserva assume esse mesmo IP e MAC, e os hosts não precisam mudar nada."),
+ m9l3:Q("Sem olhar para trás: CDP e LLDP enxergam o quê, exatamente?",["A rede inteira, de ponta a ponta", "Somente os roteadores da operadora", "Apenas os vizinhos diretamente conectados, porta a porta"],2,"São protocolos de descoberta de camada 2: cada anúncio apresenta quem está do outro lado daquele cabo específico."),
+ m9l4:Q("Sem olhar para trás: qual é a diferença entre polling e trap no SNMP?",["Polling só funciona na versão 3 e trap só na versão 1", "Polling é o gerente perguntando de tempos em tempos; trap é o equipamento avisando um evento na hora", "Não há diferença, são sinônimos"],1,"Polling constrói histórico e gráficos; trap/inform avisa o evento no momento em que acontece. Os dois se complementam."),
+ m10l4:Q("Sem olhar para trás: rodar o mesmo playbook do Ansible duas vezes seguidas deve…",["Só alterar o que estiver fora do estado desejado — na segunda vez, normalmente nada", "Duplicar todas as configurações", "Apagar a configuração e começar do zero"],0,"Isso é a idempotência: o playbook descreve o estado final, e repetir a receita não bagunça o que já está correto.")
+};
+const NEW_DIAGRAMS_F1={
+ m5l3:{title:"VMs x containers no mesmo host",caption:"VMs levam sistema próprio sobre o hipervisor; containers compartilham o sistema do host — e o vSwitch liga todos à rede.",alt:"Diagrama com dois painéis: à esquerda, duas máquinas virtuais com sistema próprio sobre um hipervisor; à direita, dois containers sobre o sistema compartilhado do host. Embaixo, um switch virtual conecta todos à rede física.",svg:`<svg viewBox="0 0 640 360" role="img" aria-label="VMs e containers sobre um host, conectados por switch virtual">
+<text x="320" y="30" text-anchor="middle" class="dg-title" font-size="19">Um servidor, vários sistemas</text>
+<rect x="30" y="48" width="280" height="222" rx="12" class="dg-box"/>
+<text x="170" y="76" text-anchor="middle" class="dg-text" font-size="17">Máquinas virtuais</text>
+<rect x="50" y="90" width="240" height="52" rx="10" class="dg-accent"/>
+<text x="170" y="122" text-anchor="middle" class="dg-text" font-size="16">VM 1 · app + SO próprio</text>
+<rect x="50" y="152" width="240" height="52" rx="10" class="dg-accent"/>
+<text x="170" y="184" text-anchor="middle" class="dg-text" font-size="16">VM 2 · app + SO próprio</text>
+<rect x="50" y="214" width="240" height="42" rx="10" class="dg-box2"/>
+<text x="170" y="241" text-anchor="middle" class="dg-text" font-size="16">Hipervisor</text>
+<rect x="330" y="48" width="280" height="222" rx="12" class="dg-box"/>
+<text x="470" y="76" text-anchor="middle" class="dg-text" font-size="17">Containers</text>
+<rect x="350" y="90" width="112" height="52" rx="10" class="dg-good"/>
+<text x="406" y="122" text-anchor="middle" class="dg-text" font-size="16">App A</text>
+<rect x="478" y="90" width="112" height="52" rx="10" class="dg-good"/>
+<text x="534" y="122" text-anchor="middle" class="dg-text" font-size="16">App B</text>
+<rect x="350" y="152" width="240" height="52" rx="10" class="dg-box2"/>
+<text x="470" y="184" text-anchor="middle" class="dg-text" font-size="16">SO do host compartilhado</text>
+<rect x="350" y="214" width="240" height="42" rx="10" class="dg-box2"/>
+<text x="470" y="241" text-anchor="middle" class="dg-text" font-size="16">Hardware do servidor</text>
+<line x1="170" y1="270" x2="170" y2="292" class="dg-line"/>
+<line x1="470" y1="270" x2="470" y2="292" class="dg-line"/>
+<rect x="30" y="292" width="580" height="48" rx="10" class="dg-accent"/>
+<text x="320" y="322" text-anchor="middle" class="dg-text" font-size="16">vSwitch: liga VMs e containers às VLANs e à rede física</text>
+</svg>`},
+ m9l3:{title:"Vizinhos se apresentando",caption:"Cada equipamento anuncia nome, modelo e porta ao vizinho direto — e a porta do usuário fica sem esse anúncio.",alt:"Diagrama com dois switches e um roteador ligados entre si trocando anúncios CDP e LLDP com nome e porta, e um computador de usuário abaixo com aviso de desligar o protocolo naquela porta.",svg:`<svg viewBox="0 0 640 360" role="img" aria-label="Switches e roteador trocando anúncios de vizinhança CDP e LLDP">
+<text x="320" y="30" text-anchor="middle" class="dg-title" font-size="19">Quem está do outro lado do cabo?</text>
+<rect x="245" y="46" width="150" height="64" rx="10" class="dg-accent"/>
+<text x="320" y="74" text-anchor="middle" class="dg-text" font-size="17">Roteador R1</text>
+<text x="320" y="97" text-anchor="middle" class="dg-small" font-size="15">porta Gi0/0</text>
+<rect x="40" y="168" width="150" height="72" rx="10" class="dg-box"/>
+<text x="115" y="198" text-anchor="middle" class="dg-text" font-size="17">Switch A</text>
+<text x="115" y="221" text-anchor="middle" class="dg-small" font-size="15">Gi0/1 · Gi0/2</text>
+<rect x="450" y="168" width="150" height="72" rx="10" class="dg-box"/>
+<text x="525" y="198" text-anchor="middle" class="dg-text" font-size="17">Switch B</text>
+<text x="525" y="221" text-anchor="middle" class="dg-small" font-size="15">porta Gi0/1</text>
+<line x1="190" y1="185" x2="262" y2="110" class="dg-line"/>
+<line x1="450" y1="185" x2="378" y2="110" class="dg-line"/>
+<line x1="190" y1="204" x2="450" y2="204" class="dg-line"/>
+<rect x="205" y="168" width="230" height="72" rx="10" class="dg-good"/>
+<text x="320" y="196" text-anchor="middle" class="dg-text" font-size="16">CDP/LLDP: “sou o Switch B,</text>
+<text x="320" y="220" text-anchor="middle" class="dg-text" font-size="16">modelo X, porta Gi0/1”</text>
+<line x1="115" y1="240" x2="115" y2="282" class="dg-dash"/>
+<rect x="30" y="282" width="230" height="56" rx="10" class="dg-warn"/>
+<text x="145" y="306" text-anchor="middle" class="dg-text" font-size="16">PC do usuário</text>
+<text x="145" y="328" text-anchor="middle" class="dg-small" font-size="15">aqui: CDP/LLDP desligado</text>
+<text x="450" y="306" text-anchor="middle" class="dg-small" font-size="15">Só vizinho direto,</text>
+<text x="450" y="328" text-anchor="middle" class="dg-small" font-size="15">nunca a rede inteira</text>
+</svg>`},
+ m6l5:{title:"Triângulo sem tempestade",caption:"A raiz organiza a árvore: dois caminhos encaminham e a porta redundante fica bloqueada, de reserva.",alt:"Diagrama em triângulo com um switch raiz no topo e dois switches embaixo. Os enlaces da raiz para cada switch estão ativos e o enlace entre os dois switches de baixo está marcado com um X como porta bloqueada.",svg:`<svg viewBox="0 0 640 360" role="img" aria-label="Três switches em triângulo com raiz, caminhos ativos e porta bloqueada">
+<text x="320" y="30" text-anchor="middle" class="dg-title" font-size="19">Um caminho ativo, um de reserva</text>
+<rect x="240" y="44" width="160" height="68" rx="10" class="dg-good"/>
+<text x="320" y="72" text-anchor="middle" class="dg-text" font-size="17">SW Raiz</text>
+<text x="320" y="95" text-anchor="middle" class="dg-small" font-size="15">root bridge</text>
+<rect x="60" y="224" width="160" height="68" rx="10" class="dg-box"/>
+<text x="140" y="252" text-anchor="middle" class="dg-text" font-size="17">SW2</text>
+<text x="140" y="275" text-anchor="middle" class="dg-small" font-size="15">root port p/ raiz</text>
+<rect x="420" y="224" width="160" height="68" rx="10" class="dg-box"/>
+<text x="500" y="252" text-anchor="middle" class="dg-text" font-size="17">SW3</text>
+<text x="500" y="275" text-anchor="middle" class="dg-small" font-size="15">root port p/ raiz</text>
+<line x1="255" y1="112" x2="165" y2="224" class="dg-line"/>
+<line x1="385" y1="112" x2="475" y2="224" class="dg-line"/>
+<text x="168" y="158" text-anchor="middle" class="dg-small" font-size="15">designated</text>
+<text x="472" y="158" text-anchor="middle" class="dg-small" font-size="15">designated</text>
+<line x1="220" y1="258" x2="420" y2="258" class="dg-dash"/>
+<line x1="306" y1="242" x2="334" y2="274" class="dg-warn"/>
+<line x1="334" y1="242" x2="306" y2="274" class="dg-warn"/>
+<rect x="225" y="282" width="190" height="40" rx="10" class="dg-warn"/>
+<text x="320" y="307" text-anchor="middle" class="dg-text" font-size="16">porta bloqueada</text>
+<text x="140" y="330" text-anchor="middle" class="dg-small" font-size="15">PC: PortFast</text>
+<text x="500" y="330" text-anchor="middle" class="dg-small" font-size="15">+ BPDU Guard</text>
+</svg>`},
+ m6l6:{title:"Dois roteadores, um gateway",caption:"Os PCs apontam para o IP virtual; o ativo encaminha, a reserva vigia pelos hellos e assume o mesmo endereço na falha.",alt:"Diagrama com dois roteadores no topo, um ativo e um de reserva, trocando hellos. No centro, um IP virtual de gateway, e embaixo dois computadores apontando para esse IP virtual.",svg:`<svg viewBox="0 0 640 360" role="img" aria-label="HSRP e VRRP com roteador ativo, reserva e IP virtual de gateway">
+<text x="320" y="30" text-anchor="middle" class="dg-title" font-size="19">Gateway virtual compartilhado</text>
+<rect x="50" y="52" width="190" height="76" rx="10" class="dg-good"/>
+<text x="145" y="82" text-anchor="middle" class="dg-text" font-size="17">R1 · ativo/master</text>
+<text x="145" y="106" text-anchor="middle" class="dg-small" font-size="15">prioridade 110</text>
+<rect x="400" y="52" width="190" height="76" rx="10" class="dg-box2"/>
+<text x="495" y="82" text-anchor="middle" class="dg-text" font-size="17">R2 · standby/backup</text>
+<text x="495" y="106" text-anchor="middle" class="dg-small" font-size="15">prioridade 100</text>
+<line x1="240" y1="82" x2="400" y2="82" class="dg-dash"/>
+<text x="320" y="70" text-anchor="middle" class="dg-small" font-size="15">hellos: “estou vivo”</text>
+<line x1="180" y1="128" x2="270" y2="162" class="dg-line"/>
+<line x1="460" y1="128" x2="370" y2="162" class="dg-dash"/>
+<rect x="215" y="162" width="210" height="66" rx="10" class="dg-accent"/>
+<text x="320" y="190" text-anchor="middle" class="dg-text" font-size="17">IP virtual 192.168.1.1</text>
+<text x="320" y="214" text-anchor="middle" class="dg-small" font-size="15">+ MAC virtual = gateway</text>
+<line x1="265" y1="228" x2="180" y2="276" class="dg-line"/>
+<line x1="375" y1="228" x2="460" y2="276" class="dg-line"/>
+<rect x="90" y="276" width="160" height="56" rx="10" class="dg-box"/>
+<text x="170" y="310" text-anchor="middle" class="dg-text" font-size="16">PC · gw .1</text>
+<rect x="390" y="276" width="160" height="56" rx="10" class="dg-box"/>
+<text x="470" y="310" text-anchor="middle" class="dg-text" font-size="16">PC · gw .1</text>
+<text x="320" y="262" text-anchor="middle" class="dg-small" font-size="15">R1 cai → R2 assume o mesmo .1</text>
+</svg>`},
+ m9l4:{title:"Gerente pergunta, agente avisa",caption:"O gerente consulta a MIB com GET de tempos em tempos; o equipamento manda trap/inform na hora do evento.",alt:"Diagrama com um gerente SNMP à esquerda e um switch à direita contendo agente e MIB. Setas mostram GET e SET do gerente para o agente e trap e inform do agente para o gerente.",svg:`<svg viewBox="0 0 640 360" role="img" aria-label="SNMP com gerente, agente, MIB, GET e trap">
+<text x="320" y="30" text-anchor="middle" class="dg-title" font-size="19">Monitoramento com SNMP</text>
+<rect x="36" y="118" width="180" height="92" rx="10" class="dg-accent"/>
+<text x="126" y="154" text-anchor="middle" class="dg-text" font-size="17">Gerente SNMP</text>
+<text x="126" y="178" text-anchor="middle" class="dg-small" font-size="15">gráficos e alertas</text>
+<rect x="36" y="252" width="180" height="62" rx="10" class="dg-warn"/>
+<text x="126" y="278" text-anchor="middle" class="dg-text" font-size="16">Use a v3</text>
+<text x="126" y="300" text-anchor="middle" class="dg-small" font-size="15">autenticação + cripto</text>
+<rect x="380" y="64" width="224" height="232" rx="12" class="dg-box"/>
+<text x="492" y="92" text-anchor="middle" class="dg-text" font-size="17">Switch / roteador</text>
+<rect x="402" y="106" width="180" height="58" rx="10" class="dg-good"/>
+<text x="492" y="141" text-anchor="middle" class="dg-text" font-size="16">Agente SNMP</text>
+<rect x="402" y="182" width="180" height="88" rx="10" class="dg-box2"/>
+<text x="492" y="212" text-anchor="middle" class="dg-text" font-size="16">MIB</text>
+<text x="492" y="236" text-anchor="middle" class="dg-small" font-size="15">OID: tráfego, erros,</text>
+<text x="492" y="256" text-anchor="middle" class="dg-small" font-size="15">tempo ligado…</text>
+<line x1="216" y1="140" x2="380" y2="140" class="dg-line"/>
+<polygon points="380,140 362,132 362,148" class="dg-accent"/>
+<text x="298" y="126" text-anchor="middle" class="dg-small" font-size="15">GET / SET (polling)</text>
+<line x1="380" y1="196" x2="216" y2="196" class="dg-dash"/>
+<polygon points="216,196 234,188 234,204" class="dg-warn"/>
+<text x="298" y="222" text-anchor="middle" class="dg-small" font-size="15">trap/inform: “link caiu!”</text>
+</svg>`},
+ m10l4:{title:"Uma receita, vários equipamentos",caption:"O control node lê inventário e playbook e aplica a mesma tarefa em todos os equipamentos, mudando só o que estiver fora do combinado.",alt:"Diagrama com playbook YAML e inventário alimentando um control node Ansible à esquerda, que se conecta por SSH a três equipamentos à direita aplicando a mesma tarefa.",svg:`<svg viewBox="0 0 640 360" role="img" aria-label="Ansible com control node, playbook, inventário e vários equipamentos">
+<text x="320" y="30" text-anchor="middle" class="dg-title" font-size="19">Automação com Ansible</text>
+<rect x="36" y="48" width="196" height="66" rx="10" class="dg-box2"/>
+<text x="134" y="76" text-anchor="middle" class="dg-text" font-size="16">Playbook YAML</text>
+<text x="134" y="98" text-anchor="middle" class="dg-small" font-size="15">estado desejado</text>
+<rect x="36" y="246" width="196" height="66" rx="10" class="dg-box2"/>
+<text x="134" y="274" text-anchor="middle" class="dg-text" font-size="16">Inventário</text>
+<text x="134" y="296" text-anchor="middle" class="dg-small" font-size="15">onde aplicar</text>
+<line x1="134" y1="114" x2="134" y2="142" class="dg-line"/>
+<line x1="134" y1="246" x2="134" y2="218" class="dg-line"/>
+<rect x="36" y="142" width="196" height="76" rx="10" class="dg-accent"/>
+<text x="134" y="174" text-anchor="middle" class="dg-text" font-size="17">Control node</text>
+<text x="134" y="198" text-anchor="middle" class="dg-small" font-size="15">Ansible, sem agente</text>
+<line x1="232" y1="162" x2="424" y2="84" class="dg-line"/>
+<line x1="232" y1="180" x2="424" y2="180" class="dg-line"/>
+<line x1="232" y1="198" x2="424" y2="276" class="dg-line"/>
+<text x="328" y="150" text-anchor="middle" class="dg-small" font-size="15">SSH + módulos</text>
+<rect x="424" y="48" width="180" height="72" rx="10" class="dg-good"/>
+<text x="514" y="90" text-anchor="middle" class="dg-text" font-size="16">Switch matriz</text>
+<rect x="424" y="144" width="180" height="72" rx="10" class="dg-good"/>
+<text x="514" y="186" text-anchor="middle" class="dg-text" font-size="16">Roteador filial</text>
+<rect x="424" y="240" width="180" height="72" rx="10" class="dg-good"/>
+<text x="514" y="282" text-anchor="middle" class="dg-text" font-size="16">Switch filial</text>
+<text x="328" y="338" text-anchor="middle" class="dg-small" font-size="15">Rodar de novo: só muda o que estiver fora do combinado</text>
+</svg>`}
+};
+
+// Frente 3 — Aprofundar: questões aplicadas, troubleshooting ramificado e diagramas.
+// Fragmento para colar no app.js (usa o helper Q já existente). Não é módulo.
+// Parte C: o 6º diagrama é m7l2 (canais Wi-Fi), escolhido por desenhar melhor que SDN/BGP.
+
+// ── PARTE A — 4ª questão aplicada por lição (18 lições) ─────────────────────
+const EXTRA_QUESTIONS = {
+  m2l1: [Q("Num escritório, o PC pinga o gateway e pinga 8.8.8.8, mas nenhum site abre pelo nome. Usando as camadas do OSI, onde você concentra a investigação?",
+    ["Camada de aplicação: o DNS, que traduz nomes, é o suspeito — rede e transporte já responderam",
+     "Camada física: trocar o cabo e o switch, porque site que não abre é sinal fraco",
+     "Camada de rede: trocar o gateway, porque ping em IP externo não prova nada"],
+    0,
+    "Ping no gateway e num IP externo prova que físico, enlace e rede estão de pé. Se só o nome falha, o problema mora acima: o serviço de DNS (aplicação). Diagnosticar por camada evita trocar cabo à toa.")],
+
+  m3l2: [Q("Um PC 192.168.1.10/25 tenta falar com a impressora 192.168.1.200/25 no mesmo switch, mas o tráfego vai para o gateway em vez de ir direto. Por quê?",
+    ["Porque a máscara /25 divide o bloco em duas redes (.0–.127 e .128–.255): para o PC, a impressora está em outra rede",
+     "Porque impressoras sempre exigem gateway, mesmo na mesma rede",
+     "Porque o DNS ainda não traduziu o nome da impressora"],
+    0,
+    "Quem decide 'é da minha rede ou não?' é a máscara, não o switch. Com /25, .10 e .200 caem em sub-redes diferentes, então o PC entrega ao gateway. Se a intenção era uma rede só, a máscara planejada provavelmente era /24.")],
+
+  m3l3: [Q("Você precisa de uma sub-rede para um setor com 50 aparelhos, gastando o menor bloco possível. Qual prefixo escolher?",
+    ["/27, porque 32 endereços já acomodam 50 aparelhos com folga",
+     "/25, porque só ele passa de 50 hosts úteis",
+     "/26, porque são 64 endereços e 62 hosts úteis — o menor bloco que comporta os 50"],
+    2,
+    "Hosts úteis = endereços do bloco menos rede e broadcast. /27 dá 30 úteis (pouco), /26 dá 62 (cabe e sobra pouco), /25 dá 126 (funciona, mas desperdiça metade do bloco). Subnetting bom é o menor bloco que resolve.")],
+
+  m4l3: [Q("Você acessa um servidor por SSH normalmente e o ping responde, mas o site dele em HTTPS não abre. Qual é a hipótese mais forte?",
+    ["O ARP falhou: sem MAC, nenhum protocolo funcionaria — mas o SSH funciona",
+     "O serviço web ou a porta 443 estão parados/filtrados: a máquina está viva, quem não responde é aquele serviço",
+     "O cabo está rompido e só o SSH passa por sorte"],
+    1,
+    "Ping e SSH provam que o servidor está alcançável e respondendo. Quando só um serviço falha, investigue o serviço e a porta dele (443 no HTTPS): processo parado, firewall filtrando ou certificado/configuração do servidor web.")],
+
+  m5l1: [Q("Uma sala ganhou 10 PCs novos que precisam conversar entre si e também acessar outra sub-rede da empresa. O switch atual tem portas livres. O que falta para a segunda parte funcionar?",
+    ["Um hub, para repetir o tráfego para a outra sub-rede",
+     "Um access point, porque sub-rede nova exige Wi-Fi",
+     "Um roteador (ou switch camada 3): o switch entrega dentro da LAN, quem liga redes diferentes é o roteamento"],
+    2,
+    "Switch trabalha com MAC dentro da mesma rede; ele não decide caminho entre sub-redes. Para sair da LAN — outra sub-rede ou internet — é preciso roteamento pelo IP, feito por roteador ou switch L3.")],
+
+  m5l2: [Q("Um galpão ligou um PC a 120 metros de cabo Cat6 e a conexão cai e volta o dia todo. Trocou-se o PC e o problema continuou. Qual correção ataca a causa?",
+    ["Usar fibra óptica no trecho longo (ou um switch intermediário): par trançado Ethernet é especificado até 100 m de canal",
+     "Trocar o DNS do PC, porque quedas intermitentes são sintoma clássico de DNS",
+     "Aumentar a potência do Wi-Fi, para compensar o cabo longo"],
+    0,
+    "Acima de 100 m o sinal no par trançado degrada e o enlace fica instável — nenhum software conserta física. Fibra leva o sinal longe sem esse limite; um switch no meio também regenera o sinal e reinicia a contagem dos 100 m.")],
+
+  m6l1: [Q("Vendas (VLAN 10, 192.168.10.0/24) e Financeiro (VLAN 20, 192.168.20.0/24) estão no mesmo switch, cada um funcionando internamente, mas um não alcança o outro. O que falta?",
+    ["Colocar todas as portas em modo trunk, para as VLANs se misturarem",
+     "Roteamento entre VLANs: um roteador ou SVIs num switch camada 3, um gateway para cada VLAN",
+     "Dar o mesmo endereço MAC aos dois setores"],
+    1,
+    "VLAN separa de propósito: mesmo switch, redes isoladas. Para conversarem de forma controlada, o tráfego precisa subir para a camada 3 — SVI no switch L3 ou roteador (router-on-a-stick). Trunk nas portas dos PCs quebraria o isolamento sem resolver o roteamento.")],
+
+  m6l2: [Q("Um roteador tem uma rota estática para a filial pelo link principal. O link caiu, existe um link reserva funcionando, mas o tráfego continua tentando o caminho morto. Qual ajuste resolve sem trocar tudo por protocolo dinâmico?",
+    ["Baixar a distância administrativa da rota do link principal, para ela ser ainda mais preferida",
+     "Adicionar uma rota estática flutuante pelo link reserva, com distância administrativa maior: ela só entra quando a principal some",
+     "Apagar a tabela de rotas e deixar o roteador decidir sozinho"],
+    1,
+    "Rota estática não percebe sozinha que o caminho morreu. A rota flutuante fica de reserva porque tem distância administrativa maior; quando a principal cai da tabela, ela assume. Se a rede crescer e mudar muito, aí um protocolo dinâmico como OSPF passa a valer o esforço.")],
+
+  m6l3: [Q("Todos na empresa navegam normalmente, mas ninguém de fora consegue acessar o servidor interno 192.168.1.50. Por que o PAT que já funciona para navegar não resolve isso?",
+    ["Porque o PAT só cria tradução para conexões iniciadas de dentro; acesso de fora exige regra própria (redirecionamento de porta/DNAT) e liberação no firewall",
+     "Porque o servidor precisa de um endereço MAC público",
+     "Porque navegar usa UDP e servidor usa TCP, e o PAT só traduz UDP"],
+    0,
+    "Endereço privado não é roteável na internet, e o PAT monta o mapa de portas quando alguém de dentro sai. Quem bate de fora não tem mapa para seguir. Para publicar um serviço, configure o redirecionamento da porta pública para o servidor interno — e só da porta necessária.")],
+
+  m7l1: [Q("No quarto mais distante do roteador, o celular em 5 GHz vive caindo, mas em 2.4 GHz fica estável, embora mais lento no teste de velocidade. Qual é a explicação?",
+    ["A banda de 2.4 GHz tem sinal mais forte porque a senha dela é diferente",
+     "O celular está com defeito: 5 GHz deveria ser melhor em qualquer lugar da casa",
+     "Frequência menor atravessa paredes e alcança mais longe; 5 GHz é mais rápida de perto, mas perde força com distância e obstáculos"],
+    2,
+    "É o troca-troca clássico do Wi-Fi: 2.4 GHz = alcance e penetração, menos velocidade e mais interferência; 5/6 GHz = velocidade, menos alcance. Longe do AP, estabilidade em 2.4 GHz costuma ganhar de velocidade teórica em 5 GHz.")],
+
+  m7l2: [Q("Dois APs vizinhos em 2.4 GHz, um no canal 3 e outro no canal 5, deixaram o Wi-Fi lento dos dois lados. Qual plano de canais resolve a briga?",
+    ["Colocar os dois no canal 4, para dividirem o mesmo canal em paz",
+     "Subir a potência dos dois ao máximo, para um gritar mais alto que o outro",
+     "Usar canais que não se sobrepõem, como 1 e 6 (ou 6 e 11): em 2.4 GHz, só 1, 6 e 11 não invadem o vizinho"],
+    2,
+    "Em 2.4 GHz cada canal ocupa largura e invade os vizinhos próximos: 3 e 5 se sobrepõem parcialmente e viram ruído um para o outro. Canais 1, 6 e 11 são os três que não se sobrepõem. Potência máxima só aumenta a área da briga.")],
+
+  m8l1: [Q("Um firewall tem duas regras nesta ordem: 1) negar qualquer tráfego para o servidor; 2) permitir HTTPS (443) para o servidor. O site continua inacessível de fora. Por quê?",
+    ["Porque HTTPS precisa de regra de saída, não de entrada",
+     "Porque a primeira regra que casa decide: o bloqueio genérico captura o tráfego antes de a liberação do 443 ser lida",
+     "Porque firewall não entende números de porta"],
+    1,
+    "Em ACLs e firewalls, a ordem importa: vale a primeira regra que combina com o pacote. A liberação específica do 443 precisa vir antes do bloqueio genérico — regra certa no lugar errado é regra que nunca age.")],
+
+  m8l2: [Q("As câmeras de segurança (IoT) estão na mesma rede dos PCs do financeiro. Uma câmera comprometida começou a varrer os PCs. Qual medida reduz esse risco de verdade?",
+    ["Isolar as câmeras numa VLAN própria, com firewall liberando só o acesso ao gravador: segmentação limita o estrago",
+     "Trocar a senha do Wi-Fi por uma mais longa e manter tudo junto",
+     "Ativar o NAT, porque endereço privado já impede qualquer varredura interna"],
+    0,
+    "Quem está na mesma rede enxerga os vizinhos. Segmentar coloca a IoT num compartimento: mesmo comprometida, ela só alcança o que a regra permite. Senha boa ajuda na porta de entrada, mas não limita o movimento de quem já entrou; e NAT não separa tráfego interno.")],
+
+  m9l1: [Q("Um usuário diz 'a internet caiu'. Você testa: ping no gateway responde, ping em 8.8.8.8 responde, ping em um site pelo nome falha. Qual comando ataca direto a hipótese?",
+    ["nslookup no nome do site, para ver se o DNS responde e o que ele devolve",
+     "ipconfig /release em todos os PCs da empresa",
+     "tracert para a impressora da sala ao lado"],
+    0,
+    "Gateway e IP externo respondendo mostram que o caminho está de pé; falhar só pelo nome aponta para o DNS. O nslookup interroga o servidor de nomes diretamente e separa 'DNS não responde' de 'DNS responde errado'.")],
+
+  m9l2: [Q("Chega o chamado: 'a rede está lenta'. Antes de mexer em qualquer configuração, qual é o primeiro passo de método?",
+    ["Reiniciar roteador, switch e AP de uma vez, para limpar qualquer estado ruim",
+     "Trocar o canal do Wi-Fi e o DNS ao mesmo tempo e ver se melhora",
+     "Delimitar o problema: quem é afetado, desde quando, no cabo ou no Wi-Fi, em quais horários — e medir antes de mudar"],
+    2,
+    "Sem delimitar, qualquer mudança é chute: você não sabe se melhorou, nem o que causou. Escopo, tempo e uma medição inicial transformam 'lenta' em hipótese testável — e uma mudança por vez mantém a causa visível.")],
+
+  m10l1: [Q("Um site tem balanceador e dois servidores, mas os dois rodam como VMs no mesmo servidor físico, no mesmo rack. O que acontece com a 'alta disponibilidade' se esse servidor físico falhar?",
+    ["Nada: o balanceador assume o lugar dos servidores",
+     "Os dois caem juntos: redundância no mesmo ponto de falha não é redundância de verdade",
+     "Só cai um, porque VMs nunca compartilham destino"],
+    1,
+    "Alta disponibilidade exige separar os pontos de falha: máquinas, racks, energia e, na nuvem, zonas de disponibilidade diferentes. Duplicar o serviço dentro do mesmo hospedeiro protege contra a VM travar, não contra o hospedeiro cair.")],
+
+  m10l2: [Q("Uma empresa com dois provedores quer anunciar seu próprio bloco de IPs para a internet e controlar por qual provedor o tráfego entra e sai. Qual protocolo faz esse trabalho?",
+    ["OSPF, porque ele calcula o caminho mais barato entre a empresa e os provedores",
+     "DHCP, porque ele distribui os endereços do bloco para os provedores",
+     "BGP, porque ele troca rotas entre sistemas autônomos — é o protocolo que liga as grandes redes da internet"],
+    2,
+    "Dentro da empresa, OSPF organiza as rotas internas. Entre redes de donos diferentes (sistemas autônomos), quem anuncia prefixos e aplica política de entrada/saída é o BGP. É assim que o mundo aprende por onde entregar pacotes para aquela empresa.")],
+
+  m4l2: [Q("Criaram uma VLAN nova e os PCs dela não recebem IP, embora o servidor DHCP funcione bem nas outras VLANs. Qual é a causa provável e a correção?",
+    ["O DNS não conhece a VLAN nova; basta cadastrar o nome dela",
+     "O pedido DHCP nasce em broadcast, que não atravessa o roteador: é preciso um relay DHCP (helper) na interface da VLAN apontando para o servidor",
+     "Falta colocar as portas dos PCs em trunk para o broadcast passar"],
+    1,
+    "O cliente DHCP grita em broadcast na própria rede, e broadcast morre na fronteira da VLAN. O relay (ip helper-address) escuta esse grito no gateway da VLAN e o entrega, já endereçado, ao servidor DHCP em outra rede — sem precisar de um servidor por VLAN.")],
+};
+
+// ── PARTE B — Cenários de troubleshooting com decisão ramificada ────────────
+// Regra para a UI: exatamente uma opção good:true por passo; opção ruim mostra
+// o feedback e deixa tentar de novo, sem punição.
+const TROUBLE_SCENARIOS = [
+  {
+    id: "ts1",
+    title: "A rede caiu: por onde você começa?",
+    lesson: "m9l2",
+    intro: "Segunda-feira, 9h: o escritório inteiro reclama que 'a internet caiu'. Mas a impressora de rede imprime e os arquivos do servidor local abrem normalmente. Você é a pessoa chamada para resolver.",
+    steps: [
+      {
+        prompt: "Rede local funcionando, internet não. Qual é o seu primeiro movimento?",
+        options: [
+          { text: "Reiniciar roteador, switch e modem de uma vez, para limpar o estado de tudo",
+            feedback: "Reiniciar tudo apaga as pistas e derruba até o que funciona (a rede local). Se voltar, você não sabe o que era; se não voltar, perdeu tempo e evidência. Primeiro meça, depois mexa.",
+            good: false },
+          { text: "Testar em escada: ping no gateway, ping num IP externo (8.8.8.8) e ping num nome de site",
+            feedback: "Isso é dividir e conquistar por camadas: cada resposta corta metade do problema. Gateway responde = sua rede está de pé; IP externo responde = caminho para fora existe; nome responde = DNS ok. O primeiro que falhar mostra onde cavar.",
+            good: true },
+          { text: "Trocar o DNS de todos os PCs para um público e ver se resolve",
+            feedback: "DNS é uma hipótese, mas trocar em todo mundo antes de testar é chute com efeito colateral. Um ping pelo nome já diria se o DNS é o problema — sem mudar nada em ninguém.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "Resultado: gateway responde, mas o ping para 8.8.8.8 falha. A rede local está viva; o caminho para fora, não. E agora?",
+        options: [
+          { text: "Verificar a WAN do roteador: ele tem IP público? O link com a operadora está de pé? A rota padrão existe?",
+            feedback: "O problema mora entre o roteador e a operadora. Conferir o status da WAN separa 'meu equipamento' de 'link da operadora' — e é a evidência que o suporte da operadora vai pedir.",
+            good: true },
+          { text: "Trocar os cabos de rede de todos os PCs, um por um",
+            feedback: "Se os PCs falam com o gateway e com a impressora, os cabos deles estão provados. Trocar o que já funciona não aproxima da causa — o gargalo está na saída, não nas pontas.",
+            good: false },
+          { text: "Reinstalar o navegador de quem reclamou primeiro",
+            feedback: "O escritório inteiro está sem internet e o ping externo falha: não é o navegador de uma pessoa. Delimitar o escopo (todos x um só) evita consertar a máquina errada.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "A WAN está sem IP e a luz de sinal do modem da operadora está apagada. Qual é a conduta certa?",
+        options: [
+          { text: "Resetar o roteador para as configurações de fábrica e reconfigurar do zero",
+            feedback: "O roteador estava funcionando e a rede local prova isso. Reset de fábrica destrói configurações boas e não acende luz de sinal da operadora — você ganha um segundo problema.",
+            good: false },
+          { text: "Conferir o cabo que chega ao modem, reiniciar só o modem uma vez e, persistindo, abrir chamado na operadora com o que você mediu",
+            feedback: "Uma mudança por vez, no equipamento suspeito: cabo e modem. Se o sinal não volta, é infraestrutura da operadora — e você chega ao suporte com evidência ('LAN ok, WAN sem IP, luz de sinal apagada'), o que encurta muito o atendimento.",
+            good: true },
+          { text: "Esperar em silêncio até voltar, sem avisar ninguém",
+            feedback: "Pode até ser queda da operadora, mas silêncio gera chamados duplicados e gente parada sem plano. Avisar o escritório do que já se sabe também faz parte do conserto.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "A operadora confirma uma falha na região, com previsão de 2 horas. O escritório precisa continuar trabalhando. O que você faz?",
+        options: [
+          { text: "Comunicar a causa e a previsão, oferecer um plano B (ex.: 4G para o essencial) e, quando o sinal voltar, validar em escada: gateway, IP externo, nome e um site real",
+            feedback: "Troubleshooting também é comunicação e validação. E 'a luz acendeu' não é prova de conserto: repetir os testes que falharam, na mesma ordem, confirma que cada camada voltou — inclusive o DNS.",
+            good: true },
+          { text: "Declarar o problema resolvido assim que a luz do modem acender",
+            feedback: "Luz acesa mostra link, não serviço: pode faltar rota, DNS ou autenticação. Quem declara vitória sem testar recebe o chamado de volta em cinco minutos.",
+            good: false },
+          { text: "Aproveitar a parada para trocar várias configurações da rede de uma vez",
+            feedback: "Janela de crise não é hora de mudança em massa: se algo quebrar depois, ninguém sabe se foi a operadora ou a sua alteração. Mudança boa é uma por vez, registrada.",
+            good: false },
+        ],
+      },
+    ],
+  },
+  {
+    id: "ts2",
+    title: "Um PC com 169.254 e os outros normais",
+    lesson: "m4l2",
+    intro: "Só um computador do setor ficou sem rede. No ipconfig, o endereço dele é 169.254.37.12, sem gateway. Os colegas ao lado, no mesmo switch, navegam normalmente.",
+    steps: [
+      {
+        prompt: "O que esse endereço 169.254.x.x já te conta, e qual é o primeiro passo?",
+        options: [
+          { text: "É um IP válido da empresa; basta configurar o gateway manualmente nele",
+            feedback: "169.254.0.0/16 é o endereço que o próprio aparelho se dá quando pede IP ao DHCP e ninguém responde (APIPA). Ele não veio da sua rede — é um sintoma, não uma configuração para completar na mão.",
+            good: false },
+          { text: "O PC pediu IP ao DHCP e não foi atendido; como os vizinhos funcionam, o problema é local a ele — começo comparando: cabo, porta do switch e o que o ipconfig /all mostra",
+            feedback: "Leitura certa do sintoma e do escopo: um só afetado aponta para o caminho dele (cabo, porta, cliente DHCP), não para o servidor que atende todo o resto. Comparar com um vizinho que funciona é o atalho do diagnóstico.",
+            good: true },
+          { text: "O servidor DHCP caiu para a empresa inteira; reinicio o servidor já",
+            feedback: "Se o DHCP tivesse caído, os vizinhos também estariam sem IP ao renovar — e quem acabou de ligar estaria igual. Um só afetado pede investigação local antes de mexer no serviço de todos.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "O ipconfig /all confirma: DHCP ativado, sem gateway, sem DNS. Qual teste separa 'problema físico/porta' de 'problema no PC'?",
+        options: [
+          { text: "Testar com cabo e porta conhecidos bons (os do vizinho que funciona), mudando uma coisa por vez e observando a luz de link",
+            feedback: "Trocar por peças provadas é o teste mais barato que existe: se com o cabo/porta do vizinho ele pega IP, o culpado era o caminho físico; se continuar 169.254, o problema viajou com o PC. Uma troca por vez mantém a conclusão limpa.",
+            good: true },
+          { text: "Formatar o PC e reinstalar o sistema",
+            feedback: "Formatar é a marreta: demora horas, apaga o estado do usuário e, se o problema for um cabo, o PC formatado continua sem IP. Diagnóstico bom começa pelo teste de dois minutos.",
+            good: false },
+          { text: "Ampliar a faixa de IPs do servidor DHCP imediatamente",
+            feedback: "Faixa esgotada é uma hipótese real — mas ela afetaria qualquer aparelho novo, e mexer no servidor antes de testar o caminho local inverte a ordem. Guarde a hipótese; primeiro o teste local, que é rápido e não afeta ninguém.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "Com cabo e porta do vizinho, o PC continua em 169.254 — e o PC do vizinho, na porta original, pega IP normalmente. O problema está no próprio PC. Próximo passo?",
+        options: [
+          { text: "Copiar manualmente o IP, máscara e gateway do vizinho para este PC",
+            feedback: "Dois aparelhos com o mesmo IP geram conflito e derrubam os dois — você transforma um problema em dois. IP manual, se for o caso, precisa ser um endereço livre e fora da faixa do DHCP, registrado.",
+            good: false },
+          { text: "Forçar a renovação (ipconfig /release e /renew) e verificar o serviço cliente DHCP e a configuração do adaptador",
+            feedback: "O caminho físico está provado e o servidor atende os outros: sobra o cliente. Renovar força um novo pedido DORA; se nem assim, serviço parado, adaptador com configuração quebrada ou filtro local entram na lista — sempre um teste por vez.",
+            good: true },
+          { text: "Trocar o servidor DNS configurado no PC",
+            feedback: "Sem IP válido não há conversa nenhuma, nem com DNS. DNS é camada acima: primeiro o PC precisa de endereço, máscara e gateway; nome vem depois.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "O /renew falha: 'não foi possível contatar o servidor DHCP'. Como você fecha o diagnóstico com evidência?",
+        options: [
+          { text: "Olhar o outro lado: logs e faixa do servidor DHCP, e se a porta/VLAN deste PC tem relay para o servidor — procurando o pedido deste MAC",
+            feedback: "Agora sim vale olhar o servidor: o pedido deste aparelho chegou lá? Se não chegou, o caminho (VLAN, relay, filtro na porta) engoliu o broadcast; se chegou e não houve oferta, faixa esgotada ou regra no servidor. Evidência dos dois lados fecha o caso sem chute.",
+            good: true },
+          { text: "Desistir do DHCP e deixar um IP fixo qualquer, sem registrar",
+            feedback: "IP fixo sem registro vira o próximo chamado: um dia o DHCP entrega esse endereço a outro aparelho e nasce um conflito misterioso. Atalho que não é anotado cobra juros.",
+            good: false },
+          { text: "Trocar o switch inteiro do setor",
+            feedback: "O switch está atendendo todos os outros, inclusive na porta original deste PC. Trocar equipamento provado bom é gastar dinheiro para continuar sem saber a causa.",
+            good: false },
+        ],
+      },
+    ],
+  },
+  {
+    id: "ts3",
+    title: "Wi-Fi lento só num quarto",
+    lesson: "m7l2",
+    intro: "Na sala, perto do roteador, o Wi-Fi voa. No quarto dos fundos, vídeo trava e chamada cai. O plano de internet é o mesmo para a casa toda — e no cabo, o teste de velocidade bate o contratado.",
+    steps: [
+      {
+        prompt: "Antes de comprar qualquer equipamento, qual medição você faz?",
+        options: [
+          { text: "Comparar no mesmo aparelho: velocidade e força do sinal perto do roteador e no quarto, anotando banda (2.4 ou 5 GHz) em cada lugar",
+            feedback: "Medir nos dois pontos separa 'internet lenta' de 'cobertura fraca': se perto voa e longe arrasta, o problema é o caminho do sinal até o quarto, não o plano nem o provedor. Sem esse número, qualquer compra é aposta.",
+            good: true },
+          { text: "Comprar o repetidor mais potente da loja e instalar no quarto",
+            feedback: "Repetidor instalado onde o sinal já chega fraco repete sinal fraco — e ainda corta a velocidade pela metade ao retransmitir. Primeiro descubra onde o sinal morre; o equipamento vem depois, no lugar certo.",
+            good: false },
+          { text: "Ligar para a operadora e pedir aumento do plano",
+            feedback: "No cabo e perto do roteador a velocidade já bate o contratado: o plano entrega. Pagar mais por velocidade que não atravessa a parede do quarto não resolve a chamada que cai.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "Resultado: na sala, sinal -45 dBm em 5 GHz e velocidade cheia. No quarto, -78 dBm em 5 GHz e velocidade de um décimo. O que isso significa?",
+        options: [
+          { text: "O quarto está longe e com paredes no caminho: em 5 GHz o sinal chega fraco demais; é problema de cobertura, não de internet",
+            feedback: "dBm mais negativo = sinal mais fraco. -78 dBm é o limite do utilizável: o aparelho gasta o tempo retransmitindo. E 5 GHz, rápida de perto, é justamente a banda que mais sofre com distância e parede.",
+            good: true },
+          { text: "A senha do Wi-Fi está errada no quarto",
+            feedback: "Senha errada não conecta em lugar nenhum — e o aparelho conecta, só fica lento. Sintoma de lentidão com sinal fraco aponta para cobertura, não para autenticação.",
+            good: false },
+          { text: "O DNS está lento só naquele cômodo",
+            feedback: "DNS não conhece cômodos: ele responderia igual na sala e no quarto. Quando o sintoma muda com o lugar, desconfie do sinal — física, não configuração de nome.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "Confirmada a cobertura fraca, qual intervenção ataca a causa com melhor custo-benefício?",
+        options: [
+          { text: "Subir a potência do roteador ao máximo e trocar para um canal qualquer",
+            feedback: "Potência máxima ajuda o roteador a 'gritar' mais longe, mas o celular continua respondendo baixinho — conversa de Wi-Fi é nos dois sentidos. E canal sem medir interferência é troca no escuro.",
+            good: false },
+          { text: "Aproximar o AP de um ponto central e alto da casa e testar; se não bastar, adicionar um segundo AP cabeado (ou nó mesh no meio do caminho, onde o sinal ainda é bom)",
+            feedback: "Posição é o conserto mais barato que existe: AP no centro, alto e longe de obstáculos encurta o caminho para todos. Persistindo o buraco, um segundo ponto de acesso — de preferência cabeado — leva cobertura de verdade, em vez de repetir sinal fraco.",
+            good: true },
+          { text: "Forçar todos os aparelhos da casa para 5 GHz, que é a banda rápida",
+            feedback: "No quarto, 5 GHz é justamente a que chega morrendo. Para o ponto distante, 2.4 GHz estável costuma entregar mais que 5 GHz caindo — velocidade útil ganha de velocidade teórica.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "Você reposicionou o AP e o quarto melhorou. Como confirmar que resolveu de verdade — e não criar um problema novo?",
+        options: [
+          { text: "Olhar as barrinhas de sinal no celular e encerrar",
+            feedback: "Barrinha é impressão, não medição: ela não mostra velocidade, latência nem interferência. Quem encerra pela barrinha recebe o chamado de volta na primeira videochamada.",
+            good: false },
+          { text: "Repetir a mesma medição de antes no quarto (sinal, velocidade, uma chamada real) e conferir os canais: em 2.4 GHz, ficar em 1, 6 ou 11 sem brigar com os vizinhos",
+            feedback: "Validar com o mesmo teste que mostrou o problema fecha o ciclo com evidência. E conferir o canal evita trocar 'sinal fraco' por 'interferência': em 2.4 GHz, só 1, 6 e 11 não se sobrepõem.",
+            good: true },
+          { text: "Aproveitar e trocar senha, canal, banda e nome da rede de uma vez",
+            feedback: "Quatro mudanças juntas destroem a evidência: se piorar, qual delas foi? Uma mudança por vez, medida antes e depois, é o que separa ajuste de bagunça.",
+            good: false },
+        ],
+      },
+    ],
+  },
+  {
+    id: "ts4",
+    title: "O site não abre pelo nome, mas abre pelo IP",
+    lesson: "m4l2",
+    intro: "Um usuário relata: 'a internet caiu'. Você testa e descobre algo curioso — pingando o IP de um site, responde; pelo nome, o navegador diz que não encontrou o servidor. Outros aparelhos da rede estão iguais.",
+    steps: [
+      {
+        prompt: "IP funciona, nome não. Qual é a leitura correta desse sintoma?",
+        options: [
+          { text: "A conexão caiu de verdade; o ping no IP é um resíduo do cache",
+            feedback: "Ping respondendo é tráfego real indo e voltando agora — a estrada está aberta. Se só o nome falha, quem quebrou foi a 'agenda de contatos' que traduz nome em IP: o DNS.",
+            good: false },
+          { text: "O caminho de rede está de pé e o suspeito é o DNS: falta traduzir nome em endereço",
+            feedback: "Esse é um dos sintomas mais limpos do diagnóstico: IP ok + nome falhando = DNS. Você já cortou cabo, Wi-Fi, gateway e operadora da lista sem trocar uma peça.",
+            good: true },
+          { text: "O site saiu do ar e tirou o nome do ar junto",
+            feedback: "Se o site tivesse caído, o IP também não responderia. E vários nomes falhando ao mesmo tempo, em vários aparelhos, aponta para o serviço de nomes da rede — não para um site específico.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "Como você confirma a hipótese do DNS com evidência, sem mudar nada ainda?",
+        options: [
+          { text: "Rodar nslookup no nome do site e comparar: o que o DNS configurado responde (ou se nem responde) contra um resolvedor conhecido",
+            feedback: "O nslookup interroga o servidor de nomes diretamente. Se o configurado não responde e um resolvedor conhecido responde, você provou onde está a falha — e já sabe o que consertar, sem chute.",
+            good: true },
+          { text: "Limpar o cache do navegador de todos os usuários",
+            feedback: "Vários aparelhos, vários navegadores, mesmo sintoma: cache local não explica. E limpar cache sem testar o DNS é mexer antes de medir.",
+            good: false },
+          { text: "Editar o arquivo hosts de cada PC com o IP do site",
+            feedback: "Isso contorna um site, num PC, até o IP mudar — e esconde a causa para todos os outros nomes. Remendo em cada máquina é o oposto de consertar o serviço compartilhado.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "O nslookup mostra: o DNS configurado (entregue pelo DHCP) não responde; um resolvedor público responde na hora. Qual é o conserto certo?",
+        options: [
+          { text: "Corrigir o servidor DNS que o DHCP entrega (ou consertar esse servidor) e testar primeiro num PC, renovando a configuração dele",
+            feedback: "Conserto na fonte: todos recebem o DNS pelo DHCP, então corrigir ali resolve para a rede inteira de uma vez. Testar num PC antes de declarar vitória mantém a mudança sob controle — uma de cada vez, com validação.",
+            good: true },
+          { text: "Trocar o gateway de todos os PCs",
+            feedback: "O gateway está provado: o ping para o IP externo atravessou ele. Trocar peça provada boa só adiciona uma variável nova ao problema.",
+            good: false },
+          { text: "Reiniciar o switch do setor",
+            feedback: "O switch está entregando tráfego — o ping prova. Reiniciar o que funciona derruba quem está trabalhando e não conserta servidor de nomes.",
+            good: false },
+        ],
+      },
+      {
+        prompt: "Depois da correção, como você encerra o caso?",
+        options: [
+          { text: "Validar no PC de teste e em outro aparelho: nslookup responde, site abre pelo nome, e registrar a causa e a mudança feita",
+            feedback: "Mesmo teste que falhou, agora passando, em mais de um aparelho: é isso que transforma 'acho que voltou' em conserto provado. E o registro faz o próximo chamado parecido durar cinco minutos.",
+            good: true },
+          { text: "Encerrar assim que um site abrir uma vez no seu PC",
+            feedback: "Um sucesso isolado pode ser cache ou sorte. Sem repetir o teste original e conferir outro aparelho, você não sabe se consertou a rede ou só o seu caminho.",
+            good: false },
+          { text: "Aproveitar para trocar também o provedor de DNS de todos os serviços da empresa",
+            feedback: "Problema resolvido não é convite para mudança em massa: cada troca nova é um risco novo, sem necessidade. Encerre, registre, e mude o resto com planejamento.",
+            good: false },
+        ],
+      },
+    ],
+  },
+];
+
+// ── PARTE C — Diagramas SVG didáticos ───────────────────────────────────────
+// Classes permitidas: dg-box, dg-box2, dg-accent, dg-good, dg-warn, dg-line,
+// dg-dash, dg-text, dg-small, dg-title. viewBox 640x360, texto >= 15px.
+const EXTRA_DIAGRAMS = {
+  m2l3: {
+    title: "Encapsulamento: cada camada embrulha a anterior",
+    caption: "Ao descer as camadas, cada uma adiciona seu cabeçalho: portas no transporte, IPs na rede, MACs no enlace — e no destino o desembrulho acontece na ordem inversa.",
+    alt: "Diagrama em quatro fileiras mostrando dados sendo embrulhados: primeiro só os dados; depois um cabeçalho TCP na frente formando o segmento; depois um cabeçalho IP formando o pacote; por fim um cabeçalho de enlace com MACs formando o quadro, que vira bits no fio.",
+    svg: `<svg viewBox="0 0 640 360" role="img" aria-label="Encapsulamento camada a camada">
+  <text class="dg-title" x="320" y="34" text-anchor="middle" font-size="22">Encapsulamento: embrulho sobre embrulho</text>
+  <line class="dg-line" x1="42" y1="58" x2="42" y2="300"/>
+  <polygon class="dg-accent" points="34,300 50,300 42,316"/>
+  <rect class="dg-box" x="240" y="52" width="180" height="42" rx="8"/>
+  <text class="dg-text" x="330" y="79" text-anchor="middle" font-size="17">Dados</text>
+  <text class="dg-small" x="470" y="79" font-size="15">Aplicação</text>
+  <rect class="dg-accent" x="150" y="108" width="110" height="42" rx="8"/>
+  <text class="dg-text" x="205" y="135" text-anchor="middle" font-size="15">TCP·portas</text>
+  <rect class="dg-box" x="260" y="108" width="180" height="42" rx="8"/>
+  <text class="dg-text" x="350" y="135" text-anchor="middle" font-size="17">Dados</text>
+  <text class="dg-small" x="470" y="135" font-size="15">Segmento</text>
+  <rect class="dg-box2" x="110" y="164" width="110" height="42" rx="8"/>
+  <text class="dg-text" x="165" y="191" text-anchor="middle" font-size="15">IP·endereços</text>
+  <rect class="dg-accent" x="220" y="164" width="110" height="42" rx="8"/>
+  <text class="dg-text" x="275" y="191" text-anchor="middle" font-size="16">TCP</text>
+  <rect class="dg-box" x="330" y="164" width="160" height="42" rx="8"/>
+  <text class="dg-text" x="410" y="191" text-anchor="middle" font-size="17">Dados</text>
+  <text class="dg-small" x="515" y="191" font-size="15">Pacote</text>
+  <rect class="dg-warn" x="70" y="220" width="110" height="42" rx="8"/>
+  <text class="dg-text" x="125" y="247" text-anchor="middle" font-size="16">MACs</text>
+  <rect class="dg-box2" x="180" y="220" width="110" height="42" rx="8"/>
+  <text class="dg-text" x="235" y="247" text-anchor="middle" font-size="16">IP</text>
+  <rect class="dg-accent" x="290" y="220" width="110" height="42" rx="8"/>
+  <text class="dg-text" x="345" y="247" text-anchor="middle" font-size="16">TCP</text>
+  <rect class="dg-box" x="400" y="220" width="150" height="42" rx="8"/>
+  <text class="dg-text" x="475" y="247" text-anchor="middle" font-size="17">Dados</text>
+  <text class="dg-small" x="565" y="247" font-size="15">Quadro</text>
+  <rect class="dg-box2" x="70" y="284" width="480" height="42" rx="8"/>
+  <text class="dg-text" x="310" y="311" text-anchor="middle" font-size="17">0 1 0 1 1 0 0 1 · bits no fio ou no ar</text>
+</svg>`,
+  },
+
+  m3l3: {
+    title: "Subnetting: um /24 fatiado em quatro /26",
+    caption: "Pegar 2 bits emprestados dos hosts transforma um /24 em quatro sub-redes /26 de 64 endereços cada — 62 hosts úteis por fatia, porque rede e broadcast não vão para aparelhos.",
+    alt: "Diagrama mostrando a rede 192.168.1.0/24 como uma barra no topo, dividida em quatro caixas /26: .0, .64, .128 e .192. Cada caixa mostra a faixa de hosts úteis e o endereço de broadcast, com 62 hosts úteis por sub-rede.",
+    svg: `<svg viewBox="0 0 640 360" role="img" aria-label="Rede /24 dividida em quatro sub-redes /26">
+  <text class="dg-title" x="320" y="34" text-anchor="middle" font-size="22">Um /24 fatiado em quatro /26</text>
+  <rect class="dg-box" x="30" y="52" width="580" height="48" rx="8"/>
+  <text class="dg-text" x="320" y="82" text-anchor="middle" font-size="18">192.168.1.0/24 · 256 endereços</text>
+  <line class="dg-line" x1="100" y1="100" x2="100" y2="132"/>
+  <line class="dg-line" x1="250" y1="100" x2="250" y2="132"/>
+  <line class="dg-line" x1="400" y1="100" x2="400" y2="132"/>
+  <line class="dg-line" x1="550" y1="100" x2="550" y2="132"/>
+  <rect class="dg-good" x="30" y="134" width="140" height="140" rx="8"/>
+  <text class="dg-text" x="100" y="166" text-anchor="middle" font-size="17">.0/26</text>
+  <text class="dg-small" x="100" y="198" text-anchor="middle" font-size="15">hosts .1–.62</text>
+  <text class="dg-small" x="100" y="228" text-anchor="middle" font-size="15">broadcast .63</text>
+  <text class="dg-small" x="100" y="258" text-anchor="middle" font-size="15">62 úteis</text>
+  <rect class="dg-accent" x="180" y="134" width="140" height="140" rx="8"/>
+  <text class="dg-text" x="250" y="166" text-anchor="middle" font-size="17">.64/26</text>
+  <text class="dg-small" x="250" y="198" text-anchor="middle" font-size="15">hosts .65–.126</text>
+  <text class="dg-small" x="250" y="228" text-anchor="middle" font-size="15">broadcast .127</text>
+  <text class="dg-small" x="250" y="258" text-anchor="middle" font-size="15">62 úteis</text>
+  <rect class="dg-box2" x="330" y="134" width="140" height="140" rx="8"/>
+  <text class="dg-text" x="400" y="166" text-anchor="middle" font-size="17">.128/26</text>
+  <text class="dg-small" x="400" y="198" text-anchor="middle" font-size="15">hosts .129–.190</text>
+  <text class="dg-small" x="400" y="228" text-anchor="middle" font-size="15">broadcast .191</text>
+  <text class="dg-small" x="400" y="258" text-anchor="middle" font-size="15">62 úteis</text>
+  <rect class="dg-warn" x="480" y="134" width="140" height="140" rx="8"/>
+  <text class="dg-text" x="550" y="166" text-anchor="middle" font-size="17">.192/26</text>
+  <text class="dg-small" x="550" y="198" text-anchor="middle" font-size="15">hosts .193–.254</text>
+  <text class="dg-small" x="550" y="228" text-anchor="middle" font-size="15">broadcast .255</text>
+  <text class="dg-small" x="550" y="258" text-anchor="middle" font-size="15">62 úteis</text>
+  <text class="dg-text" x="320" y="318" text-anchor="middle" font-size="17">Cada fatia: 64 endereços, 62 hosts úteis</text>
+  <text class="dg-small" x="320" y="344" text-anchor="middle" font-size="15">O primeiro endereço é a rede; o último, o broadcast</text>
+</svg>`,
+  },
+
+  m6l1: {
+    title: "VLANs: dois condomínios no mesmo switch",
+    caption: "Um switch só, duas redes isoladas: portas access pertencem a uma VLAN, o trunk carrega as duas com marcação 802.1Q, e só o roteamento deixa uma VLAN falar com a outra.",
+    alt: "Diagrama com um roteador no topo ligado por um trunk 802.1Q a um switch. Embaixo, dois PCs da VLAN 10 à esquerda e dois PCs da VLAN 20 à direita, separados por uma linha tracejada que indica que não conversam diretamente.",
+    svg: `<svg viewBox="0 0 640 360" role="img" aria-label="Switch com VLAN 10 e VLAN 20 e trunk para o roteador">
+  <text class="dg-title" x="320" y="32" text-anchor="middle" font-size="22">VLANs: dois condomínios, um switch</text>
+  <rect class="dg-box2" x="245" y="46" width="150" height="46" rx="8"/>
+  <text class="dg-text" x="320" y="75" text-anchor="middle" font-size="17">Roteador / L3</text>
+  <line class="dg-line" x1="320" y1="92" x2="320" y2="132"/>
+  <text class="dg-small" x="332" y="118" font-size="15">trunk 802.1Q · VLAN 10 + 20</text>
+  <rect class="dg-box" x="215" y="134" width="210" height="52" rx="8"/>
+  <text class="dg-text" x="320" y="167" text-anchor="middle" font-size="18">Switch</text>
+  <line class="dg-good" x1="255" y1="186" x2="95" y2="258"/>
+  <line class="dg-good" x1="290" y1="186" x2="225" y2="258"/>
+  <line class="dg-accent" x1="350" y1="186" x2="415" y2="258"/>
+  <line class="dg-accent" x1="385" y1="186" x2="545" y2="258"/>
+  <line class="dg-dash" x1="320" y1="204" x2="320" y2="332"/>
+  <rect class="dg-good" x="35" y="260" width="120" height="62" rx="8"/>
+  <text class="dg-text" x="95" y="288" text-anchor="middle" font-size="16">PC Vendas</text>
+  <text class="dg-small" x="95" y="311" text-anchor="middle" font-size="15">VLAN 10</text>
+  <rect class="dg-good" x="165" y="260" width="120" height="62" rx="8"/>
+  <text class="dg-text" x="225" y="288" text-anchor="middle" font-size="16">PC Vendas</text>
+  <text class="dg-small" x="225" y="311" text-anchor="middle" font-size="15">VLAN 10</text>
+  <rect class="dg-accent" x="355" y="260" width="120" height="62" rx="8"/>
+  <text class="dg-text" x="415" y="288" text-anchor="middle" font-size="16">PC Suporte</text>
+  <text class="dg-small" x="415" y="311" text-anchor="middle" font-size="15">VLAN 20</text>
+  <rect class="dg-accent" x="485" y="260" width="120" height="62" rx="8"/>
+  <text class="dg-text" x="545" y="288" text-anchor="middle" font-size="16">PC Suporte</text>
+  <text class="dg-small" x="545" y="311" text-anchor="middle" font-size="15">VLAN 20</text>
+  <text class="dg-small" x="320" y="352" text-anchor="middle" font-size="15">Sem roteamento, uma VLAN não alcança a outra</text>
+</svg>`,
+  },
+
+  m6l3: {
+    title: "NAT/PAT: muitos privados, um público",
+    caption: "O PAT troca o endereço privado de cada aparelho pelo único IP público do roteador e usa a porta para saber, na volta, de quem é cada resposta.",
+    alt: "Diagrama com três aparelhos internos de endereços privados 192.168.1.10, .11 e .12, cada um com sua porta, ligados a um roteador NAT/PAT. Do outro lado, um servidor na internet vê os três com o mesmo IP público 203.0.113.5, diferenciados pelas portas 50001, 50002 e 50003.",
+    svg: `<svg viewBox="0 0 640 360" role="img" aria-label="NAT PAT traduzindo vários endereços privados para um público">
+  <text class="dg-title" x="320" y="34" text-anchor="middle" font-size="22">NAT/PAT: muitos privados, um público</text>
+  <rect class="dg-box" x="25" y="62" width="185" height="52" rx="8"/>
+  <text class="dg-text" x="117" y="86" text-anchor="middle" font-size="16">PC</text>
+  <text class="dg-small" x="117" y="107" text-anchor="middle" font-size="15">192.168.1.10:50001</text>
+  <rect class="dg-box" x="25" y="140" width="185" height="52" rx="8"/>
+  <text class="dg-text" x="117" y="164" text-anchor="middle" font-size="16">Celular</text>
+  <text class="dg-small" x="117" y="185" text-anchor="middle" font-size="15">192.168.1.11:50002</text>
+  <rect class="dg-box" x="25" y="218" width="185" height="52" rx="8"/>
+  <text class="dg-text" x="117" y="242" text-anchor="middle" font-size="16">TV</text>
+  <text class="dg-small" x="117" y="263" text-anchor="middle" font-size="15">192.168.1.12:50003</text>
+  <line class="dg-line" x1="210" y1="88" x2="278" y2="138"/>
+  <line class="dg-line" x1="210" y1="166" x2="278" y2="166"/>
+  <line class="dg-line" x1="210" y1="244" x2="278" y2="194"/>
+  <rect class="dg-accent" x="280" y="116" width="130" height="100" rx="8"/>
+  <text class="dg-text" x="345" y="158" text-anchor="middle" font-size="18">Roteador</text>
+  <text class="dg-text" x="345" y="186" text-anchor="middle" font-size="17">NAT / PAT</text>
+  <line class="dg-good" x1="410" y1="138" x2="498" y2="112"/>
+  <line class="dg-good" x1="410" y1="166" x2="498" y2="166"/>
+  <line class="dg-good" x1="410" y1="194" x2="498" y2="220"/>
+  <text class="dg-small" x="454" y="96" text-anchor="middle" font-size="15">sai como 203.0.113.5</text>
+  <text class="dg-small" x="454" y="122" text-anchor="middle" font-size="15">:50001</text>
+  <text class="dg-small" x="454" y="158" text-anchor="middle" font-size="15">:50002</text>
+  <text class="dg-small" x="454" y="222" text-anchor="middle" font-size="15">:50003</text>
+  <rect class="dg-box2" x="500" y="130" width="118" height="72" rx="8"/>
+  <text class="dg-text" x="559" y="161" text-anchor="middle" font-size="16">Servidor</text>
+  <text class="dg-small" x="559" y="185" text-anchor="middle" font-size="15">na internet</text>
+  <text class="dg-text" x="320" y="316" text-anchor="middle" font-size="17">Mesmo IP público; a porta distingue cada conversa</text>
+  <text class="dg-small" x="320" y="342" text-anchor="middle" font-size="15">É a porta que diz ao roteador para quem entregar a resposta</text>
+</svg>`,
+  },
+
+  m8l1: {
+    title: "VPN: um túnel cifrado sobre a internet",
+    caption: "A VPN cria um túnel criptografado entre você e a rede da empresa: quem espiona no caminho vê pacotes cifrados, sem ler o conteúdo nem o destino final.",
+    alt: "Diagrama com um notebook à esquerda, a internet no meio e a rede da empresa à direita. Duas linhas tracejadas formam um túnel que atravessa a internet ligando o notebook ao servidor interno, com o rótulo dados cifrados dentro do túnel.",
+    svg: `<svg viewBox="0 0 640 360" role="img" aria-label="Túnel VPN criptografado atravessando a internet">
+  <text class="dg-title" x="320" y="34" text-anchor="middle" font-size="22">VPN: túnel cifrado sobre a internet</text>
+  <rect class="dg-box" x="25" y="128" width="140" height="84" rx="8"/>
+  <text class="dg-text" x="95" y="163" text-anchor="middle" font-size="17">Você</text>
+  <text class="dg-small" x="95" y="189" text-anchor="middle" font-size="15">casa ou café</text>
+  <rect class="dg-warn" x="245" y="104" width="150" height="132" rx="8"/>
+  <text class="dg-text" x="320" y="140" text-anchor="middle" font-size="17">Internet</text>
+  <text class="dg-small" x="320" y="222" text-anchor="middle" font-size="15">rede pública</text>
+  <rect class="dg-good" x="475" y="128" width="140" height="84" rx="8"/>
+  <text class="dg-text" x="545" y="163" text-anchor="middle" font-size="17">Empresa</text>
+  <text class="dg-small" x="545" y="189" text-anchor="middle" font-size="15">servidor interno</text>
+  <line class="dg-dash" x1="165" y1="150" x2="475" y2="150"/>
+  <line class="dg-dash" x1="165" y1="192" x2="475" y2="192"/>
+  <text class="dg-text" x="320" y="178" text-anchor="middle" font-size="16">dados cifrados</text>
+  <text class="dg-small" x="320" y="84" text-anchor="middle" font-size="15">túnel VPN</text>
+  <text class="dg-text" x="320" y="292" text-anchor="middle" font-size="17">Quem espiona no caminho só vê pacotes cifrados</text>
+  <text class="dg-small" x="320" y="320" text-anchor="middle" font-size="15">A VPN protege o caminho; não torna um site falso verdadeiro</text>
+</svg>`,
+  },
+
+  m7l2: {
+    title: "Canais Wi-Fi em 2.4 GHz: 1, 6 e 11 não brigam",
+    caption: "Em 2.4 GHz cada canal invade os vizinhos próximos; só 1, 6 e 11 ficam lado a lado sem se sobrepor, por isso são o plano clássico para APs vizinhos.",
+    alt: "Diagrama de espectro com três barras largas nos canais 1, 6 e 11, separadas sem sobreposição. Atrás, duas barras tracejadas nos canais 3 e 8 mostram como canais intermediários invadem os dois vizinhos ao mesmo tempo.",
+    svg: `<svg viewBox="0 0 640 360" role="img" aria-label="Canais 1, 6 e 11 sem sobreposição em 2.4 GHz">
+  <text class="dg-title" x="320" y="34" text-anchor="middle" font-size="22">2.4 GHz: canais 1, 6 e 11 não se sobrepõem</text>
+  <rect class="dg-dash" x="140" y="86" width="140" height="170" rx="8"/>
+  <rect class="dg-dash" x="340" y="86" width="140" height="170" rx="8"/>
+  <text class="dg-small" x="210" y="76" text-anchor="middle" font-size="15">canal 3 invade os dois</text>
+  <text class="dg-small" x="410" y="76" text-anchor="middle" font-size="15">canal 8 também</text>
+  <rect class="dg-good" x="70" y="110" width="140" height="146" rx="8"/>
+  <rect class="dg-accent" x="250" y="110" width="140" height="146" rx="8"/>
+  <rect class="dg-box2" x="430" y="110" width="140" height="146" rx="8"/>
+  <text class="dg-title" x="140" y="192" text-anchor="middle" font-size="30">1</text>
+  <text class="dg-title" x="320" y="192" text-anchor="middle" font-size="30">6</text>
+  <text class="dg-title" x="500" y="192" text-anchor="middle" font-size="30">11</text>
+  <line class="dg-line" x1="45" y1="256" x2="595" y2="256"/>
+  <text class="dg-small" x="140" y="282" text-anchor="middle" font-size="15">canal 1</text>
+  <text class="dg-small" x="320" y="282" text-anchor="middle" font-size="15">canal 6</text>
+  <text class="dg-small" x="500" y="282" text-anchor="middle" font-size="15">canal 11</text>
+  <text class="dg-text" x="320" y="320" text-anchor="middle" font-size="17">APs vizinhos: um em cada canal, sem briga pelo ar</text>
+</svg>`,
+  },
+};
+
+
+/* ---------- Integração do conteúdo novo (2026-12-20) ----------
+   Frente 1: 6 lições das lacunas CCNA anexadas ao fim dos módulos certos
+   (IDs novos; progresso antigo intacto — aula concluída continua
+   desbloqueada). Frente 3: 4ª questão em 18 lições (índice 3, sem mexer
+   nos índices 0-2 já revisados), cenários e diagramas. */
+NEW_LESSONS_F1.forEach(({module,lesson})=>{
+  const mod=MODULES.find(m=>m.id===module);
+  if(mod) mod.lessons.push(lesson);
+  const d=NEW_DEEPENING_F1[lesson.id];
+  if(d){
+    lesson.theory=d.theory; lesson.deep=d.deep;
+    lesson.mistake=d.mistake; lesson.practice=d.practice;
+    lesson.quiz=[...lesson.quiz,d.extra];
+  }
+});
+Object.assign(DEEPENING,NEW_DEEPENING_F1);
+Object.assign(CHECKPOINTS,NEW_CHECKPOINTS_F1);
+Object.assign(LESSON_DIAGRAMS,NEW_DIAGRAMS_F1,EXTRA_DIAGRAMS);
+for(const [lessonId,questions] of Object.entries(EXTRA_QUESTIONS)){
+  const lesson=MODULES.flatMap(m=>m.lessons).find(l=>l.id===lessonId);
+  if(lesson) lesson.quiz.push(...questions);
+}
+
 const ALL_LESSONS = MODULES.flatMap((m,mi)=>m.lessons.map((l,li)=>({...l,moduleId:m.id,moduleTitle:m.title,moduleColor:m.color,moduleIndex:mi,lessonIndex:li})));
 const lessonById = Object.fromEntries(ALL_LESSONS.map(l=>[l.id,l]));
 const questionIndex = {};
@@ -419,7 +1244,7 @@ const CCNA_STATUS={covered:{label:"Coberto",score:1},partial:{label:"Parcial",sc
 const CCNA_DOMAINS=[
  {id:"d1",code:"1.0",title:"Infraestrutura e Conectividade de Rede",en:"Network Infrastructure and Connectivity",weight:25,modules:["m1","m2","m3","m5","m7","m9"],topics:[
   {code:"1.1",title:"Diagnosticar interfaces e cabos (cobre e fibra)",status:"partial",lessons:["m5l2","m9l1"],note:"Cabeamento e diagnóstico básico; faltam duplex, pinagem e níveis de sinal em profundidade."},
-  {code:"1.2",title:"Hypervisors, máquinas virtuais e containers",status:"gap",lessons:[],note:"Virtualização ainda não tem aula própria."},
+  {code:"1.2",title:"Hypervisors, máquinas virtuais e containers",status:"covered",lessons:["m5l3"],note:"Aula própria com diagrama: hypervisor tipo 1/2, VM x container e vSwitch."},
   {code:"1.3",title:"Endereçamento e subnetting IPv4 (público e privado)",status:"covered",lessons:["m3l1","m3l2","m3l3"],note:"Conceito, CIDR e treinador de subnetting com prática."},
   {code:"1.4",title:"Endereçamento IPv6 e dimensionamento de prefixo",status:"partial",lessons:["m3l1","m10l2"],note:"Base de IPv6 e SLAAC; falta EUI-64 modificado e prática de prefixos."},
   {code:"1.5",title:"Princípios de wireless (bandas, RF, segurança, interferência)",status:"covered",lessons:["m7l1","m7l2"],note:"Bandas, canais, interferência e WPA2/WPA3 cobertos."},
@@ -429,15 +1254,15 @@ const CCNA_DOMAINS=[
  {id:"d2",code:"2.0",title:"Switching e Acesso à Rede",en:"Switching and Network Access",weight:25,modules:["m2","m5","m6","m9"],topics:[
   {code:"2.1",title:"Conectividade switch-switch e switch-roteador (trunk, LACP, SVI)",status:"partial",lessons:["m6l1","m5l1"],note:"VLAN e trunk 802.1Q; faltam EtherChannel/LACP e SVI na prática."},
   {code:"2.2",title:"Portas de acesso: VLAN, PoE, port-channel e LACP",status:"partial",lessons:["m6l1"],note:"Porta access e VLAN; PoE e LACP ainda não aparecem."},
-  {code:"2.3",title:"Validar documentação com CDP e LLDP",status:"gap",lessons:[],note:"CDP e LLDP ainda não são ensinados."},
-  {code:"2.4",title:"Diagnosticar camadas 2/3 com show, ping e captura",status:"partial",lessons:["m9l1","m9l2"],note:"Ping, traceroute e método; faltam comandos show e captura de pacotes."},
-  {code:"2.5",title:"Rapid PVST+ (spanning tree)",status:"gap",lessons:[],note:"Spanning tree ainda não tem aula."}
+  {code:"2.3",title:"Validar documentação com CDP e LLDP",status:"covered",lessons:["m9l3"],note:"Aula própria + prática de show cdp neighbors no terminal IOS."},
+  {code:"2.4",title:"Diagnosticar camadas 2/3 com show, ping e captura",status:"covered",lessons:["m9l1","m9l2"],note:"Ping, traceroute, método e comandos show no terminal IOS; captura de pacotes fica como leitura complementar."},
+  {code:"2.5",title:"Rapid PVST+ (spanning tree)",status:"partial",lessons:["m6l5"],note:"Aula própria com diagrama de raiz e portas; falta prática de configuração do STP."}
  ]},
  {id:"d3",code:"3.0",title:"Roteamento IP",en:"IP Routing",weight:20,modules:["m2","m6"],topics:[
   {code:"3.1",title:"Interpretar a tabela de rotas e o próximo salto",status:"covered",lessons:["m6l2","m6l4"],note:"Protocolo, prefixo, distância administrativa, métrica e rota padrão."},
-  {code:"3.2",title:"Roteamento estático IPv4 e IPv6",status:"partial",lessons:["m6l2"],note:"Conceito e comparação; falta prática de configuração das rotas."},
+  {code:"3.2",title:"Roteamento estático IPv4 e IPv6",status:"covered",lessons:["m6l2"],note:"Conceito + missão de rota estática configurada e conferida no terminal IOS."},
   {code:"3.3",title:"OSPFv2 (IPv4) e OSPFv3 (IPv6), área única",status:"partial",lessons:["m6l2","m6l4"],note:"Adjacência, DR/BDR, Router ID e OSPFv3; falta laboratório de comandos."},
-  {code:"3.4",title:"Redundância de primeiro salto (HSRP e VRRP)",status:"gap",lessons:[],note:"HSRP e VRRP ainda não são ensinados."}
+  {code:"3.4",title:"Redundância de primeiro salto (HSRP e VRRP)",status:"partial",lessons:["m6l6"],note:"Aula própria com diagrama de gateway virtual; falta prática de configuração."}
  ]},
  {id:"d4",code:"4.0",title:"Serviços e Segurança de Rede",en:"Network Services and Security",weight:20,modules:["m4","m5","m6","m8"],topics:[
   {code:"4.1",title:"Usuários locais e AAA com TACACS+ e RADIUS",status:"partial",lessons:["m8l3"],note:"Conceito e escolha do protocolo; falta prática de configuração."},
@@ -452,8 +1277,8 @@ const CCNA_DOMAINS=[
   {code:"5.1",title:"Papel da IA agêntica nas operações",status:"covered",lessons:["m10l3"],note:"Agentes, supervisão humana e limites da automação."},
   {code:"5.2",title:"Escolher prompt para IA generativa com segurança",status:"covered",lessons:["m10l3"],note:"Classificação de dados, persona, instruções e formato de saída."},
   {code:"5.3",title:"Abordagens de gerenciamento (dispositivo, nuvem, controlador, IaC)",status:"partial",lessons:["m10l1","m10l2"],note:"Cloud e SDN presentes; falta comparar os modelos de gestão."},
-  {code:"5.4",title:"Função do SNMP nas operações",status:"gap",lessons:[],note:"SNMP ainda não é ensinado."},
-  {code:"5.5",title:"Automação com Ansible executando comandos",status:"gap",lessons:[],note:"Ansible ainda não aparece na trilha."},
+  {code:"5.4",title:"Função do SNMP nas operações",status:"covered",lessons:["m9l4"],note:"Aula própria: gerente, agente, MIB/OID, polling, trap e SNMPv3."},
+  {code:"5.5",title:"Automação com Ansible executando comandos",status:"partial",lessons:["m10l4"],note:"Aula própria de inventário, playbook e idempotência; falta executar um playbook de verdade."},
   {code:"5.6",title:"Interpretar syslog: conteúdo, severidade e facilities",status:"partial",lessons:["m8l2","m9l2"],note:"Logs como evidência; falta o formato e as severidades do syslog."}
  ]}
 ];
@@ -502,6 +1327,7 @@ const defaultState = () => ({
   name:"", xp:0, streak:0, lastStudy:"", completed:{}, quizBest:{},
   review:{}, certificates:[], customLessons:[], missions:{}, installDismissed:false,
   calibration:{total:0,sure:0,sureCorrect:0,unsure:0,unsureCorrect:0},
+  iosDone:{}, scenarioDone:{},
   dailyCaps:{date:"",lab:0,subnet:0,review:0}
 });
 const isPlainObject = (v) => !!v && typeof v==="object" && !Array.isArray(v);
@@ -594,6 +1420,13 @@ function sanitizeState(raw){
       review:raw.missions.review===true,
       lab:raw.missions.lab===true
     };
+  }
+  for(const field of ["iosDone","scenarioDone"]){
+    if(isPlainObject(raw[field])){
+      for(const id of Object.keys(raw[field]).slice(0,100)){
+        if(/^[a-z0-9-]{1,40}$/.test(id) && raw[field][id]===true) out[field][id]=true;
+      }
+    }
   }
   if(isPlainObject(raw.dailyCaps) && parseDayKey(raw.dailyCaps.date)){
     out.dailyCaps={
@@ -1199,10 +2032,13 @@ function openLesson(id,opts={}){
     if(step===2){
       const scene=PACO_SCENES[lesson.id];
       const scenes=Array.isArray(scene)?scene:(scene?[scene]:[]);
-      body=scenes.length?scenes.map(sc=>`<article class="card step" style="margin-bottom:1rem"><h2>${icon('eye')} Visualizar — ${esc(sc.title)}</h2>${sceneHTML(sc)}</article>`).join("")
-      :`<article class="card step"><h2>${icon('eye')} Visualizar</h2>
+      const dg=LESSON_DIAGRAMS[lesson.id];
+      const diagramCard=dg?`<article class="card step" style="margin-bottom:1rem"><h2>${icon('eye')} Visualizar — ${esc(dg.title)}</h2>
+        <figure class="lesson-diagram">${dg.svg}<figcaption>${esc(dg.caption)}</figcaption></figure></article>`:"";
+      body=(scenes.length?scenes.map(sc=>`<article class="card step" style="margin-bottom:1rem"><h2>${icon('eye')} Visualizar — ${esc(sc.title)}</h2>${sceneHTML(sc)}</article>`).join(""):"")
+      +(diagramCard || (scenes.length?"":`<article class="card step"><h2>${icon('eye')} Visualizar</h2>
       <div class="diagram">${lesson.visual.map((v,i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<span class="box">${esc(v)}</span>`).join("")}</div>
-      <p class="muted">Imagine eu, o pacotinho, atravessando cada etapa dessa imagem.</p></article>`;
+      <p class="muted">Imagine eu, o pacotinho, atravessando cada etapa dessa imagem.</p></article>`));
     }
     if(step===3) body=`<article class="card step"><h2>${icon('globe')} Exemplo do mundo real</h2><p class="lesson-text">${esc(lesson.example)}</p></article>`;
     if(step===4) body=`<section class="step"><h2>${icon('search')} Aprofundando</h2>
@@ -1245,7 +2081,7 @@ function openLesson(id,opts={}){
           </div>`:""}
         </article>`).join("")}
       ${checked?`<div class="hero"><div class="paco small" data-paco="${answers.every((a,i)=>a===lesson.quiz[i].answer)?"celebrate":"think"}" aria-hidden="true"></div>
-        <div class="speech">${answers.every((a,i)=>a===lesson.quiz[i].answer)?"Perfeito! Você mandou bem demais!":answers.filter((a,i)=>a===lesson.quiz[i].answer).length>=2?"Muito bem! O que você errou volta hoje na Revisão, para fixar.":"Quase lá! Para concluir a aula, acerte pelo menos 2 de 3. Reveja as explicações e tente de novo — as erradas já entraram na Revisão de hoje."}</div></div>`:""}
+        <div class="speech">${answers.every((a,i)=>a===lesson.quiz[i].answer)?"Perfeito! Você mandou bem demais!":answers.filter((a,i)=>a===lesson.quiz[i].answer).length>=Math.ceil(lesson.quiz.length*2/3)?"Muito bem! O que você errou volta hoje na Revisão, para fixar.":`Quase lá! Para concluir a aula, acerte pelo menos ${Math.ceil(lesson.quiz.length*2/3)} de ${lesson.quiz.length}. Reveja as explicações e tente de novo — as erradas já entraram na Revisão de hoje.`}</div></div>`:""}
       </section>`;
     }
     $("#app").innerHTML=`
@@ -1314,9 +2150,9 @@ function openLesson(id,opts={}){
       const score=answers.filter((a,i)=>a===lesson.quiz[i].answer).length;
       const first=!state.completed[lesson.id];
       state.quizBest[lesson.id]=Math.max(state.quizBest[lesson.id]||0,score);
-      if(first && score<2){
+      if(first && score<Math.ceil(lesson.quiz.length*2/3)){
         save();
-        toast("Para concluir, acerte pelo menos 2 de 3. Você consegue!");
+        toast(`Para concluir, acerte pelo menos ${Math.ceil(lesson.quiz.length*2/3)} de ${lesson.quiz.length}. Você consegue!`);
         return;
       }
       state.completed[lesson.id]=true;
@@ -1900,8 +2736,12 @@ function renderLab(){
     </div>
     <button class="btn" id="ping-run" type="button">Enviar ping 📦</button>
     <div id="ping-result" style="margin-top:1rem" aria-live="polite"></div>
-  </section>`;
+  </section>
+  <section id="ios-terminal" style="margin-top:1rem" aria-label="Terminal IOS simulado">${iosTerminalHTML()}</section>
+  ${scenarioHTML()}`;
   paintPacos();
+  bindIosTerminal($("#ios-terminal"));
+  bindScenarios($("#app"));
   $$("[data-add]").forEach(b=>b.onclick=()=>{
     const type=b.dataset.add;
     const icon=type==="PC"?"💻":type==="Switch"?"⭐":"🚦";
@@ -1971,8 +2811,1171 @@ function renderLab(){
   };
 }
 
+/* ---------- Cenários de troubleshooting (decisão ramificada) ----------
+   Cada cenário: situação real, passos de diagnóstico com opções.
+   Opção boa avança; opção ruim explica o porquê e deixa tentar de novo
+   sem punir — o método (camadas, uma mudança por vez) é o conteúdo. */
+let scenarioState={id:null,step:0,feedback:null,done:false};
+function scenarioHTML(){
+  const cur=TROUBLE_SCENARIOS.find(sc=>sc.id===scenarioState.id);
+  return `<section class="card" style="margin-top:1rem" aria-label="Cenários de troubleshooting">
+    <h2>${icon('search')} Cenários: a rede caiu, e agora?</h2>
+    <p class="muted">Diagnóstico de verdade, passo a passo. Escolha o próximo teste — errar aqui é grátis e ensina o método.</p>
+    <div class="scenario-grid">
+    ${TROUBLE_SCENARIOS.map(sc=>`<article class="card">
+      <h3>${esc(sc.title)} ${state.scenarioDone[sc.id]?"✅":""}</h3>
+      <p class="muted">${esc(sc.intro)}</p>
+      <button type="button" class="btn ${scenarioState.id===sc.id?"btn-ghost":"btn-blue"}" data-scenario="${sc.id}">${state.scenarioDone[sc.id]?"Jogar de novo":"Começar cenário"}</button>
+    </article>`).join("")}
+    </div>
+    <div id="scenario-stage" style="margin-top:1rem" aria-live="polite">${cur?scenarioStageHTML(cur):""}</div>
+  </section>`;
+}
+function scenarioStageHTML(sc){
+  if(scenarioState.done){
+    return `<div class="feedback good"><b>🎉 Cenário resolvido!</b> Você diagnosticou com método: hipótese, teste, evidência. ${state.scenarioDone[sc.id]?"":""}</div>
+    <p><button type="button" class="btn btn-ghost" data-scenario-close="1">Fechar cenário</button></p>`;
+  }
+  const step=sc.steps[scenarioState.step];
+  if(!step) return "";
+  const order=step.options.map((o,i)=>i);
+  return `<article class="card">
+    <h3>${esc(sc.title)} — passo ${scenarioState.step+1} de ${sc.steps.length}</h3>
+    <p class="lesson-text"><b>${esc(step.prompt)}</b></p>
+    <div role="group" aria-label="Opções de diagnóstico">
+    ${order.map(i=>`<button type="button" class="option" data-scenario-opt="${i}">${esc(step.options[i].text)}</button>`).join("")}
+    </div>
+    ${scenarioState.feedback?`<div class="feedback ${scenarioState.feedback.good?"good":"bad"}">${scenarioState.feedback.good?"✅":"💡"} ${esc(scenarioState.feedback.text)}</div>`:""}
+  </article>`;
+}
+function bindScenarios(root){
+  if(!root) return;
+  $$("[data-scenario]",root).forEach(btn=>btn.onclick=()=>{
+    scenarioState={id:btn.dataset.scenario,step:0,feedback:null,done:false};
+    renderLab();
+    const stage=$("#scenario-stage"); if(stage) stage.scrollIntoView({block:"center",behavior:scrollBehavior()});
+  });
+  const close=$("[data-scenario-close]",root);
+  if(close) close.onclick=()=>{ scenarioState={id:null,step:0,feedback:null,done:false}; renderLab(); };
+  $$("[data-scenario-opt]",root).forEach(btn=>btn.onclick=()=>{
+    const sc=TROUBLE_SCENARIOS.find(x=>x.id===scenarioState.id);
+    if(!sc) return;
+    const step=sc.steps[scenarioState.step];
+    const opt=step && step.options[Number(btn.dataset.scenarioOpt)];
+    if(!opt) return;
+    if(opt.good){
+      scenarioState.feedback={good:true,text:opt.feedback};
+      if(scenarioState.step>=sc.steps.length-1){
+        scenarioState.done=true;
+        if(!state.scenarioDone[sc.id]){
+          state.scenarioDone[sc.id]=true;
+          missionsToday().lab=true;
+          const granted=awardXP("lab",15);
+          toast(granted?`🎉 Cenário resolvido! +${granted} XP`:"🎉 Cenário resolvido!");
+          confetti();
+        }
+        save();
+      }else{
+        scenarioState.step++;
+      }
+    }else{
+      scenarioState.feedback={good:false,text:opt.feedback+" Tente outra opção."};
+    }
+    renderLab();
+    const stage=$("#scenario-stage"); if(stage) stage.scrollIntoView({block:"center",behavior:scrollBehavior()});
+  });
+}
+
+/* ============================================================================
+   FRENTE 2 — Terminal IOS simulado com missões (seção do Laboratório)
+   ----------------------------------------------------------------------------
+   Desenho:
+   - Motor PURO e testável (createIosDevice / iosExec / iosPrompt /
+     IOS_MISSIONS / IOS_CHECKS / applyIosMissionSetup): nenhum acesso a DOM,
+     localStorage ou helpers do app. Roda em Node sem navegador.
+     iosExec(dev, linha) muta `dev` e devolve {output, ok, hint?}.
+     Erro nunca é beco sem saída: comando desconhecido, modo errado e
+     IP/máscara inválidos sempre devolvem uma dica do próximo passo.
+   - Missões declarativas: cada step tem `check` (nome de uma função pura em
+     IOS_CHECKS, que lê só o estado do dispositivo). A UI usa os checks para
+     pintar o progresso; a conclusão é "todos os checks verdadeiros".
+     Algumas missões têm `setup` (preset aplicado por applyIosMissionSetup)
+     para o cenário fazer sentido (ex.: diagnóstico já nasce com IP e rota).
+   - UI fina por cima: iosTerminalHTML() devolve o HTML da seção e
+     bindIosTerminal(root) liga os eventos. `root` é o elemento CONTÊINER da
+     seção (ex.: <section id="ios-terminal">); ao redesenhar, só o innerHTML
+     desse contêiner é trocado — o resto do laboratório fica intacto.
+     Integração sugerida no renderLab():
+        <section id="ios-terminal">${iosTerminalHTML()}</section>
+        bindIosTerminal(document.querySelector("#ios-terminal"));
+     Estado da UI em `iosState` (missão atual, dispositivo, histórico).
+     Concluir missão grava state.iosDone[id]=true + save() e dá
+     awardXP("lab",15) só na primeira conclusão.
+   - CSS (definido fora daqui): ios-screen, ios-line, ios-input-row,
+     ios-steps, ios-step-done. Reusa card/btn/btn-blue/btn-ghost/chip/
+     muted/pill do app.
+   ============================================================================ */
+
+/* ------------------------------- Missões --------------------------------- */
+
+const IOS_MISSIONS = [
+  {
+    id: "ios1",
+    title: "Primeiros comandos show",
+    lesson: "m9l1",
+    device: "router",
+    setup: "show",
+    brief: "Entre no modo privilegiado e inspecione o roteador: veja as interfaces e a versão do IOS. Comandos show são os olhos do técnico — não alteram nada.",
+    steps: [
+      { goal: "Entrar no modo privilegiado com enable", hint: "Digite enable (pode abreviar: en). O prompt muda de > para #.", check: "enteredPriv" },
+      { goal: "Ver as interfaces com show ip interface brief", hint: "Digite show ip interface brief (ou sh ip int br). Repare em IP, Status e Protocol.", check: "shownIpBrief" },
+      { goal: "Ver a versão do IOS com show version", hint: "Digite show version (ou sh ver).", check: "shownVersion" }
+    ]
+  },
+  {
+    id: "ios2",
+    title: "Dar nome ao roteador e salvar",
+    lesson: "m5l1",
+    device: "router",
+    setup: null,
+    brief: "Um roteador sem nome vira bagunça na rede. Entre no modo de configuração, troque o hostname para PACO-R1 e salve a configuração para ela sobreviver ao reinício.",
+    steps: [
+      { goal: "Entrar no modo privilegiado e depois em configure terminal", hint: "enable e depois configure terminal (ou conf t). O prompt vira (config)#.", check: "enteredConfig" },
+      { goal: "Trocar o nome com hostname PACO-R1", hint: "Dentro de (config)#: hostname PACO-R1. Veja o prompt mudar na hora.", check: "hostnameChanged" },
+      { goal: "Voltar ao modo privilegiado e salvar com write memory", hint: "end para sair da configuração, depois write memory (ou copy running-config startup-config).", check: "savedConfig" }
+    ]
+  },
+  {
+    id: "ios3",
+    title: "Configurar IP numa interface",
+    lesson: "m3l2",
+    device: "router",
+    setup: null,
+    brief: "Coloque o endereço 192.168.1.1/24 na GigabitEthernet0/0 e ligue a interface. Interface de roteador nasce desligada (shutdown) — esquecer o no shutdown é o erro clássico.",
+    steps: [
+      { goal: "Entrar em configure terminal", hint: "enable, depois configure terminal (conf t).", check: "enteredConfig" },
+      { goal: "Entrar na interface com interface gigabitethernet0/0", hint: "interface gigabitethernet0/0 (ou int gi0/0). O prompt vira (config-if)#.", check: "enteredInterfaceGi00" },
+      { goal: "Definir o IP: ip address 192.168.1.1 255.255.255.0", hint: "ip address seguido do IP e da máscara. /24 = 255.255.255.0.", check: "ipConfiguredGi00" },
+      { goal: "Ligar a interface com no shutdown", hint: "no shutdown (ou no shut). Sem isso, Status fica administratively down.", check: "interfaceGi00Up" },
+      { goal: "Conferir com show ip interface brief", hint: "end para sair e show ip interface brief. Status e Protocol devem estar up/up.", check: "verifiedIpBrief" }
+    ]
+  },
+  {
+    id: "ios4",
+    title: "Criar VLAN e porta em access (switch)",
+    lesson: "m6l1",
+    device: "switch",
+    setup: null,
+    brief: "No switch, crie a VLAN 10 chamada ALUNOS e coloque a porta GigabitEthernet0/1 nela em modo access — o jeito de separar a rede dos alunos do resto.",
+    steps: [
+      { goal: "Entrar em configure terminal", hint: "enable, depois configure terminal (conf t).", check: "enteredConfig" },
+      { goal: "Criar a VLAN 10 e nomeá-la: vlan 10, depois name ALUNOS", hint: "vlan 10 entra em (config-vlan)#; lá dentro, name ALUNOS. exit para voltar.", check: "vlan10Named" },
+      { goal: "Entrar na porta com interface gigabitethernet0/1", hint: "interface gigabitethernet0/1 (ou int gi0/1).", check: "enteredInterfaceGi01" },
+      { goal: "Colocar a porta em access na VLAN 10", hint: "switchport mode access e depois switchport access vlan 10.", check: "portAccessVlan10" },
+      { goal: "Conferir com show vlan brief", hint: "end para sair e show vlan brief. A porta deve aparecer na VLAN 10.", check: "verifiedVlanBrief" }
+    ]
+  },
+  {
+    id: "ios5",
+    title: "Rota estática",
+    lesson: "m6l2",
+    device: "router",
+    setup: "route",
+    brief: "O roteador já tem IP na rede local (192.168.1.1/24). Ensine o caminho para a rede 10.0.2.0/24 apontando para o próximo salto 192.168.1.254 e confira na tabela de rotas.",
+    steps: [
+      { goal: "Entrar em configure terminal", hint: "enable, depois configure terminal (conf t).", check: "enteredConfig" },
+      { goal: "Criar a rota: ip route 10.0.2.0 255.255.255.0 192.168.1.254", hint: "ip route <rede destino> <máscara> <próximo salto>. O próximo salto precisa estar numa rede que o roteador já conhece.", check: "staticRouteCreated" },
+      { goal: "Conferir com show ip route", hint: "end para sair e show ip route. Procure a linha com S (static) para 10.0.2.0/24.", check: "verifiedRouteTable" }
+    ]
+  },
+  {
+    id: "ios6",
+    title: "Diagnosticar: ping, traceroute e CDP",
+    lesson: "m9l1",
+    device: "router",
+    setup: "diag",
+    brief: "Cenário pronto: interface configurada e rota padrão no lugar. Teste a conectividade com ping, descubra o caminho com traceroute e veja quem está conectado com show cdp neighbors.",
+    steps: [
+      { goal: "Testar a rede local: ping 192.168.1.10", hint: "ping 192.168.1.10. Sucesso = !!!!! (5 respostas). Falha = .....", check: "pingOk" },
+      { goal: "Ver o caminho até a internet: traceroute 8.8.8.8", hint: "traceroute 8.8.8.8 mostra salto a salto até o destino.", check: "tracerouteOk" },
+      { goal: "Descobrir vizinhos: show cdp neighbors", hint: "show cdp neighbors lista os aparelhos Cisco ligados diretamente.", check: "shownCdp" }
+    ]
+  }
+];
+
+/* ------------------------- Helpers puros de rede -------------------------- */
+
+function iosIsValidIp(s) {
+  if (typeof s !== "string") return false;
+  const parts = s.split(".");
+  if (parts.length !== 4) return false;
+  return parts.every(function (p) {
+    return /^\d{1,3}$/.test(p) && Number(p) <= 255 && String(Number(p)) === String(parseInt(p, 10));
+  });
+}
+
+function iosIpToInt(s) {
+  return s.split(".").reduce(function (acc, p) { return ((acc << 8) + Number(p)) >>> 0; }, 0);
+}
+
+function iosIntToIp(n) {
+  return [24, 16, 8, 0].map(function (sh) { return String((n >>> sh) & 255); }).join(".");
+}
+
+/* Máscara válida: bits 1 contínuos seguidos de bits 0 (ex.: 255.255.255.0). */
+function iosIsValidMask(s) {
+  if (!iosIsValidIp(s)) return false;
+  const inv = (~iosIpToInt(s)) >>> 0;
+  return (inv & (inv + 1)) === 0 && iosIpToInt(s) !== 0;
+}
+
+function iosMaskToPrefix(mask) {
+  let n = iosIpToInt(mask), c = 0;
+  while (n) { c += n & 1; n >>>= 1; }
+  return c;
+}
+
+function iosNetworkOf(ip, mask) {
+  return iosIntToIp((iosIpToInt(ip) & iosIpToInt(mask)) >>> 0);
+}
+
+function iosSameNetwork(ipA, ipB, mask) {
+  return iosNetworkOf(ipA, mask) === iosNetworkOf(ipB, mask);
+}
+
+/* --------------------------- Estado do dispositivo ------------------------ */
+
+function createIosDevice(kind) {
+  const isSwitch = kind === "switch";
+  const mkIf = function (name, short) {
+    return { name: name, short: short, ip: null, mask: null, up: false, switchportMode: null, accessVlan: null };
+  };
+  return {
+    kind: isSwitch ? "switch" : "router",
+    hostname: isSwitch ? "Switch" : "Roteador",
+    defaultHostname: isSwitch ? "Switch" : "Roteador",
+    mode: "user", /* user | priv | config | config-if | config-vlan */
+    currentInterface: null,
+    currentVlan: null,
+    interfaces: isSwitch
+      ? [mkIf("GigabitEthernet0/1", "Gi0/1"), mkIf("GigabitEthernet0/2", "Gi0/2"), mkIf("GigabitEthernet0/3", "Gi0/3")]
+      : [mkIf("GigabitEthernet0/0", "Gi0/0"), mkIf("GigabitEthernet0/1", "Gi0/1")],
+    vlans: { 1: { id: 1, name: "default" } },
+    routes: [], /* {network, mask, nextHop} — só estáticas; conectadas são derivadas */
+    neighbors: isSwitch
+      ? [
+          { device: "PACO-R1", local: "GigabitEthernet0/1", hold: 142, capability: "R S I", platform: "ISR4331", port: "GigabitEthernet0/0" },
+          { device: "PC-ALUNO-01", local: "GigabitEthernet0/2", hold: 118, capability: "H", platform: "PC", port: "Ethernet0" }
+        ]
+      : [
+          { device: "Switch-Lab", local: "GigabitEthernet0/0", hold: 155, capability: "S I", platform: "WS-C2960", port: "GigabitEthernet0/1" },
+          { device: "Roteador-ISP", local: "GigabitEthernet0/1", hold: 131, capability: "R S I", platform: "ISR4331", port: "GigabitEthernet0/0" }
+        ],
+    saved: false,
+    seq: 0,          /* contador de comandos, p/ checks "mostrou depois de configurar" */
+    flags: {},       /* flags de progresso: nome -> seq em que aconteceu */
+    configSeq: {}    /* marcos de configuração: nome -> seq */
+  };
+}
+
+function iosPrompt(dev) {
+  const suffix = {
+    "user": ">",
+    "priv": "#",
+    "config": "(config)#",
+    "config-if": "(config-if)#",
+    "config-vlan": "(config-vlan)#"
+  }[dev.mode] || ">";
+  return dev.hostname + suffix;
+}
+
+/* Presets de cenário por missão (puro; chamado pela UI ao iniciar/reiniciar). */
+function applyIosMissionSetup(dev, mission) {
+  const gi00 = dev.interfaces[0];
+  if (!mission || !mission.setup) return dev;
+  if (mission.setup === "show" || mission.setup === "route" || mission.setup === "diag") {
+    gi00.ip = "192.168.1.1";
+    gi00.mask = "255.255.255.0";
+    gi00.up = true;
+    dev.configSeq.interfaceUp = 0;
+  }
+  if (mission.setup === "diag") {
+    dev.routes.push({ network: "0.0.0.0", mask: "0.0.0.0", nextHop: "192.168.1.254" });
+  }
+  dev.saved = true;
+  return dev;
+}
+
+/* ------------------------------ Verificações ------------------------------ */
+/* Funções puras sobre o estado do dispositivo. A UI mostra o passo como
+   concluído quando o check é verdadeiro; a missão fecha com todos verdadeiros. */
+
+function iosFindInterface(dev, short) {
+  return dev.interfaces.find(function (i) { return i.short === short; }) || null;
+}
+
+const IOS_CHECKS = {
+  enteredPriv: function (dev) { return !!dev.flags.enabled; },
+  enteredConfig: function (dev) { return !!dev.flags.enteredConfig; },
+  shownIpBrief: function (dev) { return !!dev.flags.shownIpBrief; },
+  shownVersion: function (dev) { return !!dev.flags.shownVersion; },
+  shownCdp: function (dev) { return !!dev.flags.shownCdp; },
+  hostnameChanged: function (dev) { return dev.hostname !== dev.defaultHostname; },
+  savedConfig: function (dev) { return dev.hostname !== dev.defaultHostname && dev.saved; },
+  enteredInterfaceGi00: function (dev) { return !!dev.flags["enteredIf:Gi0/0"]; },
+  enteredInterfaceGi01: function (dev) { return !!dev.flags["enteredIf:Gi0/1"]; },
+  ipConfiguredGi00: function (dev) {
+    const i = iosFindInterface(dev, "Gi0/0");
+    return !!(i && i.ip && i.mask === "255.255.255.0" && iosSameNetwork(i.ip, "192.168.1.1", i.mask));
+  },
+  interfaceGi00Up: function (dev) {
+    const i = iosFindInterface(dev, "Gi0/0");
+    return !!(i && i.up && i.ip);
+  },
+  verifiedIpBrief: function (dev) {
+    return !!dev.flags.shownIpBrief &&
+      dev.flags.shownIpBrief > (dev.configSeq.interfaceUp || 0) &&
+      IOS_CHECKS.interfaceGi00Up(dev);
+  },
+  vlan10Named: function (dev) {
+    const v = dev.vlans[10];
+    return !!(v && v.name && v.name !== "VLAN0010");
+  },
+  portAccessVlan10: function (dev) {
+    const i = iosFindInterface(dev, "Gi0/1");
+    return !!(i && i.switchportMode === "access" && i.accessVlan === 10 && dev.vlans[10]);
+  },
+  verifiedVlanBrief: function (dev) {
+    return !!dev.flags.shownVlanBrief &&
+      dev.flags.shownVlanBrief > (dev.configSeq.accessVlan || 0) &&
+      IOS_CHECKS.portAccessVlan10(dev);
+  },
+  staticRouteCreated: function (dev) {
+    return dev.routes.some(function (r) { return r.network === "10.0.2.0" && r.mask === "255.255.255.0"; });
+  },
+  verifiedRouteTable: function (dev) {
+    return !!dev.flags.shownRoute &&
+      dev.flags.shownRoute > (dev.configSeq.staticRoute || 0) &&
+      IOS_CHECKS.staticRouteCreated(dev);
+  },
+  pingOk: function (dev) { return !!dev.flags.pingOk; },
+  tracerouteOk: function (dev) { return !!dev.flags.tracerouteOk; }
+};
+
+function iosMissionDone(dev, mission) {
+  return mission.steps.every(function (s) {
+    const fn = IOS_CHECKS[s.check];
+    return fn ? fn(dev) : false;
+  });
+}
+
+/* --------------------------------- Motor ---------------------------------- */
+
+function iosMark(dev, flag) { dev.flags[flag] = dev.seq; }
+function iosTouchConfig(dev, mark) {
+  dev.saved = false;
+  if (mark) dev.configSeq[mark] = dev.seq;
+}
+
+function iosOk(output, hint) {
+  const r = { output: output || "", ok: true };
+  if (hint) r.hint = hint;
+  return r;
+}
+function iosErr(output, hint) {
+  return { output: output, ok: false, hint: hint || "" };
+}
+function iosWrongMode(cmd, needed, how) {
+  return iosErr(
+    "% Comando certo, modo errado: \"" + cmd + "\" só funciona em " + needed + ".",
+    how
+  );
+}
+function iosUnknown(line) {
+  return iosErr(
+    "% Comando não reconhecido: \"" + line + "\".",
+    "Digite ? para ver os comandos deste modo, ou help para a lista comentada."
+  );
+}
+function iosIncomplete(cmd, usage) {
+  return iosErr("% Comando incompleto: \"" + cmd + "\".", "Uso: " + usage);
+}
+
+/* Expande abreviações inequívocas do IOS (sh, conf t, int, br, no shut...). */
+function iosExpandTokens(tokens) {
+  const alias = {
+    sh: "show", sho: "show", conf: "configure", confi: "configure",
+    int: "interface", inter: "interface", br: "brief", bri: "brief",
+    shut: "shutdown", en: "enable", ena: "enable", dis: "disable",
+    wr: "write", mem: "memory", run: "running-config", running: "running-config",
+    start: "startup-config", neigh: "neighbors", neighbor: "neighbors",
+    ver: "version", vers: "version", rout: "route", vlan_: "vlan",
+    addr: "address", add: "address", acc: "access", mod: "mode",
+    sw: "switchport", switchp: "switchport", tra: "traceroute", trace: "traceroute"
+  };
+  return tokens.map(function (t, idx) {
+    const low = t.toLowerCase();
+    if (low === "t" && idx > 0 && alias[tokens[idx - 1].toLowerCase()] === "configure") return "terminal";
+    if (low === "term" && idx > 0) return "terminal";
+    return alias[low] || low;
+  });
+}
+
+function iosPad(s, n) {
+  s = String(s);
+  while (s.length < n) s += " ";
+  return s;
+}
+
+/* Alcançável? Mesma rede de interface up, ou rota cujo próximo salto é alcançável. */
+function iosReachable(dev, dest) {
+  const ups = dev.interfaces.filter(function (i) { return i.up && i.ip; });
+  if (ups.some(function (i) { return i.ip === dest; })) return { via: "local" };
+  const local = ups.find(function (i) { return iosSameNetwork(i.ip, dest, i.mask); });
+  if (local) return { via: "connected", iface: local };
+  const route = dev.routes
+    .filter(function (r) { return iosSameNetwork(r.network, dest, r.mask); })
+    .sort(function (a, b) { return iosMaskToPrefix(b.mask) - iosMaskToPrefix(a.mask); })[0];
+  if (route) {
+    const nhLocal = ups.find(function (i) { return iosSameNetwork(i.ip, route.nextHop, i.mask); });
+    if (nhLocal) return { via: "route", route: route, iface: nhLocal };
+    return { via: null, route: route, reason: "next-hop-unreachable" };
+  }
+  return { via: null, reason: ups.length ? "no-route" : "no-interface-up" };
+}
+
+function iosPing(dev, dest) {
+  if (!iosIsValidIp(dest)) {
+    return iosErr("% IP inválido: \"" + dest + "\".",
+      "Um IPv4 tem 4 números de 0 a 255 separados por ponto, ex.: ping 192.168.1.10");
+  }
+  const head = "Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to " + dest + ", timeout is 2 seconds:";
+  const reach = iosReachable(dev, dest);
+  if (reach.via) {
+    iosMark(dev, "pingOk");
+    return iosOk(head + "\n!!!!!\nSuccess rate is 100 percent (5/5), round-trip min/avg/max = 1/2/4 ms");
+  }
+  let why;
+  if (reach.reason === "no-interface-up") {
+    why = "Nenhuma interface está up com IP. Confira com show ip interface brief: falta ip address e/ou no shutdown?";
+  } else if (reach.reason === "next-hop-unreachable") {
+    why = "Existe rota, mas o próximo salto " + reach.route.nextHop + " não está em nenhuma rede conectada e ativa. Confira o IP/máscara da interface e o próximo salto.";
+  } else {
+    why = "O aparelho não conhece caminho para " + dest + ". Ele só alcança as redes das interfaces up; para o resto, precisa de rota (ip route) ou rota padrão.";
+  }
+  return iosErr(head + "\n.....\nSuccess rate is 0 percent (0/5)", why);
+}
+
+function iosTraceroute(dev, dest) {
+  if (!iosIsValidIp(dest)) {
+    return iosErr("% IP inválido: \"" + dest + "\".",
+      "Um IPv4 tem 4 números de 0 a 255 separados por ponto, ex.: traceroute 8.8.8.8");
+  }
+  const head = "Type escape sequence to abort.\nTracing the route to " + dest;
+  const reach = iosReachable(dev, dest);
+  if (!reach.via) {
+    return iosErr(head + "\n  1  * * *\n  2  * * *\n  3  * * *",
+      "Sem caminho até " + dest + ": o pacote nem sai daqui. Teste antes com ping e confira show ip route.");
+  }
+  iosMark(dev, "tracerouteOk");
+  const hop1 = reach.route ? reach.route.nextHop : dest;
+  const lines = reach.via === "connected" || reach.via === "local"
+    ? ["  1  " + dest + " 1 msec 1 msec 1 msec"]
+    : [
+        "  1  " + hop1 + " 1 msec 1 msec 2 msec",
+        "  2  200.150.10.1 8 msec 7 msec 8 msec",
+        "  3  " + dest + " 12 msec 11 msec 12 msec"
+      ];
+  return iosOk(head + "\n" + lines.join("\n"));
+}
+
+function iosShowIpBrief(dev) {
+  iosMark(dev, "shownIpBrief");
+  const rows = dev.interfaces.map(function (i) {
+    const status = i.up ? "up" : "administratively down";
+    const proto = i.up && (dev.kind === "switch" || i.ip) ? "up" : "down";
+    return iosPad(i.name, 24) + iosPad(i.ip || "unassigned", 16) + iosPad("YES", 5) +
+      iosPad(i.ip ? "manual" : "unset", 8) + iosPad(status, 24) + proto;
+  });
+  return iosOk(
+    iosPad("Interface", 24) + iosPad("IP-Address", 16) + iosPad("OK?", 5) +
+    iosPad("Method", 8) + iosPad("Status", 24) + "Protocol\n" + rows.join("\n")
+  );
+}
+
+function iosShowRoute(dev) {
+  iosMark(dev, "shownRoute");
+  const lines = [
+    "Codes: C - connected, S - static, R - RIP, O - OSPF, * - candidate default",
+    ""
+  ];
+  const def = dev.routes.find(function (r) { return r.network === "0.0.0.0"; });
+  lines.push(def
+    ? "Gateway of last resort is " + def.nextHop + " to network 0.0.0.0"
+    : "Gateway of last resort is not set");
+  lines.push("");
+  dev.interfaces.filter(function (i) { return i.up && i.ip; }).forEach(function (i) {
+    lines.push("C    " + iosNetworkOf(i.ip, i.mask) + "/" + iosMaskToPrefix(i.mask) +
+      " is directly connected, " + i.name);
+  });
+  dev.routes.forEach(function (r) {
+    const star = r.network === "0.0.0.0" ? "S*   " : "S    ";
+    lines.push(star + r.network + "/" + iosMaskToPrefix(r.mask) + " [1/0] via " + r.nextHop);
+  });
+  if (lines[lines.length - 1] === "") lines.pop();
+  if (!dev.interfaces.some(function (i) { return i.up && i.ip; }) && !dev.routes.length) {
+    lines.push("(tabela vazia: nenhuma interface up com IP e nenhuma rota estática)");
+  }
+  return iosOk(lines.join("\n"));
+}
+
+function iosShowVlanBrief(dev) {
+  iosMark(dev, "shownVlanBrief");
+  const rows = Object.keys(dev.vlans).sort(function (a, b) { return a - b; }).map(function (id) {
+    const v = dev.vlans[id];
+    const ports = dev.interfaces
+      .filter(function (i) { return i.accessVlan === v.id; })
+      .map(function (i) { return i.short; }).join(", ");
+    return iosPad(v.id, 6) + iosPad(v.name, 32) + iosPad("active", 10) + ports;
+  });
+  return iosOk(iosPad("VLAN", 6) + iosPad("Name", 32) + iosPad("Status", 10) + "Ports\n" +
+    "----  -------------------------------  ----------  -------------------------------\n" +
+    rows.join("\n"));
+}
+
+function iosShowRunningConfig(dev) {
+  const lines = ["Building configuration...", "", "Current configuration:", "!",
+    "hostname " + dev.hostname, "!"];
+  Object.keys(dev.vlans).sort(function (a, b) { return a - b; }).forEach(function (id) {
+    if (Number(id) === 1) return;
+    lines.push("vlan " + id, " name " + dev.vlans[id].name, "!");
+  });
+  dev.interfaces.forEach(function (i) {
+    lines.push("interface " + i.name);
+    if (i.switchportMode) lines.push(" switchport mode " + i.switchportMode);
+    if (i.accessVlan) lines.push(" switchport access vlan " + i.accessVlan);
+    if (i.ip) lines.push(" ip address " + i.ip + " " + i.mask);
+    lines.push(i.up ? " no shutdown" : " shutdown", "!");
+  });
+  dev.routes.forEach(function (r) {
+    lines.push("ip route " + r.network + " " + r.mask + " " + r.nextHop);
+  });
+  if (dev.routes.length) lines.push("!");
+  lines.push("end");
+  return iosOk(lines.join("\n"));
+}
+
+function iosShowCdp(dev) {
+  iosMark(dev, "shownCdp");
+  const rows = dev.neighbors.map(function (n) {
+    return iosPad(n.device, 16) + iosPad(n.local, 20) + iosPad(n.hold, 8) +
+      iosPad(n.capability, 11) + iosPad(n.platform, 12) + n.port;
+  });
+  return iosOk(
+    "Capability Codes: R - Router, S - Switch, H - Host, I - IGMP\n\n" +
+    iosPad("Device ID", 16) + iosPad("Local Intrfce", 20) + iosPad("Holdtme", 8) +
+    iosPad("Capability", 11) + iosPad("Platform", 12) + "Port ID\n" + rows.join("\n")
+  );
+}
+
+function iosShowVersion(dev) {
+  iosMark(dev, "shownVersion");
+  const model = dev.kind === "switch" ? "WS-C2960-24TT-L" : "ISR4331/K9";
+  return iosOk(
+    "Cisco IOS Software, Version 15.2(4)M7 (simulado pelo Redes com Paco)\n" +
+    dev.hostname + " uptime is 0 hours, 12 minutes\n" +
+    "System image file is \"flash:ios-simulado.bin\"\n" +
+    "Model: " + model + "   Configuration register is 0x2102"
+  );
+}
+
+function iosHelp(dev) {
+  const byMode = {
+    "user": [
+      "enable                     entra no modo privilegiado",
+      "show ip interface brief    interfaces, IPs e status",
+      "show ip route              tabela de rotas",
+      "show vlan brief            VLANs (switch)",
+      "show cdp neighbors         vizinhos conectados",
+      "show version               versão do IOS",
+      "ping <ip>                  testa conectividade",
+      "traceroute <ip>            mostra o caminho salto a salto"
+    ],
+    "priv": [
+      "configure terminal         entra no modo de configuração",
+      "show ...                   mesmos show do modo usuário, + show running-config",
+      "ping <ip> / traceroute <ip>  diagnóstico",
+      "write memory               salva a configuração (copy running-config startup-config)",
+      "disable                    volta ao modo usuário",
+      "exit                       volta ao modo usuário"
+    ],
+    "config": [
+      "hostname <nome>            troca o nome do aparelho",
+      "interface gigabitethernet0/0   configura uma interface (int gi0/0)",
+      "vlan <n>                   cria/edita VLAN (switch)",
+      "ip route <rede> <máscara> <próximo-salto>   rota estática",
+      "do show ...                roda um show sem sair da configuração",
+      "end                        volta ao modo privilegiado",
+      "exit                       volta ao modo privilegiado"
+    ],
+    "config-if": [
+      "ip address <ip> <máscara>  define o IP da interface",
+      "no shutdown                liga a interface (no shut)",
+      "shutdown                   desliga a interface",
+      "switchport mode access     porta de acesso (switch)",
+      "switchport access vlan <n> coloca a porta numa VLAN",
+      "exit                       volta para (config)#",
+      "end                        volta ao modo privilegiado"
+    ],
+    "config-vlan": [
+      "name <nome>                nomeia a VLAN",
+      "exit                       volta para (config)#",
+      "end                        volta ao modo privilegiado"
+    ]
+  };
+  return iosOk("Comandos deste modo (abreviações valem: sh, conf t, int gi0/0, no shut):\n" +
+    (byMode[dev.mode] || byMode.user).join("\n"));
+}
+
+function iosParseInterfaceName(dev, rawTokens) {
+  const joined = rawTokens.join("").toLowerCase();
+  const m = joined.match(/^(gigabitethernet|gi|g|fastethernet|fa|f)(\d+\/\d+)$/);
+  if (!m) return null;
+  const prefix = (m[1] === "fastethernet" || m[1] === "fa" || m[1] === "f") ? "Fa" : "Gi";
+  return iosFindInterface(dev, prefix + m[2]);
+}
+
+/* Executa uma linha no dispositivo simulado. Muta dev; devolve {output, ok, hint?}. */
+function iosExec(dev, line) {
+  const raw = String(line == null ? "" : line).trim();
+  if (!raw) return iosOk("");
+  dev.seq += 1;
+
+  const rawTokens = raw.split(/\s+/);
+  const tokens = iosExpandTokens(rawTokens);
+  const cmd = tokens[0];
+  const inConfig = dev.mode.indexOf("config") === 0;
+
+  /* do <comando de leitura> dentro de configuração */
+  if (cmd === "do") {
+    if (!inConfig) return iosErr("% O \"do\" só é necessário dentro do modo de configuração.",
+      "Aqui você já pode digitar o comando direto, ex.: show ip interface brief");
+    const inner = rawTokens.slice(1).join(" ");
+    const innerCmd = iosExpandTokens(rawTokens.slice(1))[0];
+    if (["show", "ping", "traceroute"].indexOf(innerCmd) === -1) {
+      return iosErr("% Com \"do\" só rodam comandos de leitura (show, ping, traceroute).",
+        "Para configurar, digite o comando direto neste modo; para sair, end.");
+    }
+    const savedMode = dev.mode, savedIf = dev.currentInterface, savedVlan = dev.currentVlan;
+    dev.mode = "priv";
+    const res = iosExec(dev, inner);
+    dev.mode = savedMode; dev.currentInterface = savedIf; dev.currentVlan = savedVlan;
+    return res;
+  }
+
+  if (cmd === "?" || cmd === "help") return iosHelp(dev);
+
+  if (cmd === "enable") {
+    if (dev.mode === "user") {
+      dev.mode = "priv";
+      iosMark(dev, "enabled");
+      return iosOk("");
+    }
+    return iosErr("% Você já está em modo privilegiado ou de configuração.",
+      "Para voltar: disable (ao usuário) ou end (sair da configuração).");
+  }
+
+  if (cmd === "disable") {
+    if (dev.mode === "priv") { dev.mode = "user"; return iosOk(""); }
+    return iosWrongMode("disable", "modo privilegiado (#)",
+      dev.mode === "user" ? "Você já está no modo usuário (>). enable sobe para o privilegiado."
+        : "Saia da configuração com end e depois disable.");
+  }
+
+  if (cmd === "configure") {
+    if (tokens[1] !== "terminal") return iosIncomplete(raw, "configure terminal (ou conf t)");
+    if (dev.mode === "priv") {
+      dev.mode = "config";
+      iosMark(dev, "enteredConfig");
+      return iosOk("Enter configuration commands, one per line.  End with CNTL/Z.");
+    }
+    if (dev.mode === "user") {
+      return iosWrongMode("configure terminal", "modo privilegiado (#)",
+        "Primeiro enable, depois configure terminal.");
+    }
+    return iosErr("% Você já está configurando.", "exit volta um nível; end sai direto para o #.");
+  }
+
+  if (cmd === "end") {
+    if (inConfig) {
+      dev.mode = "priv"; dev.currentInterface = null; dev.currentVlan = null;
+      return iosOk("");
+    }
+    return iosErr("% Nada para encerrar aqui: você não está em configuração.",
+      dev.mode === "user" ? "enable entra no privilegiado; configure terminal configura." : "configure terminal entra na configuração.");
+  }
+
+  if (cmd === "exit") {
+    if (dev.mode === "config-if" || dev.mode === "config-vlan") {
+      dev.mode = "config"; dev.currentInterface = null; dev.currentVlan = null;
+      return iosOk("");
+    }
+    if (dev.mode === "config") { dev.mode = "priv"; return iosOk(""); }
+    if (dev.mode === "priv") { dev.mode = "user"; return iosOk(""); }
+    return iosOk("", "Você já está no modo mais básico (>). enable sobe para o privilegiado.");
+  }
+
+  if (cmd === "hostname") {
+    if (dev.mode !== "config") {
+      return iosWrongMode("hostname", "(config)#", "enable, depois configure terminal, aí sim hostname <nome>.");
+    }
+    const name = rawTokens[1];
+    if (!name) return iosIncomplete(raw, "hostname <nome>  (ex.: hostname PACO-R1)");
+    if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(name)) {
+      return iosErr("% Nome inválido: \"" + name + "\".",
+        "Use letras, números e hífen, sem espaços. Ex.: hostname PACO-R1");
+    }
+    dev.hostname = name;
+    iosTouchConfig(dev);
+    return iosOk("");
+  }
+
+  if (cmd === "interface") {
+    if (dev.mode !== "config" && dev.mode !== "config-if") {
+      return iosWrongMode("interface", "(config)#", "enable → configure terminal → interface gigabitethernet0/0");
+    }
+    if (!rawTokens[1]) return iosIncomplete(raw, "interface gigabitethernet0/0 (ou int gi0/0)");
+    const iface = iosParseInterfaceName(dev, rawTokens.slice(1));
+    if (!iface) {
+      return iosErr("% Interface não encontrada: \"" + rawTokens.slice(1).join(" ") + "\".",
+        "Neste aparelho existem: " + dev.interfaces.map(function (i) { return i.name; }).join(", ") +
+        ". Aceito abreviação: int gi0/0.");
+    }
+    dev.mode = "config-if";
+    dev.currentInterface = iface.name;
+    iosMark(dev, "enteredIf:" + iface.short);
+    return iosOk("");
+  }
+
+  if (cmd === "vlan") {
+    if (dev.kind !== "switch") {
+      return iosErr("% VLAN se cria no switch, não neste roteador.",
+        "A missão de VLAN usa o switch. Aqui, tente interface, ip route ou hostname.");
+    }
+    if (dev.mode !== "config") {
+      return iosWrongMode("vlan", "(config)#", "enable → configure terminal → vlan 10");
+    }
+    const id = Number(tokens[1]);
+    if (!tokens[1] || !Number.isInteger(id) || id < 1 || id > 4094) {
+      return iosErr("% Número de VLAN inválido: \"" + (tokens[1] || "") + "\".",
+        "VLAN vai de 1 a 4094. Ex.: vlan 10");
+    }
+    if (!dev.vlans[id]) {
+      dev.vlans[id] = { id: id, name: "VLAN" + String(id).padStart(4, "0") };
+      iosTouchConfig(dev, "vlanCreated");
+    }
+    dev.mode = "config-vlan";
+    dev.currentVlan = id;
+    return iosOk("");
+  }
+
+  if (cmd === "name") {
+    if (dev.mode !== "config-vlan") {
+      return iosWrongMode("name", "(config-vlan)#", "Crie/entre na VLAN antes: configure terminal → vlan 10 → name ALUNOS.");
+    }
+    const name = rawTokens[1];
+    if (!name) return iosIncomplete(raw, "name <nome>  (ex.: name ALUNOS)");
+    dev.vlans[dev.currentVlan].name = name;
+    iosTouchConfig(dev);
+    return iosOk("");
+  }
+
+  if (cmd === "switchport") {
+    if (dev.kind !== "switch") {
+      return iosErr("% switchport é comando de switch; este é um roteador.",
+        "No roteador, a interface recebe IP direto: ip address <ip> <máscara>.");
+    }
+    if (dev.mode !== "config-if") {
+      return iosWrongMode("switchport", "(config-if)#",
+        "Entre na porta antes: configure terminal → interface gigabitethernet0/1.");
+    }
+    const iface = dev.interfaces.find(function (i) { return i.name === dev.currentInterface; });
+    if (tokens[1] === "mode") {
+      if (tokens[2] !== "access" && tokens[2] !== "trunk") {
+        return iosIncomplete(raw, "switchport mode access (porta de usuário) ou trunk (entre switches)");
+      }
+      iface.switchportMode = tokens[2];
+      iosTouchConfig(dev);
+      return iosOk("");
+    }
+    if (tokens[1] === "access" && tokens[2] === "vlan") {
+      const id = Number(tokens[3]);
+      if (!Number.isInteger(id) || id < 1 || id > 4094) {
+        return iosErr("% Número de VLAN inválido: \"" + (tokens[3] || "") + "\".", "Ex.: switchport access vlan 10");
+      }
+      if (!dev.vlans[id]) {
+        return iosErr("% A VLAN " + id + " ainda não existe.",
+          "Crie antes: exit, vlan " + id + ", name <nome>, exit, e volte para a porta.");
+      }
+      iface.accessVlan = id;
+      if (!iface.switchportMode) iface.switchportMode = "access";
+      iosTouchConfig(dev, "accessVlan");
+      return iosOk("");
+    }
+    return iosUnknown(raw);
+  }
+
+  if (cmd === "ip" && tokens[1] === "address") {
+    if (dev.mode !== "config-if") {
+      return iosWrongMode("ip address", "(config-if)#",
+        "Entre na interface antes: configure terminal → interface gigabitethernet0/0 → ip address ...");
+    }
+    const ip = tokens[2], mask = tokens[3];
+    if (!ip || !mask) return iosIncomplete(raw, "ip address <ip> <máscara>  (ex.: ip address 192.168.1.1 255.255.255.0)");
+    if (!iosIsValidIp(ip)) {
+      return iosErr("% IP inválido: \"" + ip + "\".",
+        "IPv4 = 4 números de 0 a 255. Ex.: 192.168.1.1");
+    }
+    if (!iosIsValidMask(mask)) {
+      return iosErr("% Máscara inválida: \"" + mask + "\".",
+        "Máscara válida tem os 1s contínuos: 255.0.0.0 (/8), 255.255.0.0 (/16), 255.255.255.0 (/24), 255.255.255.128 (/25)...");
+    }
+    const prefix = iosMaskToPrefix(mask);
+    if (prefix <= 30 && (ip === iosNetworkOf(ip, mask) ||
+        iosIpToInt(ip) === ((iosIpToInt(iosNetworkOf(ip, mask)) | (~iosIpToInt(mask) >>> 0)) >>> 0))) {
+      return iosErr("% " + ip + " é o endereço de rede ou de broadcast dessa sub-rede — não pode ir numa interface.",
+        "Na rede " + iosNetworkOf(ip, mask) + "/" + prefix + ", use um endereço de host, ex.: " +
+        iosIntToIp((iosIpToInt(iosNetworkOf(ip, mask)) + 1) >>> 0) + ".");
+    }
+    const iface = dev.interfaces.find(function (i) { return i.name === dev.currentInterface; });
+    const clash = dev.interfaces.find(function (i) { return i !== iface && i.ip && iosSameNetwork(i.ip, ip, mask); });
+    if (clash) {
+      return iosErr("% " + iosNetworkOf(ip, mask) + " já está na " + clash.name + " — duas interfaces do mesmo roteador não ficam na mesma rede.",
+        "Use outra rede nesta interface, ex.: 192.168.2.1 255.255.255.0.");
+    }
+    iface.ip = ip; iface.mask = mask;
+    iosTouchConfig(dev, "ipAddress");
+    return iosOk(iface.up ? "" : "", iface.up ? null : "IP definido, mas a interface ainda está desligada: falta no shutdown.");
+  }
+
+  if (cmd === "ip" && tokens[1] === "route") {
+    if (dev.mode !== "config") {
+      return iosWrongMode("ip route", "(config)#", "enable → configure terminal → ip route <rede> <máscara> <próximo-salto>");
+    }
+    const net = tokens[2], mask = tokens[3], nextHop = tokens[4];
+    if (!net || !mask || !nextHop) {
+      return iosIncomplete(raw, "ip route <rede destino> <máscara> <próximo salto>  (ex.: ip route 10.0.2.0 255.255.255.0 192.168.1.254)");
+    }
+    if (!iosIsValidIp(net)) return iosErr("% Rede inválida: \"" + net + "\".", "Ex.: ip route 10.0.2.0 255.255.255.0 192.168.1.254");
+    if (!iosIsValidMask(mask) && mask !== "0.0.0.0") {
+      return iosErr("% Máscara inválida: \"" + mask + "\".",
+        "Use máscara contínua (255.255.255.0 = /24). Rota padrão é ip route 0.0.0.0 0.0.0.0 <próximo-salto>.");
+    }
+    if (!iosIsValidIp(nextHop)) return iosErr("% Próximo salto inválido: \"" + nextHop + "\".", "É o IP do próximo roteador, ex.: 192.168.1.254");
+    const network = iosNetworkOf(net, mask);
+    const existing = dev.routes.findIndex(function (r) { return r.network === network && r.mask === mask; });
+    if (existing >= 0) dev.routes[existing].nextHop = nextHop;
+    else dev.routes.push({ network: network, mask: mask, nextHop: nextHop });
+    iosTouchConfig(dev, "staticRoute");
+    const notes = [];
+    if (network !== net) notes.push("Ajustei " + net + " para o endereço de rede " + network + " (bits de host zerados).");
+    const reach = iosReachable(dev, nextHop);
+    if (!reach.via) notes.push("Aviso: o próximo salto " + nextHop + " ainda não está numa rede conectada e ativa — a rota só funciona quando ele estiver alcançável. Confira show ip interface brief.");
+    return iosOk("", notes.length ? notes.join(" ") : null);
+  }
+
+  if (cmd === "no" || cmd === "shutdown") {
+    const isNoShut = cmd === "no" && tokens[1] === "shutdown";
+    if (cmd === "no" && !isNoShut) return iosUnknown(raw);
+    if (dev.mode !== "config-if") {
+      return iosWrongMode(isNoShut ? "no shutdown" : "shutdown", "(config-if)#",
+        "Entre na interface antes: configure terminal → interface gigabitethernet0/0.");
+    }
+    const iface = dev.interfaces.find(function (i) { return i.name === dev.currentInterface; });
+    if (isNoShut) {
+      const wasUp = iface.up;
+      iface.up = true;
+      iosTouchConfig(dev, "interfaceUp");
+      if (wasUp) return iosOk("", "A interface já estava ligada (up).");
+      return iosOk("%LINK-5-CHANGED: Interface " + iface.name + ", changed state to up\n" +
+        "%LINEPROTO-5-UPDOWN: Line protocol on Interface " + iface.name + ", changed state to " +
+        (dev.kind === "switch" || iface.ip ? "up" : "down"),
+        iface.ip || dev.kind === "switch" ? null : "Interface ligada, mas sem IP ela não conversa: falta ip address <ip> <máscara>.");
+    }
+    iface.up = false;
+    iosTouchConfig(dev);
+    return iosOk("%LINK-5-CHANGED: Interface " + iface.name + ", changed state to administratively down");
+  }
+
+  if (cmd === "show") {
+    if (inConfig) {
+      return iosWrongMode("show", "modo usuário (>) ou privilegiado (#)",
+        "Saia com end, ou use do show ... sem sair da configuração.");
+    }
+    const rest = tokens.slice(1).join(" ");
+    if (rest === "ip interface brief") return iosShowIpBrief(dev);
+    if (rest === "ip route") return iosShowRoute(dev);
+    if (rest === "vlan brief" || rest === "vlan") {
+      if (dev.kind !== "switch") {
+        return iosErr("% Este roteador não tem VLANs para mostrar.",
+          "VLAN é coisa de switch. Aqui, show ip interface brief e show ip route são os principais.");
+      }
+      return iosShowVlanBrief(dev);
+    }
+    if (rest === "running-config") {
+      if (dev.mode !== "priv") {
+        return iosWrongMode("show running-config", "modo privilegiado (#)", "Digite enable antes.");
+      }
+      return iosShowRunningConfig(dev);
+    }
+    if (rest === "cdp neighbors") return iosShowCdp(dev);
+    if (rest === "version") return iosShowVersion(dev);
+    if (!rest) return iosIncomplete(raw, "show ip interface brief | show ip route | show vlan brief | show running-config | show cdp neighbors | show version");
+    return iosErr("% Show não reconhecido: \"show " + rest + "\".",
+      "Opções aqui: show ip interface brief, show ip route, show vlan brief, show running-config, show cdp neighbors, show version.");
+  }
+
+  if (cmd === "ping") {
+    if (inConfig) return iosWrongMode("ping", "modo usuário (>) ou privilegiado (#)", "Saia com end, ou use do ping <ip>.");
+    if (!tokens[1]) return iosIncomplete(raw, "ping <ip>  (ex.: ping 192.168.1.10)");
+    return iosPing(dev, tokens[1]);
+  }
+
+  if (cmd === "traceroute") {
+    if (inConfig) return iosWrongMode("traceroute", "modo usuário (>) ou privilegiado (#)", "Saia com end, ou use do traceroute <ip>.");
+    if (!tokens[1]) return iosIncomplete(raw, "traceroute <ip>  (ex.: traceroute 8.8.8.8)");
+    return iosTraceroute(dev, tokens[1]);
+  }
+
+  if (cmd === "write" || (cmd === "copy" && tokens[1] === "running-config" && tokens[2] === "startup-config")) {
+    if (cmd === "write" && tokens[1] && tokens[1] !== "memory") return iosUnknown(raw);
+    if (dev.mode !== "priv") {
+      return iosWrongMode("write memory", "modo privilegiado (#)",
+        inConfig ? "Saia da configuração com end e salve no #." : "Digite enable antes de salvar.");
+    }
+    dev.saved = true;
+    iosMark(dev, "savedOnce");
+    return iosOk("Building configuration...\n[OK]");
+  }
+  if (cmd === "copy") return iosIncomplete(raw, "copy running-config startup-config");
+
+  return iosUnknown(raw);
+}
+
+/* ----------------------------------- UI ----------------------------------- */
+/* Daqui para baixo pode usar DOM e os helpers do app (esc, toast, awardXP,
+   state, save). O motor acima, não. */
+
+let iosState = null;
+
+function iosCurrentMission() {
+  const id = iosState && iosState.missionId;
+  return IOS_MISSIONS.find(function (m) { return m.id === id; }) || IOS_MISSIONS[0];
+}
+
+function iosStartMission(missionId) {
+  const mission = IOS_MISSIONS.find(function (m) { return m.id === missionId; }) || IOS_MISSIONS[0];
+  const dev = createIosDevice(mission.device);
+  applyIosMissionSetup(dev, mission);
+  iosState = {
+    missionId: mission.id,
+    dev: dev,
+    lines: [
+      { kind: "out", text: "Terminal IOS simulado — " + (mission.device === "switch" ? "switch" : "roteador") +
+        " da missão \"" + mission.title + "\". Digite ? se travar." }
+    ],
+    cmdHistory: [],
+    histIdx: -1,
+    announcedDone: false
+  };
+  return iosState;
+}
+
+function iosEnsureState() {
+  if (!iosState) {
+    const done = (typeof state !== "undefined" && state && state.iosDone) || {};
+    const next = IOS_MISSIONS.find(function (m) { return !done[m.id]; }) || IOS_MISSIONS[0];
+    iosStartMission(next.id);
+  }
+  return iosState;
+}
+
+function iosTerminalHTML() {
+  iosEnsureState();
+  const mission = iosCurrentMission();
+  const dev = iosState.dev;
+  const doneMap = (typeof state !== "undefined" && state && state.iosDone) || {};
+
+  const selector = IOS_MISSIONS.map(function (m) {
+    const active = m.id === mission.id;
+    return "<button type=\"button\" class=\"chip\" data-ios-mission=\"" + esc(m.id) + "\"" +
+      (active ? " aria-current=\"true\"" : "") + ">" +
+      esc(m.title) + (doneMap[m.id] ? " ✓" : "") + "</button>";
+  }).join(" ");
+
+  const steps = mission.steps.map(function (s) {
+    const fn = IOS_CHECKS[s.check];
+    const done = fn ? fn(dev) : false;
+    return "<li class=\"" + (done ? "ios-step-done" : "") + "\">" +
+      (done ? "✓ " : "○ ") + esc(s.goal) + "</li>";
+  }).join("");
+
+  const screen = iosState.lines.map(function (l) {
+    return "<span class=\"ios-line\">" + esc(l.text) + "</span>";
+  }).join("\n");
+
+  return "" +
+    "<div class=\"card\">" +
+      "<h3>Terminal IOS — missões</h3>" +
+      "<p class=\"muted\">Pratique comandos de verdade num roteador/switch simulado. " +
+      "Abreviações do IOS valem (sh ip int br, conf t, no shut) e erro aqui ensina, não pune.</p>" +
+      "<div>" + selector + "</div>" +
+      "<p><strong>" + esc(mission.title) + "</strong> " +
+        (doneMap[mission.id] ? "<span class=\"pill\">concluída ✓</span>" : "") + "</p>" +
+      "<p>" + esc(mission.brief) + "</p>" +
+      "<ol class=\"ios-steps\">" + steps + "</ol>" +
+      "<pre class=\"ios-screen\" aria-live=\"polite\">" + screen + "\n" +
+        "<span class=\"ios-line\">" + esc(iosPrompt(dev)) + "</span></pre>" +
+      "<div class=\"ios-input-row\">" +
+        "<label for=\"ios-cmd\">Comando IOS</label>" +
+        "<input id=\"ios-cmd\" type=\"text\" autocomplete=\"off\" autocapitalize=\"off\" " +
+          "spellcheck=\"false\" placeholder=\"" + esc(iosPrompt(dev)) + " digite um comando (ex.: enable)\">" +
+        "<button type=\"button\" class=\"btn btn-blue\" data-ios-send>Enviar</button>" +
+        "<button type=\"button\" class=\"btn btn-ghost\" data-ios-hint>Dica</button>" +
+        "<button type=\"button\" class=\"btn btn-ghost\" data-ios-reset>Reiniciar missão</button>" +
+      "</div>" +
+    "</div>";
+}
+
+function bindIosTerminal(root) {
+  if (!root) return;
+  iosEnsureState();
+
+  function refresh(focusInput) {
+    root.innerHTML = iosTerminalHTML();
+    bindIosTerminal(root);
+    const screen = root.querySelector(".ios-screen");
+    if (screen) screen.scrollTop = screen.scrollHeight;
+    if (focusInput) {
+      const input = root.querySelector("#ios-cmd");
+      if (input) input.focus();
+    }
+  }
+
+  function checkCompletion() {
+    const mission = iosCurrentMission();
+    if (iosState.announcedDone || !iosMissionDone(iosState.dev, mission)) return;
+    iosState.announcedDone = true;
+    iosState.lines.push({ kind: "out", text: "🎉 Missão concluída: " + mission.title + "!" });
+    if (typeof state !== "undefined" && state) {
+      if (!state.iosDone) state.iosDone = {};
+      if (!state.iosDone[mission.id]) {
+        state.iosDone[mission.id] = true;
+        if (typeof save === "function") save();
+        if (typeof awardXP === "function") awardXP("lab", 15);
+      }
+    }
+    if (typeof toast === "function") toast("🎉 Missão IOS concluída: " + mission.title);
+  }
+
+  function submit() {
+    const input = root.querySelector("#ios-cmd");
+    if (!input) return;
+    const line = input.value.trim();
+    if (!line) return;
+    iosState.lines.push({ kind: "cmd", text: iosPrompt(iosState.dev) + line });
+    iosState.cmdHistory.push(line);
+    iosState.histIdx = iosState.cmdHistory.length;
+    const res = iosExec(iosState.dev, line);
+    if (res.output) iosState.lines.push({ kind: "out", text: res.output });
+    if (res.hint) iosState.lines.push({ kind: "out", text: "💡 " + res.hint });
+    checkCompletion();
+    refresh(true);
+  }
+
+  root.querySelectorAll("[data-ios-mission]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      iosStartMission(btn.getAttribute("data-ios-mission"));
+      refresh(true);
+    });
+  });
+
+  const sendBtn = root.querySelector("[data-ios-send]");
+  if (sendBtn) sendBtn.addEventListener("click", submit);
+
+  const hintBtn = root.querySelector("[data-ios-hint]");
+  if (hintBtn) hintBtn.addEventListener("click", function () {
+    const mission = iosCurrentMission();
+    const next = mission.steps.find(function (s) {
+      const fn = IOS_CHECKS[s.check];
+      return !(fn && fn(iosState.dev));
+    });
+    iosState.lines.push({ kind: "out", text: next ? "💡 Dica: " + next.hint : "💡 Tudo feito nesta missão. Escolha outra acima!" });
+    refresh(true);
+  });
+
+  const resetBtn = root.querySelector("[data-ios-reset]");
+  if (resetBtn) resetBtn.addEventListener("click", function () {
+    iosStartMission(iosState.missionId);
+    refresh(true);
+  });
+
+  const input = root.querySelector("#ios-cmd");
+  if (input) {
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        submit();
+      } else if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        if (iosState.cmdHistory.length && iosState.histIdx > 0) {
+          iosState.histIdx -= 1;
+          input.value = iosState.cmdHistory[iosState.histIdx];
+        }
+      } else if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        if (iosState.histIdx < iosState.cmdHistory.length - 1) {
+          iosState.histIdx += 1;
+          input.value = iosState.cmdHistory[iosState.histIdx];
+        } else {
+          iosState.histIdx = iosState.cmdHistory.length;
+          input.value = "";
+        }
+      }
+    });
+  }
+
+  const screen = root.querySelector(".ios-screen");
+  if (screen) screen.scrollTop = screen.scrollHeight;
+}
+
+
 /* ---------- Tutor offline ---------- */
 const TUTOR=[
+ {keys:["virtualização","virtualizacao","hypervisor","hipervisor","máquina virtual","maquina virtual","container","vm "],title:"Virtualização, vários computadores num só",
+  text:"O hypervisor é o síndico que divide um servidor físico em vários computadores virtuais (VMs), cada um com seu sistema. Container é mais leve: compartilha o núcleo do sistema hospedeiro e isola só o aplicativo. Tipo 1 roda direto no hardware; tipo 2 roda dentro de outro sistema.",
+  example:"Um servidor com hypervisor tipo 1 hospeda a VM do DNS, a do servidor de arquivos e a de testes, cada uma com seu IP na rede virtual.",
+  challenge:"Mini-desafio: uma VM tem sistema operacional próprio e um container não. Qual dos dois sobe mais rápido e ocupa menos? (O container.)"},
+ {keys:["cdp","lldp","vizinho","neighbors"],title:"CDP e LLDP, os vizinhos se apresentam",
+  text:"CDP (Cisco) e LLDP (padrão aberto) anunciam quem está ligado em cada porta: nome do equipamento, porta vizinha, modelo e IP de gerência. É a ferramenta para validar se a documentação bate com a rede real.",
+  example:"show cdp neighbors mostra, por porta local, qual equipamento está do outro lado do cabo.",
+  challenge:"Mini-desafio: por que desligar CDP/LLDP em porta de usuário final? (Ele entrega mapa da rede para quem não deveria ver.)"},
+ {keys:["pvst","spanning tree","stp","root bridge","loop camada 2","tempestade de broadcast"],title:"Rapid PVST+, sem loop na camada 2",
+  text:"Cabos redundantes entre switches criam loop e tempestade de broadcast. O spanning tree elege uma raiz (root bridge) e bloqueia portas sobrando, deixando um caminho ativo em árvore. Se um link cai, a porta bloqueada assume. O Rapid PVST+ faz isso por VLAN e converge em segundos.",
+  example:"Dois switches ligados por dois cabos: uma das portas fica bloqueada de propósito, esperando ser necessária.",
+  challenge:"Mini-desafio: qual switch vira root bridge? (O de menor Bridge ID: prioridade + MAC.)"},
+ {keys:["hsrp","vrrp","gateway redundante","primeiro salto","ip virtual"],title:"HSRP e VRRP, gateway que não cai",
+  text:"Os PCs apontam para um IP virtual de gateway. Dois roteadores disputam quem responde por ele: o ativo (HSRP) ou master (VRRP) atende, o outro espera ouvindo hellos. Se o ativo cai, o reserva assume o mesmo IP virtual e ninguém precisa reconfigurar os PCs.",
+  example:"Gateway 192.168.1.1 virtual, com R1 ativo e R2 standby: R1 desligou, R2 vira o .1 em segundos.",
+  challenge:"Mini-desafio: no HSRP, o que a prioridade e o preempt decidem? (Quem é o ativo e se ele retoma o posto ao voltar.)"},
+ {keys:["snmp","mib","oid","trap","gerente","agente"],title:"SNMP, o vigia da rede",
+  text:"No SNMP, o gerente pergunta e o agente (no equipamento) responde, lendo variáveis da MIB identificadas por OID: tráfego da interface, erros, temperatura. Polling é perguntar de tempos em tempos; trap é o equipamento avisando na hora que algo acontece. SNMPv3 é a versão segura, com autenticação e criptografia.",
+  example:"O sistema de monitoramento faz GET no contador da interface a cada minuto e recebe trap quando o link cai.",
+  challenge:"Mini-desafio: por que community public no SNMPv2c é um risco? (É senha em texto claro, conhecida por todo mundo.)"},
+ {keys:["ansible","automação","automacao","playbook","idempotência","idempotencia"],title:"Ansible, configurando a frota de uma vez",
+  text:"O Ansible roda de um nó de controle e executa playbooks (YAML) num inventário de equipamentos, via SSH, sem agente instalado neles. Idempotência é a mágica: rodar de novo só muda o que ainda não está no estado desejado, sem quebrar o que já está certo.",
+  example:"Um playbook cria a VLAN 20 em 30 switches de uma vez; rodar de novo não duplica nada.",
+  challenge:"Mini-desafio: qual a diferença entre playbook e script solto? (O playbook declara o estado desejado e é idempotente.)"},
  {keys:["dns","site não abre","site nao abre","nslookup","não abre o site","nao abre o site"],title:"DNS, a agenda de contatos",
   text:"Você fala o nome (exemplo.com) e o DNS devolve o número (IP). Sem DNS, o navegador não sabe para onde me entregar, mesmo com a internet funcionando.",
   example:"Teste com: nslookup exemplo.com — se não responder, troque o DNS para 1.1.1.1 ou 8.8.8.8 e teste de novo.",
@@ -2829,6 +4832,7 @@ if(typeof module!=="undefined" && module.exports){
     getSyncStatus:()=>syncStatus(),
     awardXP,addXP,effectiveStreak,completedCount,progressPct,level,gems,
     labPingProblems,validateLabDevice,labPath,
+    IOS_MISSIONS,IOS_CHECKS,createIosDevice,iosExec,iosPrompt,applyIosMissionSetup,LESSON_DIAGRAMS,TROUBLE_SCENARIOS,EXTRA_QUESTIONS,
     setLabDevices:(devices)=>{ labDevices=devices; return labDevices; },
     getLabDevices:()=>labDevices
   };

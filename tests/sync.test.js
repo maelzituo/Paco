@@ -648,13 +648,13 @@ test("firestore.rules: só o dono, sem listagem, campos e revisão validados", (
   assert.doesNotMatch(rules, /allow (read|write|get|create|update|delete)[^;]*if true/);
 });
 
-test("PWA carrega sync.js local, cache v11 e não cacheia Firebase", () => {
+test("PWA carrega sync.js local, cache v12 e não cacheia Firebase", () => {
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(html, /<script src="\.\/sync\.js\?v=11" defer><\/script>\s*<script src="\.\/app\.js\?v=11" defer><\/script>/);
+  assert.match(html, /<script src="\.\/sync\.js\?v=12" defer><\/script>\s*<script src="\.\/app\.js\?v=12" defer><\/script>/);
   assert.doesNotMatch(html, /(src|href)="https?:\/\//);
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /redes-com-paco-v11/);
-  assert.match(sw, /"\.\/sync\.js\?v=11"/);
+  assert.match(sw, /redes-com-paco-v12/);
+  assert.match(sw, /"\.\/sync\.js\?v=12"/);
   assert.match(sw, /url\.origin !== self\.location\.origin/);
 });
 

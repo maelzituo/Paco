@@ -41,7 +41,8 @@
   const MAX_STATE_JSON_CHARS = 240000;
   const SYNCABLE_FIELDS = [
     "version", "name", "xp", "streak", "lastStudy", "completed",
-    "quizBest", "review", "certificates", "missions", "dailyCaps", "calibration"
+    "quizBest", "review", "certificates", "missions", "dailyCaps", "calibration",
+    "iosDone", "scenarioDone"
   ];
   const FIRESTORE_FIELDS = [
     "schema", "state_json", "state_version", "revision",
@@ -178,6 +179,12 @@
     out.completed = {};
     for (const id of Object.keys(local.completed || {})) if (local.completed[id] === true) out.completed[id] = true;
     for (const id of Object.keys(remote.completed || {})) if (remote.completed[id] === true) out.completed[id] = true;
+
+    for (const field of ["iosDone", "scenarioDone"]) {
+      out[field] = {};
+      for (const id of Object.keys(local[field] || {})) if (local[field][id] === true) out[field][id] = true;
+      for (const id of Object.keys(remote[field] || {})) if (remote[field][id] === true) out[field][id] = true;
+    }
 
     out.quizBest = {};
     for (const id of new Set([...Object.keys(local.quizBest || {}), ...Object.keys(remote.quizBest || {})])) {
