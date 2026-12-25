@@ -83,7 +83,7 @@ const ICON_PATHS={
 };
 const icon=(name)=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||""}</svg>`;
 
-/* ---------- Conteúdo: 10 módulos, 36 aulas, 126 questões ---------- */
+/* ---------- Conteúdo: 10 módulos, 41 aulas, 164 questões ---------- */
 const Q=(q,options,answer,explain)=>({q,options,answer,explain});
 const L=(id,title,icon,analogy,theory,visual,example,summary,quiz)=>({id,title,icon,analogy,theory,visual,example,summary,quiz});
 
@@ -1204,6 +1204,308 @@ const EXTRA_DIAGRAMS = {
 };
 
 
+/* ---------- Enriquecimento F2 (2026-12-25): imagens e conteúdo bom ----------
+   5 aulas novas (ACL, NAT na configuração, segurança L2, ping/IP fixo com
+   caso SIP anonimizado, syslog), diagrama em toda aula, 4ª questão nas
+   aulas que tinham 3, 3 cenários novos, flashcards/glossário/cheat sheet.
+   IDs existentes intactos; questões novas entram no fim de cada quiz. */
+const NEW_LESSONS_F2=[
+ {module:"m8",lesson:L("m8l4","ACLs: o porteiro com a lista","🚪","Eu sou o Paco, um pacotinho que chega na portaria do roteador achando que basta ter destino certo para entrar. O porteiro nem olha meu sorriso: ele abre uma lista, lê linha por linha, de cima para baixo, e a primeira linha que combina comigo decide meu destino. Se a linha diz 'permit', eu passo; se diz 'deny', volto para casa sem discussão. E o detalhe mais cruel é que, se nenhuma linha combinar comigo, existe uma última linha invisível no fim da lista que me nega do mesmo jeito. Moral da história: numa ACL, não basta estar na lista, importa em que posição da lista eu apareço.","ACL (Access Control List) é uma lista ordenada de regras permit/deny aplicada a uma interface, na entrada (in) ou na saída (out). A ACL padrão filtra só pelo IP de origem; a estendida filtra por origem, destino, protocolo e portas. O roteador testa as regras de cima para baixo, para na primeira que casa, e no fim existe um deny implícito que bloqueia tudo o que não foi permitido.",["🚪 porteiro lendo a lista de cima para baixo","🎯 padrão = só origem | estendida = origem+destino+porta","⛔ fim da lista: deny implícito invisível"],"Uma empresa quer que só a rede de atendimento 192.168.10.0/24 acesse o servidor de telefonia, e que um serviço interno só aceite registro vindo de um IP autorizado específico. Isso é trabalho de ACL: uma whitelist por IP de origem, em que quem não está explicitamente permitido cai no deny implícito, mesmo com usuário e senha corretos.","ACL é lista ordenada: a primeira regra que casa decide, e o que não casa com nada é negado pelo deny implícito. Padrão filtra origem e vai perto do destino; estendida filtra tudo e vai perto da origem.",[
+  Q("Numa ACL, um pacote casa com a regra 10 (deny) e também casaria com a regra 20 (permit). O que acontece?",["Ele é permitido, porque o permit sempre vence o deny","Ele é negado, porque a primeira regra que casa decide e a leitura para ali","Ele é permitido se a regra 20 for mais específica"],1,"A leitura é sequencial e para na primeira combinação: casou na regra 10 com deny, o pacote é descartado e a regra 20 nem é consultada. O erro comum é achar que o roteador 'pesa' as regras ou que permit tem prioridade; não tem. Por isso a ordem das linhas é parte do projeto, e regras mais específicas normalmente vêm antes das genéricas."),
+  Q("Qual wildcard mask representa a rede 192.168.10.0/24 numa ACL Cisco?",["255.255.255.0","0.0.0.0","0.0.0.255"],2,"Wildcard é o inverso da máscara de sub-rede: onde a máscara tem 255 (parte fixa), o wildcard tem 0 (confere exatamente); onde a máscara tem 0 (parte livre), o wildcard tem 255 (ignora). Para /24, máscara 255.255.255.0 vira wildcard 0.0.0.255. O erro clássico é colar a máscara normal no comando e criar uma regra que não casa com nada do que se queria."),
+  Q("Onde aplicar cada tipo de ACL, como regra geral?",["Padrão perto do destino, estendida perto da origem","Padrão perto da origem, estendida perto do destino","Tanto faz, o resultado é idêntico"],0,"A ACL padrão só enxerga a origem, então, se aplicada perto da origem, ela bloquearia aquele emissor para todos os destinos, inclusive os legítimos; perto do destino, ela barra só o acesso ao alvo protegido. A estendida enxerga destino e porta, então pode (e deve) barrar o tráfego indesejado logo na origem, economizando banda no caminho. Inverter isso é um dos erros mais cobrados em prova e mais vistos em rede real.")
+ ])},
+ {module:"m6",lesson:L("m6l7","NAT/PAT na configuração","🔀","Eu sou o Paco e moro numa rede privada, com endereço 192.168.10.25, que é como um apelido que só vale dentro do meu prédio. Quando quero sair para a internet, o roteador da portaria troca meu crachá por um endereço público de verdade, anota numa tabela quem eu sou por dentro e com qual porta saí, e só assim as respostas conseguem voltar para mim. Como somos dezenas de pacotinhos dividindo um único IP público, o que nos diferencia lá fora é o número da porta que cada um ganhou na troca. Se o porteiro esquecer de anotar a porta, a resposta volta para o prédio, mas ninguém sabe para qual apartamento entregar.","NAT traduz endereços privados em públicos. O NAT estático faz 1 para 1 fixo, o dinâmico usa um pool de IPs públicos, e o PAT (overload) permite que muitos hosts internos compartilhem um único IP público, diferenciados pela porta de origem. A configuração combina uma ACL que define quem pode traduzir com o comando ip nat inside source, marcando interfaces como inside e outside.",["🏠 inside = rede privada | 🌐 outside = internet","🔀 PAT: muitos internos, 1 IP público, portas diferentes","📋 tabela de tradução guarda o caminho de volta"],"Num escritório, 40 computadores da rede 192.168.10.0/24 acessam a internet pelo único IP público 203.0.113.2 do roteador. Cada conexão ganha uma porta externa distinta na tabela de tradução, e é essa combinação IP público + porta que permite ao roteador entregar cada resposta ao computador certo.","PAT é NAT com overload: uma ACL diz quem traduz, as interfaces são marcadas inside/outside e a tabela de tradução, com as portas, garante o retorno. Sem a palavra overload, só um host por vez usaria o IP público.",[
+  Q("O que a palavra overload faz no comando de NAT?",["Aumenta a velocidade da tradução","Desliga a ACL que define quem pode traduzir","Ativa o PAT, permitindo que vários hosts internos compartilhem o mesmo IP público usando portas diferentes"],2,"Sem overload, o NAT dinâmico tenta dar um IP público inteiro para cada host interno; com um único IP público, o primeiro host ocupa e os demais ficam sem tradução. O overload liga a tradução por porta (PAT): todos compartilham o IP e se diferenciam pela porta de origem registrada na tabela. Esquecer essa palavrinha é o erro número um de quem configura NAT pela primeira vez."),
+  Q("Na configuração, qual interface deve receber o comando ip nat inside?",["A interface voltada para a rede local (LAN)","A interface voltada para a internet (WAN)","Qualquer uma, o roteador descobre sozinho"],0,"Inside é o lado privado e outside é o lado público; o roteador usa essa marcação para saber em que sentido traduzir. Inverter os dois é um erro silencioso e cruel: os comandos são aceitos, nada traduz, e o técnico perde tempo culpando a operadora. O roteador não 'descobre' nada sozinho: quem define os lados é você."),
+  Q("Para que serve a ACL usada junto do NAT, como em 'ip nat inside source list 1 ...'?",["Para bloquear o acesso à internet","Para definir quais endereços internos têm permissão de ser traduzidos","Para escolher o IP público de saída"],1,"A ACL aqui não é firewall: ela é o critério de seleção de quem entra na tradução, por exemplo 'access-list 1 permit 192.168.10.0 0.0.0.255'. Se a rede interna não estiver permitida nessa lista, o tráfego simplesmente não é traduzido e morre no roteador, mesmo com inside, outside e overload perfeitos. Muita gente depura o NAT inteiro e esquece de olhar essa listinha.")
+ ])},
+ {module:"m8",lesson:L("m8l5","Segurança na camada 2","🛡️","Eu sou o Paco e, dentro do switch, sempre confiei que todo mundo na tomada ao lado era gente boa. Até o dia em que um pacotinho impostor se apresentou como servidor DHCP e começou a distribuir endereços errados para a rede inteira, e outro ficou gritando ARP falso para desviar o tráfego dos colegas. Foi aí que o switch ganhou seguranças de portaria: lista de MACs permitidos em cada porta, carimbo de confiança só nas portas certas e expulsão imediata de quem tenta bagunçar a eleição de raiz do STP. Na camada 2, o perigo não vem de longe: ele senta na porta do lado.","A segurança de camada 2 protege o switch contra ataques locais: port security limita quais MACs podem usar cada porta, DHCP snooping só aceita respostas DHCP de portas confiáveis, Dynamic ARP Inspection valida mensagens ARP contra a tabela do snooping, e BPDU Guard desliga portas de acesso que recebam BPDUs de STP. Cada recurso bloqueia um ataque específico, e juntos eles fecham as portas mais exploradas da LAN.",["🔒 port security: MAC certo na porta certa","🎣 DHCP snooping: só porta trust distribui IP","⚡ BPDU Guard: porta de usuário não fala STP"],"Um funcionário liga um roteador doméstico na tomada da mesa para 'melhorar o Wi-Fi'. Sem proteção, esse roteador vira um servidor DHCP rogue e passa a entregar gateway errado para os colegas. Com DHCP snooping, as respostas DHCP dele, vindas de uma porta untrust, são descartadas e a rede nem percebe a tentativa.","Port security controla quem entra pela porta, DHCP snooping controla quem distribui endereços, DAI valida o ARP e BPDU Guard protege o STP. São defesas locais contra ataques que nascem dentro da própria LAN.",[
+  Q("O que acontece quando uma porta com port security em modo violation shutdown recebe um MAC não permitido?",["A porta é desligada (err-disabled) até intervenção ou recuperação configurada","O tráfego do MAC intruso é descartado, mas a porta continua ativa para os demais","O switch apenas gera um log e deixa o tráfego passar"],0,"Shutdown é a reação mais dura: a porta entra em err-disabled e só volta com shutdown/no shutdown manual ou com errdisable recovery configurado. O comportamento de descartar só o intruso mantendo a porta viva é o restrict (que também gera log e contador), e o protect descarta em silêncio. Confundir os três modos faz o técnico esperar um comportamento e colher outro em produção."),
+  Q("No DHCP snooping, quais portas devem ser marcadas como trust?",["Todas as portas de usuários, para não atrapalhar ninguém","Nenhuma, o snooping funciona sem trust","A porta que leva ao servidor DHCP legítimo (ou ao uplink em direção a ele)"],2,"Trust é o carimbo de 'daqui pode vir resposta DHCP'. Só a porta em direção ao servidor legítimo recebe esse carimbo; todas as portas de acesso ficam untrust por padrão, e qualquer DHCP Offer/Ack vindo delas é descartado, neutralizando o servidor rogue. Marcar porta de usuário como trust anula a proteção exatamente onde o ataque nasce."),
+  Q("Para que serve o BPDU Guard combinado com PortFast?",["Para acelerar o DHCP nas portas de acesso","Para desligar a porta de acesso se ela receber um BPDU, impedindo que um switch não autorizado bagunce o STP","Para limitar a quantidade de MACs por porta"],1,"PortFast faz a porta de usuário subir direto para forwarding, sem esperar o STP, o que é ótimo para PC e péssimo se alguém ligar um switch ali. O BPDU Guard é o cinto de segurança: se chegar um BPDU numa porta que deveria ser só de usuário final, a porta é desligada na hora. Limitar MACs é trabalho do port security, não do BPDU Guard.")
+ ])},
+ {module:"m9",lesson:L("m9l5","Ping que mente: host inacessível e IP fixo","📞","Eu sou o Paco e um dia tentei visitar o endereço autorizado da rede, mas quem me respondeu na porta fui eu mesmo, com um recado estranho: 'host de destino inacessível'. Ninguém do outro lado falou comigo; minha própria máquina percebeu que o destino não existia na rede local e me devolveu o aviso assinado com o meu próprio IP. Aprendi que nem toda resposta de ping é resposta do destino, e que as estatísticas podem contar esse recado como 'recebido', maquiando uma perda total. Ler quem assinou a resposta vale mais do que contar quantas respostas chegaram.","No ping do Windows, 'Resposta de <seu próprio IP>: Host de destino inacessível' significa que a sua máquina não conseguiu entregar o pacote na rede local, geralmente porque o ARP para o destino ficou sem resposta: o IP não existe ou não está ativo naquele segmento. É diferente de timeout (ninguém respondeu nada) e de uma resposta real, que vem do IP de destino e traz TTL. As estatísticas contam o ICMP de erro como pacote recebido, então '0% de perda' pode esconder 100% de fracasso.",["🪞 resposta assinada pelo seu próprio IP = você falando sozinho","⏱️ timeout = silêncio total | ✅ TTL = resposta real do destino","📊 estatística conta erro ICMP como 'recebido'"],"Um softphone SIP de atendimento só registrava a partir de um IP autorizado da rede 192.168.10.0/24, o final .50, por whitelist de origem no servidor. O PC estava com o IP .49, então o ramal não registrava mesmo com usuário e senha certos. O diagnóstico foi conferir o ipconfig, pingar o .50 para ver se estava livre (host inacessível vindo do próprio PC), assumir o .50 como IP fixo e reabrir o softphone, que registrou na hora.","Quem assina a resposta do ping conta a história: seu próprio IP com 'host inacessível' é o destino ausente na rede local, não uma resposta dele. E serviço com whitelist de origem só aceita registro vindo do IP autorizado, por mais certa que esteja a senha.",[
+  Q("O ping retorna 'Resposta de 192.168.10.49: Host de destino inacessível' ao pingar 192.168.10.50, sendo .49 o IP da sua própria máquina. O que isso significa?",["O host .50 respondeu recusando a conexão","A sua própria máquina avisou que não conseguiu alcançar o .50 na rede local, provavelmente porque o ARP não teve resposta e o IP está livre ou inativo","O roteador bloqueou o ping por firewall"],1,"Quem assinou a resposta foi o seu próprio IP, ou seja, foi a sua máquina falando consigo mesma: ela tentou resolver o MAC do .50 via ARP, ninguém respondeu, e ela gerou o ICMP 'host inacessível' localmente. Isso indica destino ausente naquele segmento, e não uma recusa do destino. O erro comum é ler 'Resposta de' e concluir que o host está vivo."),
+  Q("As estatísticas mostram 4 enviados, 4 recebidos e 0% de perda, mas todas as respostas foram 'host de destino inacessível'. Qual é a leitura correta?",["A conexão está perfeita, 0% de perda","Houve perda parcial, mas aceitável","Nenhum pacote chegou ao destino: o Windows contou os ICMP de erro como 'recebidos', maquiando o fracasso total"],2,"O contador de recebidos soma qualquer resposta ICMP, inclusive mensagens de erro geradas pela própria máquina. Resultado: 0% de perda no papel e 100% de fracasso na prática. Quem lê só a estatística final é enganado; é preciso ler o corpo das respostas e quem as assinou. Resposta de verdade vem do IP de destino e traz tempo e TTL."),
+  Q("Um softphone SIP não registra, mesmo com usuário e senha conferidos, num serviço que só aceita registro de um IP autorizado. Qual é a verificação mais provável de resolver?",["Conferir no ipconfig se o PC está realmente com o IP autorizado; se estiver com outro, testar se o autorizado está livre e assumi-lo","Trocar a senha do ramal várias vezes até registrar","Reinstalar o softphone em outro computador qualquer da rede"],0,"Whitelist por IP de origem é uma ACL no servidor: se o registro não vem do IP autorizado, ele é descartado antes mesmo de a senha ser avaliada, então trocar senha não muda nada. O caminho é conferir o IP atual no ipconfig, pingar o IP autorizado para confirmar que está livre, configurar esse IP fixo no PC e reabrir o softphone. Reinstalar em outro PC só repetiria o problema com outro IP não autorizado.")
+ ])},
+ {module:"m10",lesson:L("m10l5","Syslog: o diário de bordo da rede","📓","Eu sou o Paco e, por muito tempo, achei que quando algo quebrava na rede, ninguém tinha visto nada. Até descobrir o diário de bordo que o roteador escreve sem parar: cada interface que cai, cada login, cada erro ganha uma linha com data, hora e um carimbo de gravidade. Algumas linhas são só fofoca de rotina, outras são grito de emergência, e o número da severidade me diz qual é qual, com a pegadinha de que número menor significa problema maior. Quem sabe ler esse diário não adivinha o que aconteceu: reconstrói a cena com evidência e horário.","Syslog é o sistema de registro de eventos dos equipamentos de rede. Cada mensagem traz timestamp, facility (a origem, como LINK ou SYS), severidade de 0 a 7 e um mnemônico que resume o evento. As mensagens podem ir para o console, para um buffer interno ou para um servidor syslog central, onde viram evidência histórica para troubleshooting e auditoria.",["🕐 timestamp + facility + severidade + mnemônico","🚨 severidade 0 = emergência | 7 = debug","🗄️ console, buffer ou servidor central"],"Às 14h03 os usuários reclamam que a internet caiu. No servidor syslog, a linha das 14h01 mostra a interface WAN mudando para down com severidade 3, e às 14h02 um aviso de perda de rota. Em vez de chutar, o técnico já sabe quando começou, o que caiu primeiro e onde investigar, mesmo que o equipamento já tenha voltado ao normal.","Syslog registra cada evento com horário, origem e severidade de 0 (emergência) a 7 (debug). Guardar esses registros num servidor central transforma troubleshooting em leitura de evidência, não em adivinhação.",[
+  Q("Numa mensagem syslog, o que significa uma severidade 0 comparada a uma severidade 7?",["Severidade 0 é a mais grave (emergência) e 7 é a menos grave (debug): número menor, problema maior","Severidade 7 é a mais grave, porque o número é maior","As duas têm a mesma gravidade, muda só a origem"],0,"A escala é invertida em relação à intuição: 0 é emergência, o sistema inutilizável, e 7 é debug, detalhe fino para diagnóstico. Quem lê achando que número maior é pior vai ignorar justamente os gritos de socorro. Um truque de memória em inglês ajuda: Every Awesome Cisco Engineer Will Need Ice-cream Daily, para Emergency, Alert, Critical, Error, Warning, Notification, Informational e Debug."),
+  Q("Qual é a vantagem de enviar os logs para um servidor syslog central em vez de guardar só no buffer do equipamento?",["O buffer guarda mais mensagens que o servidor","O histórico sobrevive a reboot do equipamento, pode ser consultado depois e reúne os eventos de vários dispositivos num lugar só","O servidor deixa o equipamento mais rápido"],1,"Buffer é memória volátil e pequena: reiniciou, perdeu; encheu, sobrescreveu o começo da história justamente quando ela importava. O servidor central guarda o histórico com retenção, permite correlacionar eventos de vários equipamentos pela linha do tempo e serve como evidência mesmo se o dispositivo morrer. Velocidade do equipamento não tem relação com isso."),
+  Q("Numa mensagem como '%LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down', o que o número 3 indica?",["A facility do evento","A quantidade de vezes que o evento ocorreu","A severidade do evento, neste caso Error"],2,"O formato é %FACILITY-SEVERIDADE-MNEMÔNICO: LINK é a facility (a origem, o subsistema de enlace), 3 é a severidade (Error) e UPDOWN é o mnemônico que resume o evento. Ler a mensagem nessa ordem permite bater o olho e saber quem falou, quão grave é e o que aconteceu, antes mesmo de ler o texto completo.")
+ ])}
+];
+const NEW_DEEPENING_F2={
+ m8l4:{theory:"A ACL padrão é a mais simples e a mais limitada: ela só conhece o IP de origem do pacote. As numeradas padrão usam os intervalos 1-99 e 1300-1999, enquanto as estendidas usam 100-199 e 2000-2699; já as nomeadas, criadas com 'ip access-list standard NOME' ou 'ip access-list extended NOME', são mais legíveis, permitem editar e remover linhas individuais e são o padrão recomendado em produção. A estendida enxerga origem, destino, protocolo e portas, o que permite regras finas como 'permit tcp 192.168.10.0 0.0.0.255 host 192.168.20.10 eq 443'. Em qualquer tipo, a lógica é a mesma: leitura de cima para baixo, primeira combinação decide, e um deny implícito invisível fecha a lista. Para liberar um host específico, usa-se 'host 192.168.10.50' ou o wildcard 0.0.0.0; para liberar todo mundo, 'any', equivalente a 0.0.0.0 255.255.255.255.\n\nCriar a ACL não basta: ela só passa a valer quando aplicada a uma interface com 'ip access-group NOME in' ou 'out', e só pode existir uma ACL por interface, por direção e por protocolo. A escolha do ponto de aplicação segue a regra de ouro: padrão perto do destino, porque ela só filtra origem e bloquear cedo demais derrubaria tráfego legítimo para outros destinos; estendida perto da origem, porque ela já sabe o destino e a porta, então descarta o lixo na entrada e poupa banda. Um caso clássico de whitelist é o serviço que só aceita registro ou conexão vinda de um IP de origem autorizado: quem vem de outro IP é descartado pela ACL antes de qualquer autenticação, o que explica o sintoma 'senha certa, mas não conecta'. Para depurar, 'show access-lists' mostra as regras e os contadores de matches, que revelam exatamente qual linha está pegando o tráfego, e 'show ip interface' confirma onde a ACL está aplicada.",deep:[["Wildcard sem medo","Wildcard é o inverso da máscara: 0 significa 'confere este octeto' e 255 significa 'ignora'. Rede /24 vira 0.0.0.255, host único vira 0.0.0.0 (ou a palavra host) e 'any' equivale a 0.0.0.0 255.255.255.255. Trocar máscara por wildcard é o erro que faz a regra não casar com nada."],["Ordem é projeto","A primeira regra que casa decide e encerra a leitura. Regras específicas vêm antes das genéricas, e um 'deny' amplo no topo pode sombrear todos os 'permit' abaixo dele. Ao inserir regra nova numa ACL nomeada, use números de sequência para colocá-la na posição certa, não só no fim."],["Deny implícito","No fim de toda ACL existe um 'deny any' invisível. Se você criar uma ACL só com denies e aplicá-la, bloqueia tudo, inclusive o que queria deixar passar. Toda ACL de bloqueio precisa dos permits do tráfego legítimo, ou do 'permit any' consciente no fim."],["Contadores contam a verdade","'Show access-lists' exibe quantos pacotes casaram com cada linha. Se o contador da linha esperada está zerado e o do deny final cresce, o tráfego está caindo no fim da lista: ou a regra está errada, ou está na posição errada, ou a ACL está aplicada na interface ou direção errada."]],mistake:"Criar a ACL e esquecer de aplicá-la com ip access-group, ou aplicar na direção trocada (in em vez de out). A lista existe, parece certa no show, mas não filtra nada, e o técnico conclui que 'ACL não funciona'. Outro clássico: montar uma ACL só de deny para bloquear um host e derrubar a rede inteira no deny implícito.",practice:"Num laboratório, crie uma ACL nomeada estendida chamada PROTEGE-SERVIDOR permitindo TCP da rede 192.168.10.0/24 para o host 192.168.20.10 na porta 443 e negando o restante para esse servidor com log. Aplique na interface de entrada do roteador com 'ip access-group PROTEGE-SERVIDOR in'. Gere tráfego permitido e proibido, depois rode 'show access-lists' e confira os contadores de cada linha, explicando por que cada pacote caiu onde caiu.",extra:Q("Uma ACL aplicada tem apenas a linha 'deny host 192.168.10.66' e, depois de aplicada, toda a rede perdeu acesso ao destino. Por quê?",["Porque deny de host bloqueia a rede inteira automaticamente","Porque o restante do tráfego não casa com nenhuma linha e cai no deny implícito no fim da ACL","Porque ACL padrão não pode ser aplicada em interface"],1,"A linha nega só o host .66, mas todos os outros pacotes não casam com nenhuma regra e encontram o deny implícito invisível no fim. Faltou um 'permit any' depois do deny para liberar o restante. É o erro mais comum de quem monta ACL pensando só em quem bloquear e esquece que a lista precisa dizer também quem pode passar.")},
+ m6l7:{theory:"Existem três sabores de NAT. O estático cria um mapeamento fixo de 1 para 1 entre um IP interno e um IP público, ideal para servidores que precisam ser alcançados de fora, com comandos como 'ip nat inside source static 192.168.10.10 203.0.113.10'. O dinâmico usa um pool de IPs públicos e entrega um endereço inteiro para cada host interno enquanto dura a sessão. O PAT, também chamado de NAT overload, é o que vive em praticamente todo escritório e residência: muitos hosts internos compartilham um único IP público, e a diferenciação é feita pela porta de origem, que o roteador reescreve e registra na tabela de tradução. É por isso que 40 computadores navegam ao mesmo tempo atrás de um único endereço público como 203.0.113.2.\n\nA configuração do PAT segue uma receita de quatro ingredientes: marcar a interface da LAN com 'ip nat inside', marcar a interface da WAN com 'ip nat outside', criar uma ACL padrão permitindo a rede interna que pode traduzir, por exemplo 'access-list 1 permit 192.168.10.0 0.0.0.255', e amarrar tudo com 'ip nat inside source list 1 interface GigabitEthernet0/1 overload', usando a interface de saída quando o IP público é dinâmico. A tabela de tradução guarda, para cada fluxo, o endereço interno local, o interno global (IP público mais porta) e o destino, e é ela que permite entregar cada resposta ao host certo. Para depurar, 'show ip nat translations' mostra os mapeamentos ativos, 'show ip nat statistics' mostra contadores e a configuração resumida, e 'clear ip nat translation *' limpa a tabela quando é preciso forçar renegociação.",deep:[["Inside e outside","Inside é o lado privado, outside é o lado público. O roteador traduz na ida do inside para o outside e desfaz na volta. Inverter as marcações é um erro silencioso: os comandos são aceitos, mas nenhuma tradução acontece e a rede fica sem internet."],["A ACL do NAT não é firewall","A lista ligada ao comando ip nat inside source define quem pode ser traduzido. Se a rede interna não estiver permitida nela, o tráfego morre sem tradução, mesmo com todo o resto certo. Sempre confira essa ACL ao depurar um NAT que 'não funciona'."],["Overload é o PAT","Sem a palavra overload, cada host interno consome um IP público inteiro; com um único IP público, só o primeiro host navega. Com overload, todos compartilham o IP e se diferenciam pela porta registrada na tabela de tradução."],["Lendo a tabela","Em 'show ip nat translations', compare Inside local (o IP privado real) com Inside global (o IP público e a porta vistos de fora). Se a tabela está vazia com usuários tentando navegar, o problema está antes: ACL, inside/outside ou rota padrão."]],mistake:"Esquecer a palavra overload e deixar só o primeiro computador da rede navegar, ou inverter ip nat inside e ip nat outside. Nos dois casos a configuração 'parece' completa, e o sintoma engana: um host funciona ou nenhum funciona, sem mensagem de erro apontando a causa.",practice:"Configure o PAT completo num roteador de laboratório: LAN 192.168.10.0/24 na GigabitEthernet0/0 com ip nat inside, WAN com o IP público 203.0.113.2 na GigabitEthernet0/1 com ip nat outside, access-list 1 permitindo a rede interna e o comando 'ip nat inside source list 1 interface GigabitEthernet0/1 overload'. Gere tráfego de dois hosts internos, rode 'show ip nat translations' e identifique como o mesmo IP público aparece com portas diferentes para cada host. Depois remova o overload e observe o que muda.",extra:Q("Num escritório com PAT, só o primeiro computador que abre o navegador consegue acessar a internet; os demais não. Qual é a causa mais provável?",["Faltou a palavra overload, então o único IP público fica ocupado por um host e os outros não têm endereço para traduzir","A ACL do NAT permite só um host por vez","O servidor DHCP está distribuindo IPs repetidos"],0,"Sem overload, o NAT dinâmico entrega o IP público inteiro ao primeiro host, e não sobra endereço para os demais. Com overload, o PAT compartilha o IP usando portas diferentes e todos navegam. A ACL define quem pode traduzir, mas não limita a um host por vez, e IPs repetidos gerariam conflito local, não esse sintoma ordenado de 'só o primeiro navega'.")},
+ m8l5:{theory:"O port security é o controle de identidade física da porta: ele limita quantos MACs podem aparecer nela e quais são aceitos, com 'switchport port-security maximum' e endereços configurados manualmente ou aprendidos com sticky, que grava o MAC aprendido na configuração. Quando um MAC não autorizado aparece, a reação depende do modo de violação: protect descarta o tráfego do intruso em silêncio, restrict descarta e gera log e contador, e shutdown, o padrão, desliga a porta em err-disabled até intervenção. É a defesa contra alguém ligar um equipamento qualquer, ou um switch clandestino, numa tomada da rede. Já o DHCP snooping ataca outro clássico: ele classifica as portas em trust, por onde podem vir respostas DHCP legítimas, e untrust, onde qualquer DHCP Offer ou Ack é descartado, neutralizando o servidor DHCP rogue. De quebra, o snooping monta uma tabela de vínculos com IP, MAC, porta e VLAN de cada cliente legítimo.\n\nEssa tabela alimenta o Dynamic ARP Inspection, o DAI, que valida cada mensagem ARP recebida em portas untrust comparando IP e MAC anunciados com o vínculo conhecido; ARP forjado, típico de ataque man-in-the-middle por ARP spoofing, é descartado e registrado. Fechando o conjunto, o PortFast faz portas de acesso subirem direto para forwarding, sem esperar os timers do STP, o que é ótimo para estações e perigoso se um switch for ligado ali; o BPDU Guard é a proteção correspondente, desligando a porta se ela receber um BPDU, sinal de que há um switch não autorizado tentando participar da eleição de raiz. Para operar, os comandos de verificação são 'show port-security interface', 'show ip dhcp snooping binding', 'show ip arp inspection' e 'show spanning-tree summary', além dos logs de violação que cada recurso gera.",deep:[["Sticky com cuidado","O sticky aprende o primeiro MAC e o fixa na configuração, o que é prático, mas trava a porta para aquele equipamento: trocar o PC de mesa exige limpar o MAC aprendido. Em ambientes com muita rotatividade, maximum maior ou envelhecimento (aging) evitam chamados desnecessários."],["Trust é exceção","No DHCP snooping e no DAI, trust vai só nas portas de uplink e em direção aos servidores legítimos. Porta de usuário é untrust por padrão, e é exatamente essa assimetria que bloqueia o rogue: resposta DHCP ou ARP forjado vindo de porta comum não passa."],["Cada um bloqueia um ataque","Port security barra equipamento não autorizado na porta; DHCP snooping barra servidor DHCP falso; DAI barra ARP forjado e o man-in-the-middle dele; BPDU Guard barra switch clandestino bagunçando o STP. Nenhum substitui o outro, eles se complementam."],["Err-disabled não é defeito","Porta desligada por violação de port security ou BPDU Guard aparece como err-disabled e não volta sozinha, salvo com errdisable recovery configurado. Antes de reativar com shutdown/no shutdown, descubra o que foi ligado ali, ou a porta cai de novo no minuto seguinte."]],mistake:"Ativar DHCP snooping e esquecer de marcar a porta do servidor legítimo como trust, derrubando a distribuição de IPs da rede inteira, ou ligar PortFast em porta de uplink sem BPDU Guard. Segurança de camada 2 mal aplicada vira a própria causa do incidente.",practice:"Num switch de laboratório, configure uma porta de acesso com port security maximum 1, sticky e violation restrict; conecte um PC, confira com 'show port-security interface' o MAC aprendido, depois troque o equipamento e observe o log de violação. Em seguida ative o DHCP snooping na VLAN, marque só o uplink como trust, ligue um roteador doméstico numa porta de acesso e verifique, com 'show ip dhcp snooping binding' e os logs, que as respostas dele foram descartadas.",extra:Q("Um funcionário ligou um roteador doméstico na rede e alguns colegas passaram a receber gateway errado. Qual recurso teria impedido isso na origem?",["Port security com maximum 2","BPDU Guard na porta do funcionário","DHCP snooping, descartando as respostas DHCP vindas da porta untrust do funcionário"],2,"O problema é um servidor DHCP rogue distribuindo configuração errada, e quem bloqueia isso é o DHCP snooping: respostas DHCP só são aceitas de portas trust, e a porta do funcionário é untrust, então os Offers dele são descartados. Port security limitaria MACs, mas o roteador poderia ser o único MAC da porta e mesmo assim envenenar a rede; BPDU Guard trata de STP, não de DHCP.")},
+ m9l5:{theory:"O ping do Windows tem três desfechos que precisam ser lidos com calma. Na resposta real, quem assina é o IP de destino e a linha traz tempo em milissegundos e TTL, provando que o pacote foi e voltou. No timeout, ninguém responde nada dentro do prazo, o que pode significar destino desligado, firewall descartando ICMP ou rota quebrada no caminho. E no 'host de destino inacessível' assinado pelo seu próprio IP, a história é outra: a sua máquina tentou entregar o pacote na rede local, precisou do MAC do destino, mandou um ARP perguntando quem tem aquele IP e ninguém respondeu; sem MAC, ela mesma gera o ICMP de erro e assina com o próprio endereço. Ou seja, o destino não recusou nada: ele simplesmente não existe ou não está ativo naquele segmento. A pegadinha final está nas estatísticas, que contam esse ICMP de erro como pacote recebido, exibindo 0% de perda numa comunicação que fracassou por completo.\n\nEsse diagnóstico fino é a ferramenta certa para lidar com IP fixo. Antes de assumir manualmente um endereço, pingue o IP pretendido: 'host inacessível' vindo da sua própria máquina é um bom sinal de que ele está livre naquele segmento, enquanto uma resposta real com TTL denuncia que já existe dono, e assumir mesmo assim criaria conflito de IP, com dois equipamentos disputando o mesmo endereço e derrubando um ao outro de forma intermitente. Sempre que possível, prefira reserva no DHCP, que entrega sempre o mesmo IP ao mesmo MAC sem risco de colisão com a faixa dinâmica; IP fixo manual exige documentar o endereço fora do pool ou reservado. O caso clássico que junta tudo é o serviço com whitelist de origem, como um softphone SIP que só registra a partir de um IP autorizado: o PC estava com outro endereço, o registro era descartado pela ACL do servidor antes da senha ser avaliada, e a solução foi conferir o ipconfig, testar o IP autorizado com ping, assumi-lo e reabrir o softphone.",deep:[["Quem assinou a resposta","Leia o IP depois de 'Resposta de'. Se for o seu próprio endereço, foi a sua máquina falando sozinha por falha local de entrega, geralmente ARP sem resposta. Se for o IP de destino com TTL, houve comunicação real de ida e volta."],["Estatística que maquia","O contador de recebidos soma respostas ICMP de erro, então '0% de perda' pode esconder fracasso total. Nunca conclua pelo resumo: leia o corpo das quatro respostas e quem assinou cada uma."],["Testar antes de assumir","Pingar o IP pretendido antes de configurá-lo evita conflito: host inacessível sugere endereço livre no segmento; resposta com TTL prova que há dono. Depois de assumir, um ping para o gateway e um arp -a ajudam a confirmar que a rede enxerga o novo endereço."],["Whitelist não é senha","Serviço que só aceita origem autorizada descarta a tentativa antes da autenticação. Usuário e senha certos com IP errado produzem o sintoma enganoso de 'não registra', e a correção é de rede, não de credencial."]],mistake:"Ler 'Resposta de' e as estatísticas de 0% de perda e concluir que o host está vivo, quando quem respondeu foi a própria máquina com host inacessível. O outro erro irmão é assumir um IP fixo sem testar se está livre e criar um conflito que derruba dois equipamentos de forma intermitente e difícil de rastrear.",practice:"Na rede 192.168.10.0/24, rode ipconfig e anote seu IP atual. Pingue um endereço sabidamente livre, como 192.168.10.50 se ninguém o usa, e observe o 'host de destino inacessível' assinado pelo seu próprio IP e as estatísticas mostrando 0% de perda. Depois pingue o gateway e compare a resposta real com TTL. Por fim, rode arp -a e veja quais MACs sua máquina conhece, ligando a ausência do .50 na tabela à falha de ARP que gerou o erro.",extra:Q("Ao pingar 192.168.10.50 a partir do PC 192.168.10.49, as quatro respostas são 'Resposta de 192.168.10.49: Host de destino inacessível' e a estatística mostra 0% de perda. Qual conclusão está certa?",["O host .50 está ativo e respondendo rápido","Há perda parcial disfarçada pelo TTL","O .50 não respondeu nada: a própria máquina gerou o erro por não resolver o ARP, e a estatística contou os erros como recebidos"],2,"Quem assinou foi o .49, o próprio PC, então o .50 não participou da conversa: o ARP ficou sem resposta, o destino está ausente ou inativo no segmento e o Windows contou os ICMP de erro como recebidos, gerando o 0% de perda enganoso. Resposta de host ativo viria assinada pelo .50 e traria tempo e TTL.")},
+ m10l5:{theory:"Cada mensagem syslog segue um formato que, depois de aprendido, se lê de relance: timestamp, facility, severidade e mnemônico, como em '%LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down'. A facility indica o subsistema que gerou o evento, como LINK para enlaces, SYS para o sistema, OSPF para o protocolo de roteamento ou SEC_LOGIN para acessos. A severidade vai de 0 a 7 na escala invertida que todo profissional precisa decorar: 0 Emergency, 1 Alert, 2 Critical, 3 Error, 4 Warning, 5 Notification, 6 Informational e 7 Debug, com o truque de memória em inglês 'Every Awesome Cisco Engineer Will Need Ice-cream Daily'. O mnemônico resume o evento em uma palavra, e o texto que segue traz o detalhe. Número menor significa problema maior, e filtrar por severidade é como separar o grito de socorro da conversa de rotina.\n\nAs mensagens podem ir para três destinos principais: o console, útil em bancada mas barulhento em produção; o buffer interno, consultável com 'show logging' mas volátil e limitado, perdendo tudo no reboot e sobrescrevendo o passado quando enche; e um servidor syslog central, configurado com 'logging host' e o nível desejado com 'logging trap', que guarda o histórico de todos os equipamentos com retenção e permite reconstruir incidentes pela linha do tempo mesmo depois que o equipamento voltou ao normal ou morreu. É esse registro que transforma troubleshooting em leitura de evidência: em vez de perguntar 'o que aconteceu?', o técnico lê quando a interface caiu, qual evento veio primeiro e o que mudou logo antes, correlacionando equipamentos diferentes pelo relógio. Para isso funcionar, o relógio dos dispositivos precisa estar sincronizado, normalmente via NTP, ou a linha do tempo vira ficção.",deep:[["Escala invertida","Severidade 0 é emergência e 7 é debug: quanto menor o número, maior o problema. Ao configurar o nível enviado ao servidor, você escolhe o teto de detalhe: 'logging trap warnings' manda de 0 a 4 e descarta o ruído informacional."],["Facility é a origem","LINK, SYS, OSPF, SEC_LOGIN: a facility diz qual subsistema falou. Filtrar logs por facility é o atalho para achar, por exemplo, só os eventos de login ou só os de roteamento no meio de milhares de linhas."],["Buffer não é arquivo","O buffer interno some no reboot e sobrescreve as mensagens antigas quando enche, justamente apagando o começo do incidente. Histórico de verdade mora no servidor syslog central, com retenção e backup."],["Relógio é evidência","Log sem horário confiável não prova sequência de eventos. Sincronize os equipamentos com NTP e ative timestamps detalhados com 'service timestamps log datetime msec' para correlacionar o que aconteceu em vários dispositivos."]],mistake:"Guardar log só no buffer do equipamento e descobrir, depois do reboot que 'resolveu' o problema, que toda a evidência do incidente evaporou junto. O erro irmão é ler a severidade ao contrário e tratar um nível 0 como detalhe menor.",practice:"Num roteador de laboratório, ative 'service timestamps log datetime msec', configure 'logging buffered 64000' e derrube e levante uma interface com shutdown e no shutdown. Rode 'show logging' e identifique nas mensagens geradas o timestamp, a facility, a severidade e o mnemônico de cada linha. Depois configure um servidor syslog com 'logging host' e 'logging trap informational', repita o teste e confirme as mesmas mensagens chegando ao servidor.",extra:Q("Depois de um reboot que normalizou o equipamento, o técnico roda 'show logging' e não encontra nada do incidente da madrugada. Por quê?",["As mensagens estavam só no buffer interno, que é volátil e foi apagado no reboot; sem servidor syslog central, o histórico se perdeu","O syslog só registra eventos durante o horário comercial","A severidade dos eventos era alta demais para ser registrada"],0,"O buffer é memória volátil: reiniciou, apagou, e ainda por cima ele sobrescreve mensagens antigas quando enche. Sem envio para um servidor syslog central, não existe histórico do incidente para analisar. Severidade alta, aliás, é justamente a que mais é registrada, não o contrário.")}
+};
+const NEW_CHECKPOINTS_F2={
+ m8l4:Q("Pause e lembre: um pacote casa com um deny na regra 10 e casaria com um permit na regra 20. O que acontece?",["Ele passa, porque o permit mais abaixo salva","Ele é barrado: a primeira regra que casa decide, e a leitura para ali","O roteador soma as duas regras e decide pela maioria"],1,"ACL é lida de cima para baixo e a primeira regra que casa decide. E o pacote que não casa com nenhuma cai no deny implícito do fim da lista."),
+ m6l7:Q("Pause e lembre: o que a palavra overload muda no NAT?",["Permite vários PCs da LAN dividirem um único IP público, separados pela porta","Aumenta a velocidade da interface outside","Dispensa a ACL que define quem traduz"],0,"Sem overload, um IP público atende um PC só. Com overload (PAT), a porta diferencia cada conversa na tabela de tradução."),
+ m8l5:Q("Pause e lembre: qual recurso bloqueia o servidor DHCP falso numa porta de usuário?",["Dynamic ARP Inspection","DHCP snooping, com portas trust só onde o servidor legítimo mora","PortFast"],1,"DHCP snooping só aceita respostas DHCP de portas trust. O DAI valida o ARP usando a tabela que o snooping montou."),
+ m9l5:Q("Pause e lembre: o ping mostra 0% de perda, mas quem respondeu foi o seu próprio IP dizendo 'host inacessível'. O destino existe?",["Sim, respondeu rápido demais para ver","Não: ninguém mora naquele IP; quem avisou foi a sua própria máquina","Sim, mas está com o firewall ligado"],1,"A estatística conta o ICMP de erro como resposta recebida. A assinatura importa: resposta do seu próprio IP = destino vazio na rede local."),
+ m10l5:Q("Pause e lembre: severidade 2 e severidade 6 no syslog — qual pede ação imediata?",["A 6, porque o número é maior","A 2: quanto menor o número, maior o incêndio","As duas são iguais, muda só a facility"],1,"Severidade vai de 0 (emergência) a 7 (debug). Número menor, problema maior.")
+};
+
+const NEW_TROUBLE_F2=[
+ {id:"ts5",title:"Softphone SIP não registra: o IP de origem autorizado",lesson:"m9l5",intro:"O softphone SIP do atendimento não registra, mesmo com usuário e senha conferidos e corretos. A internet navega, a rede local responde e outros sistemas internos abrem normalmente. O supervisor avisa: o servidor SIP só aceita registro vindo de um IP de origem autorizado, uma espécie de lista VIP na porta — quem chega de outro endereço nem é ouvido, por mais certa que esteja a senha.",steps:[
+   {prompt:"Antes de mexer em qualquer configuração, qual é a primeira conferência que separa 'problema de senha' de 'problema de origem'?",options:[
+     {text:"Reinstalar o softphone e digitar usuário e senha de novo, com calma",feedback:"Tentador, mas inútil aqui: a senha já foi conferida e o sintoma combina com bloqueio por origem. Reinstalar não muda o endereço de onde você chega, e troubleshooting bom testa a hipótese mais provável antes de repetir o que já foi verificado.",good:false},
+     {text:"Rodar ipconfig, anotar o IPv4 atual da máquina e comparar com o IP autorizado que o supervisor informou",feedback:"Isso. O ipconfig mostra de onde você está chegando: a máquina está em 192.168.10.49, mas o IP autorizado no servidor SIP é 192.168.10.50. É como ter a senha certa da festa, mas estar na porta errada: a whitelist/ACL do servidor só escuta quem vem do .50, então o registro nem começa. Método: confirme primeiro a sua identidade na rede (IP atual) e compare com a identidade esperada, antes de culpar credenciais.",good:true},
+     {text:"Desligar o firewall do Windows e o antivírus para 'liberar' o registro",feedback:"Perigoso e sem fundamento: a rede local e a internet funcionam, e nada indica bloqueio local. Desligar proteções no escuro cria um problema de segurança sem testar hipótese nenhuma — e o servidor continuaria ignorando um IP não autorizado.",good:false}]},
+   {prompt:"Você pinga o IP autorizado, 192.168.10.50, para saber se ele está livre. O resultado mostra respostas de 'Host de destino inacessível' vindas de 192.168.10.49, e as estatísticas dizem 0% de perda. Como interpretar?",options:[
+     {text:"0% de perda significa que o .50 respondeu e está ocupado por outra máquina; não dá para usar",feedback:"Essa é a armadilha clássica do ping. As estatísticas contam respostas recebidas, mas quem respondeu não foi o .50: foi a sua própria máquina (.49) avisando que não encontrou o destino. Ler só a porcentagem sem olhar QUEM respondeu leva à conclusão oposta da realidade.",good:false},
+     {text:"O .50 está ocupado, porque qualquer resposta ao ping prova que há um host vivo naquele endereço",feedback:"Não: nem toda 'resposta' vem do destino. 'Host de destino inacessível' é um aviso de erro (ICMP) gerado por quem tentou entregar e falhou — neste caso, o seu próprio PC. Resposta de verdade de um host vivo vem com tempo em ms e TTL, por exemplo 'Resposta de 192.168.10.50: bytes=32 tempo=1ms TTL=128'.",good:false},
+     {text:"Quem respondeu foi o meu próprio PC (.49) dizendo que o destino está inacessível: o .50 está livre. Se viesse resposta real com TTL, estaria ocupado e eu não deveria assumir o endereço",feedback:"Leitura perfeita, e é o coração deste cenário. O ping fez ARP procurando o dono do .50, ninguém respondeu, e a própria máquina gerou o 'host de destino inacessível' — por isso as estatísticas mostram 0% de perda mesmo sem existir host lá. IP livre confirmado. Se a resposta fosse real, com TTL, significaria outra máquina usando o .50: assumir o endereço causaria conflito de IP e derrubaria os dois. Método: no ping, sempre confira quem respondeu, não só a estatística final.",good:true}]},
+   {prompt:"O .50 está livre e é o IP autorizado. Qual é o fechamento correto do atendimento?",options:[
+     {text:"Configurar IP fixo 192.168.10.50 na máquina, mantendo a mesma máscara, gateway e DNS que o ipconfig mostrou, reabrir o softphone para ele registrar do novo endereço e avisar/registrar a mudança para a equipe",feedback:"Fechamento completo. Trocar só o endereço e manter máscara, gateway e DNS evita criar um segundo problema (sem gateway, some a internet; sem DNS, somem os nomes). Reabrir o softphone força um novo registro já partindo do .50 autorizado. E registrar/avisar importa: IP fixo assumido sem documentação vira o mistério do próximo técnico — alguém pode entregar esse endereço a outra máquina e gerar conflito. Troubleshooting profissional termina com o serviço funcionando e a mudança documentada.",good:true},
+     {text:"Colocar o IP .50 e deixar máscara, gateway e DNS em branco ou automáticos, porque o que importa é só o endereço",feedback:"Meio conserto que vira outro chamado: sem gateway correto a máquina não sai da rede local, e sem DNS ela não resolve nomes. Ao fixar IP manualmente, você assume a responsabilidade por todos os campos que o DHCP entregava juntos — copie máscara, gateway e DNS do ipconfig.",good:false},
+     {text:"Pedir ao supervisor para liberar também o .49 na whitelist, assim ninguém precisa mudar nada",feedback:"Até poderia funcionar um dia, mas inverte a lógica: a whitelist existe justamente para só um endereço conhecido poder registrar ramal — afrouxar a regra para acomodar o endereço errado enfraquece a segurança e depende de terceiros, enquanto a correção certa (assumir o IP autorizado, que está livre) está na sua mão agora.",good:false}]}
+ ]},
+ {id:"ts6",title:"Depois da ACL nova, um setor perdeu o servidor",lesson:"m8l4",intro:"Você aplicou uma ACL nova no roteador para proteger o servidor de arquivos. Minutos depois, o setor financeiro liga: ninguém mais acessa o servidor, embora a internet continue funcionando. A ACL foi a última mudança feita — e em troubleshooting, a última mudança é a primeira suspeita.",steps:[
+   {prompt:"Qual é o primeiro comando para entender o que a ACL está fazendo de verdade, em vez de adivinhar?",options:[
+     {text:"show access-lists, observando os contadores de match de cada regra",feedback:"Isso. O show access-lists mostra quantos pacotes casaram com cada linha (matches). Se o contador do deny ou do deny implícito está subindo quando o financeiro tenta acessar, você tem prova de onde o tráfego está morrendo. É a diferença entre ler a receita e ver o que realmente saiu do forno: a ACL escrita pode parecer certa, mas os contadores contam o comportamento real.",good:true},
+     {text:"Remover a ACL inteira da interface para 'voltar ao normal' e pensar depois",feedback:"Resolve o sintoma destruindo a proteção e a evidência. Remover a ACL pode até ser o rollback de emergência se tudo parou, mas como primeiro passo você perde os contadores que mostrariam a causa — e deixa o servidor exposto sem saber por quanto tempo. Primeiro diagnostique; rollback é plano B consciente, não reflexo.",good:false},
+     {text:"Reiniciar o roteador para a ACL 'pegar' a configuração nova",feedback:"ACL não precisa de reboot: ela vale no instante em que é aplicada. Reiniciar derruba a rede inteira, apaga os contadores de match que eram sua melhor pista e não corrige regra errada nenhuma — o roteador volta com a mesma ACL problemática.",good:false}]},
+   {prompt:"Os contadores mostram o tráfego do financeiro caindo no fim da ACL. Quais causas você investiga na leitura das regras?",options:[
+     {text:"Só o deny implícito: se caiu no fim, é porque faltou um permit, e as outras regras estão necessariamente certas",feedback:"O deny implícito é um suspeito forte — toda ACL termina com um 'nega tudo' invisível, e tráfego que não casa com nenhum permit morre ali. Mas parar nele é preguiça diagnóstica: pode existir um permit para o financeiro que nunca é alcançado por causa da ordem, ou com wildcard errado, e aí só acrescentar outro permit no fim não resolve a causa raiz.",good:false},
+     {text:"Quatro suspeitos: deny implícito (faltou permit para o setor), ordem das regras (um deny genérico acima captura o tráfego antes do permit), wildcard errado (máscara invertida casando a rede errada) e ACL aplicada na interface ou direção errada (in/out trocados)",feedback:"Checklist completo de quem já sofreu com ACL. A ACL é lida de cima para baixo e para no primeiro match: um deny amplo no topo torna o permit de baixo letra morta. Wildcard é o inverso da máscara — trocar 0.0.0.255 por 0.0.255.0 muda completamente quem casa. E aplicar em 'in' quando o tráfego relevante passa em 'out' (ou na interface vizinha) faz a ACL filtrar o fluxo errado. Some o deny implícito no fim e você tem os quatro modos clássicos de uma ACL nova derrubar um setor.",good:true},
+     {text:"O problema é o servidor: se a ACL está aplicada, ela só bloqueia o que foi mandado bloquear",feedback:"Confundir intenção com comportamento. A ACL bloqueia o que as regras, na ordem e com os wildcards escritos, mandam bloquear — que pode ser bem diferente do que você quis dizer. O servidor não mudou; quem mudou foi o filtro no caminho.",good:false}]},
+   {prompt:"Você achou a causa: um deny genérico acima do permit do financeiro. Como corrigir sem derrubar o resto da rede?",options:[
+     {text:"Apagar a ACL e reescrever tudo do zero em horário de pico, torcendo para digitar certo desta vez",feedback:"Reescrever tudo sob pressão é como o problema nasceu. Além do risco de novo erro, durante a reescrita o servidor fica sem proteção ou a rede sem acesso. Correção cirúrgica e testada vence reescrita heroica.",good:false},
+     {text:"Inserir/mover a regra permit específica do financeiro para acima do deny genérico, testar o acesso de um host do setor, conferir os contadores de novo e só então considerar resolvido — mantendo o restante da ACL intacto",feedback:"Método profissional: mudança mínima, na causa exata, com teste controlado. Regra específica acima da genérica é o princípio de ordem das ACLs. Testar de um host do financeiro confirma o conserto sem expor todo mundo a uma segunda falha, e reler os contadores prova que o tráfego agora casa no permit certo. Se algo der errado, você sabe exatamente qual linha desfazer.",good:true},
+     {text:"Adicionar um permit ip any any no topo da ACL para liberar todo mundo de uma vez",feedback:"Isso 'resolve' o financeiro liberando o planeta inteiro — a ACL vira enfeite e o servidor fica aberto para qualquer origem, anulando o motivo de ela existir. Permit any any no topo é o botão de pânico que troca um problema de acesso por um problema de segurança.",good:false}]}
+ ]},
+ {id:"ts7",title:"Ping no gateway funciona, mas ninguém navega após o NAT",lesson:"m6l7",intro:"Você configurou NAT no roteador de borda para a LAN navegar. Resultado: os PCs pingam o gateway normalmente, mas nenhum site abre. A rede local está viva; a tradução para a internet é que não está acontecendo — ou está acontecendo pela metade.",steps:[
+   {prompt:"Qual comando entrega a pista mais direta sobre se o NAT está traduzindo alguma coisa?",options:[
+     {text:"show ip nat translations — se estiver vazio enquanto os PCs tentam navegar, nenhuma tradução está sendo criada",feedback:"A pista de ouro. A tabela de traduções é o 'livro de registros' do NAT: cada conexão traduzida vira uma linha ali. Tabela vazia com usuários tentando navegar prova que o tráfego nem está sendo traduzido — o problema está na configuração do NAT (ou no caminho até ele), não nos sites nem no DNS. Diagnóstico bom começa separando 'não traduz' de 'traduz mas falha depois'.",good:true},
+     {text:"show vlan brief, para conferir as VLANs dos PCs",feedback:"Os PCs pingam o gateway, então VLAN e acesso local já se provaram funcionando. Voltar para a camada 2 quando a evidência aponta para a borda é andar para trás no método: siga o sintoma — local ok, internet não — e investigue a fronteira, que é o NAT.",good:false},
+     {text:"Trocar o DNS dos PCs para 8.8.8.8 e testar de novo",feedback:"DNS errado quebra nomes, mas aqui nem a tradução existe — e trocar DNS no escuro mistura duas variáveis. Antes de mexer em cliente, confirme no roteador se há tradução; se a tabela está vazia, DNS nenhum salva.",good:false}]},
+   {prompt:"A tabela de traduções está vazia. Quais erros de configuração de NAT explicam 'nenhuma tradução criada'?",options:[
+     {text:"Apenas a falta do overload: sem PAT, o NAT nunca traduz nada",feedback:"Falta de overload é um erro real, mas não é o único — e nem sempre zera a tabela: sem overload, o NAT dinâmico traduz até acabar o pool de endereços, então algumas traduções apareceriam. Tabela totalmente vazia pede olhar o conjunto: interfaces, ACL e rota.",good:false},
+     {text:"O provedor bloqueou o NAT e é preciso contratar IP fixo para navegar",feedback:"NAT/PAT é justamente o mecanismo normal de compartilhar um IP público — provedor nenhum 'bloqueia' a sua tradução interna. Culpar o provedor sem checar a própria configuração é pular o diagnóstico: a tabela vazia é um fato local, gerado pela sua configuração.",good:false},
+     {text:"Quatro clássicos: ip nat inside/outside invertidos ou esquecidos nas interfaces; ACL do NAT que não casa a rede da LAN (rede ou wildcard errados); falta do overload (PAT) quando há um só IP público para muitos PCs; e falta de rota padrão apontando para o provedor",feedback:"Checklist completo. Sem marcar inside na LAN e outside na WAN (ou com os dois trocados), o roteador não sabe o que traduzir. A ACL do NAT define QUEM pode ser traduzido: se ela aponta para outra rede ou o wildcard está errado, nenhum PC casa e nada traduz. Com um único IP público e vários PCs, sem overload (PAT, que usa portas para diferenciar as conexões) o endereço acaba no primeiro usuário. E sem rota padrão, mesmo traduzido o pacote não sabe para onde ir. Quatro parafusos, qualquer um solto para a navegação.",good:true}]},
+   {prompt:"Você conferiu e achou: a ACL do NAT estava casando a rede errada. Como validar a correção com método?",options:[
+     {text:"Corrigir a ACL, gerar tráfego de um PC de teste, confirmar linhas novas em show ip nat translations e só então liberar para todos",feedback:"Validação em camadas: corrigiu uma variável só, gerou tráfego controlado e viu a prova na tabela de traduções — o PC de teste aparece traduzido para o IP público com sua porta. Isso separa 'acho que arrumei' de 'provei que traduz'. Se ainda falhasse, o próximo suspeito seria rota padrão ou DNS, um de cada vez.",good:true},
+     {text:"Corrigir a ACL, o overload e a rota padrão ao mesmo tempo, para garantir",feedback:"Se funcionar, você não saberá o que estava quebrado; se quebrar mais, não saberá qual mudança piorou. Mexer em três variáveis juntas destrói o aprendizado e o controle — em rede, uma mudança por vez, com teste entre elas.",good:false},
+     {text:"Pedir para todos os usuários reiniciarem os PCs e tentarem navegar ao mesmo tempo",feedback:"Isso transforma a rede inteira em cobaia e gera uma enxurrada de relatos contraditórios. Teste com um host, prove na tabela de traduções, depois libere: o resto da empresa não precisa participar do seu diagnóstico.",good:false}]}
+ ]}
+];
+
+const EXTRA_QUESTIONS_F2={
+ m1l1:[Q("Uma clínica tem 12 computadores ligados a um switch, compartilhando impressora e prontuários em um servidor local. Um técnico diz que isso 'não é uma rede de verdade, porque não tem internet'. Ele está certo?",["Não: rede é o conjunto de dispositivos interligados trocando dados e compartilhando recursos; a internet é apenas a maior das redes, não um requisito","Sim: rede, por definição, é o acesso à internet","Sim: sem roteador para a internet, os computadores estão apenas ligados na tomada"],0,"Rede é interligação com troca de dados e compartilhamento de recursos — impressora e servidor local já cumprem isso. Confundir 'rede' com 'internet' é como confundir 'estrada' com 'rodovia federal': a internet é uma rede específica (a rede das redes), mas a LAN da clínica é rede completa mesmo isolada do mundo.")],
+ m1l2:[Q("Uma empresa liga a matriz à filial em outra cidade por um link contratado da operadora, e dentro de cada prédio os PCs se conectam por cabos a switches. Como classificar cada trecho?",["Tudo é LAN, porque é a mesma empresa","O trecho entre cidades é PAN, porque liga poucos equipamentos","O trecho entre cidades é WAN (grande distância, infraestrutura de terceiros) e dentro de cada prédio é LAN"],2,"A classificação é por abrangência geográfica e infraestrutura, não pelo dono. Dentro do prédio: LAN. Entre cidades, usando a rede da operadora: WAN. PAN é a rede pessoal de curtíssimo alcance (relógio, fone Bluetooth) — nada a ver com link entre filiais.")],
+ m1l3:[Q("O portal interno de RH da empresa só abre de dentro do escritório ou via VPN, mas o site público da empresa abre de qualquer lugar. Por que a diferença?",["O portal de RH está quebrado e deveria abrir para todos","O portal vive na intranet (rede privada da empresa, acesso restrito), enquanto o site público está na internet (rede pública global)","A VPN serve para deixar a internet mais rápida"],1,"Intranet usa as mesmas tecnologias da internet (navegador, HTTP), mas com acesso fechado à organização — é a 'internet particular' da empresa. A VPN cria um túnel seguro que faz o notebook em casa parecer estar dentro dessa intranet. Não é defeito: é exatamente a proteção desejada para dados de RH.")],
+ m1l4:[Q("Num escritório, todos os PCs ligam em um único switch central. Um dia esse switch queima e a rede inteira para, embora todos os PCs estejam bons. Que característica da topologia estrela explica isso?",["Na estrela, tudo passa pelo equipamento central: ele é o ponto único de falha — se ele cai, ninguém se fala","Na estrela, cada PC depende do vizinho, e um PC desligado para todos","Na estrela, os cabos formam um anel e o sinal não completa a volta"],0,"Na topologia estrela (a padrão hoje, com switch no centro), a falha de um PC afeta só ele, mas a falha do centro derruba todos — é o preço da simplicidade. Quem depende do vizinho é a topologia em barramento/anel antiga. Por isso redes críticas duplicam o switch central.")],
+ m2l2:[Q("Você digita o endereço de um site e a página carrega. No modelo TCP/IP, quem cuida de endereçar e rotear os pacotes entre redes diferentes até o servidor?",["A camada de Aplicação, porque é onde o navegador trabalha","A camada de Acesso à Rede, porque é ela que encosta no cabo","A camada de Internet, com o IP — ela entrega pacotes de rede em rede, sem garantir ordem nem entrega"],2,"No TCP/IP, a camada de Internet (IP) é o 'correio entre cidades': endereça e roteia pacotes entre redes, no modo melhor esforço. Garantir entrega e ordem é trabalho do TCP, na camada de Transporte. A Aplicação (HTTP) nem sabe por quantos roteadores o pacote passou — separação de funções é o coração do modelo em camadas.")],
+ m2l3:[Q("Ao enviar um e-mail, os dados descem pelas camadas e cada uma acrescenta seu cabeçalho. No destino, o processo inverso acontece. Como se chamam esses dois movimentos?",["Compressão no envio e descompressão no recebimento","Encapsulamento no envio (cada camada 'embrulha' os dados) e desencapsulamento no recebimento","Criptografia no envio e descriptografia no recebimento"],1,"Encapsular é como colocar a carta num envelope, o envelope numa caixa, a caixa num caminhão: cada camada adiciona seu cabeçalho de controle. No destino, cada camada abre sua embalagem e entrega o conteúdo à camada de cima. Não é compressão nem criptografia — é organização para cada camada conversar com sua correspondente do outro lado.")],
+ m3l1:[Q("O notebook de casa mostra IP 192.168.0.15 e um site de 'qual é meu IP' mostra 187.45.10.20. Por que dois endereços diferentes para a mesma máquina?",["192.168.0.15 é endereço privado, válido só dentro de casa; na internet a máquina aparece com o IP público do roteador, graças ao NAT","Um deles é IPv6 disfarçado","O site está errado: o IP verdadeiro é sempre o que o ipconfig mostra"],0,"Endereços privados (192.168.x.x, 10.x.x.x, 172.16–31.x.x) não são roteáveis na internet — são reutilizados em milhões de casas ao mesmo tempo. Quem fala com o mundo é o roteador, com seu IP público, traduzindo via NAT. Os dois números estão certos; cada um vale no seu território.")],
+ m4l1:[Q("Uma chamada de vídeo ao vivo e o download de um arquivo de instalação disputam a rede. Por que a chamada usa UDP e o download usa TCP?",["Porque UDP é mais novo e substituiu o TCP em tudo","Porque TCP só funciona para arquivos pequenos","Na chamada, um quadro perdido vale menos que um quadro atrasado: UDP entrega rápido sem retransmitir. No download, cada byte importa: TCP garante entrega completa e em ordem"],2,"TCP é o carteiro que pede assinatura: confirma, retransmite e ordena — perfeito para arquivo, péssimo para conversa ao vivo, onde retransmitir o 'alô' de 2 segundos atrás só trava a fala. UDP é o megafone: manda e segue o jogo. A escolha depende do que dói mais: perder um pedaço ou esperar por ele.")],
+ m4l4:[Q("A empresa trocou o servidor de e-mail e precisa que as mensagens passem a chegar no servidor novo. Qual registro DNS deve ser alterado?",["O registro A do site, porque e-mail e site são a mesma coisa","O registro MX do domínio, que aponta para o servidor responsável por receber e-mails","O registro CNAME do www"],1,"Cada registro DNS tem seu emprego: A aponta nome para IPv4, CNAME cria apelido, e MX (Mail Exchange) diz ao mundo 'e-mail deste domínio entrega aqui'. Mexer no A do site não muda o destino das mensagens — e pode derrubar o site de quebra. Diagnosticar DNS é saber qual registro manda em qual serviço.")],
+ m5l3:[Q("Um servidor físico antigo roda um único sistema usando 10% da CPU. A equipe migra esse sistema e mais três servidores para máquinas virtuais num único host potente. Qual é o ganho central da virtualização aqui?",["Consolidar vários servidores lógicos num hardware só, aproveitando recursos ociosos e isolando cada sistema na sua VM","As VMs eliminam a necessidade de sistema operacional","VMs deixam a rede imune a falhas de hardware"],0,"Virtualização é fatiar um hardware forte em vários computadores lógicos isolados, cada um com seu sistema — acaba o desperdício de quatro máquinas ligadas para usar 10% cada. Mas atenção ao erro comum: se o host físico cai, todas as VMs caem juntas; por isso ambientes sérios usam cluster e migração de VMs entre hosts.")],
+ m6l4:[Q("Numa rede só IPv6, dois roteadores precisam trocar rotas dinamicamente com OSPF. O que muda em relação ao OSPF do IPv4?",["Nada: o OSPFv2 atende IPv4 e IPv6 ao mesmo tempo","OSPF não existe para IPv6; só rotas estáticas funcionam","Usa-se o OSPFv3, feito para IPv6: ele roda sobre IPv6, usa endereços link-local para vizinhança e separa a topologia do endereçamento"],2,"OSPFv3 é a versão do protocolo para IPv6: os roteadores formam vizinhança usando endereços link-local (fe80::) e os anúncios carregam prefixos IPv6. Não é o OSPFv2 'com endereços maiores' — é outra versão do protocolo, que pode até rodar em paralelo com o v2 numa rede dual-stack.")],
+ m6l5:[Q("Dois switches ligados por dois cabos em paralelo para 'dobrar a velocidade' fazem a rede travar em segundos, com LEDs piscando sem parar. O que aconteceu e qual protocolo evita isso?",["Os cabos entraram em curto; o protocolo é o DHCP","Criou-se um loop de camada 2: quadros de broadcast circulam infinitamente (tempestade de broadcast). O Rapid PVST+ (STP) bloqueia logicamente um dos caminhos e o libera se o outro cair","O problema é falta de IP nos switches; o protocolo é o OSPF"],1,"Ethernet não tem TTL: um quadro em loop gira para sempre e se multiplica, saturando tudo. O STP/Rapid PVST+ existe para isso: ele elege um caminho ativo e bloqueia o redundante, mantendo-o de reserva. Para somar velocidade de verdade, o caminho é EtherChannel (agregar os links como um só), não ligar cabos soltos em paralelo.")],
+ m6l6:[Q("Dois roteadores atendem como gateway da LAN usando HSRP, com IP virtual 192.168.10.1 configurado nos PCs. O roteador ativo queima. O que os PCs percebem?",["Quase nada: o roteador standby assume o mesmo IP virtual .1 (e o MAC virtual), e os PCs continuam usando o gateway de sempre","Precisam trocar o gateway manualmente para o IP do outro roteador","A rede para até o roteador queimado ser consertado, porque o gateway é único"],0,"A graça do HSRP/VRRP é o gateway virtual: os PCs apontam para um IP que não pertence a nenhum roteador específico, e sim ao 'cargo'. Se o ativo cai, o reserva assume o cargo com o mesmo IP e MAC virtuais — ninguém reconfigura nada. Redundância boa é a que o usuário nem nota.")],
+ m8l3:[Q("Uma empresa quer centralizar o login dos técnicos nos roteadores e registrar cada comando digitado por cada um. Entre TACACS+ e RADIUS, qual atende melhor a esse requisito?",["RADIUS, porque ele registra comando a comando por padrão","Nenhum: login em roteador só pode ser local","TACACS+, porque separa autenticação, autorização e contabilidade (AAA) e permite autorizar e auditar comando a comando; RADIUS é mais voltado a acesso de usuários à rede"],2,"Os dois fazem AAA, mas com vocações diferentes: RADIUS nasceu para controlar acesso de usuários (Wi-Fi, VPN) e junta autenticação+autorização; TACACS+ nasceu para administração de equipamentos, separa as três funções e audita cada comando — é a câmera de segurança da CLI. Para 'quem digitou o quê no roteador', TACACS+ é a ferramenta certa.")],
+ m9l3:[Q("Você chega a um rack sem documentação e precisa descobrir a qual switch e porta o roteador está ligado, sem seguir cabo por cabo. Qual recurso resolve isso em segundos?",["Pingar o roteador até ele responder","show cdp neighbors (ou show lldp neighbors): o equipamento lista os vizinhos diretamente conectados, com nome, porta local e porta remota","show ip route, que lista todos os cabos da rede"],1,"CDP (Cisco) e LLDP (padrão aberto) são os 'crachás' que equipamentos de rede trocam com os vizinhos diretos: nome, modelo, IP e portas dos dois lados. Um comando e o mapa físico aparece — é a primeira ferramenta de quem herda rede sem documentação. Rota IP não diz nada sobre cabo e porta.")],
+ m9l4:[Q("A equipe quer ser avisada automaticamente quando a interface de um roteador cair, e também coletar gráficos de uso de banda ao longo do dia. Como o SNMP atende aos dois pedidos?",["Com traps: o equipamento avisa o gerente na hora do evento (interface caiu). E com consultas periódicas (polling/GET) o gerente coleta contadores e monta os gráficos","Não atende: SNMP só serve para configurar IP","Basta ligar o SNMP que os gráficos aparecem sozinhos no roteador"],0,"SNMP tem dois sentidos: o gerente pergunta (polling, para coletar contadores e gerar gráficos) e o equipamento avisa (trap, para eventos urgentes como interface down). Quem guarda histórico e desenha gráfico é o sistema de monitoramento, não o roteador. Confundir os dois sentidos é o erro clássico de prova e de prática.")],
+ m10l3:[Q("Um sistema de IA de operações aprende o padrão normal de tráfego da empresa e alerta quando um servidor passa a enviar dados de madrugada num volume nunca visto. Isso é exemplo de quê?",["A IA substituindo o firewall e bloqueando tudo sozinha","Um vírus disfarçado de monitoramento","Detecção de anomalia: a IA compara o comportamento atual com a linha de base aprendida e sinaliza desvios para investigação humana"],2,"IA em operações brilha em reconhecer padrão e apontar o fora do padrão em volumes que humano nenhum revisaria na mão — o alerta de madrugada pode ser backup novo ou vazamento de dados, e quem decide é a equipe. Ela não aposenta firewall nem bom senso: é um vigia incansável que chama o responsável, não um juiz automático.")],
+ m10l4:[Q("Precisam configurar a mesma VLAN e o mesmo banner em 80 switches. Com Ansible, qual é a forma certa de trabalhar?",["Entrar em cada switch por SSH e colar os comandos 80 vezes, com cuidado","Descrever o estado desejado num playbook (YAML) e deixar o Ansible aplicar via SSH nos 80, de forma idempotente: rodar de novo não duplica nem quebra o que já está certo","Instalar um agente pesado em cada switch para ele se autoconfigurar"],1,"Ansible é automação sem agente: ele conecta por SSH e aplica o playbook, que descreve o estado desejado, não uma lista cega de comandos. Idempotência é a palavra-chave: rodar duas vezes leva ao mesmo resultado, sem duplicar configuração. Colar comando 80 vezes é justamente o trabalho manual e propenso a erro que a automação elimina.")]
+};
+
+const FLASHCARDS=[
+ {front:"Numa ACL, o que acontece com o pacote que não casa com nenhuma regra escrita?",back:"Cai no deny implícito: o 'nega tudo' invisível no fim de toda ACL. Se algo deve passar, precisa de permit explícito.",lesson:"m8l4"},
+ {front:"Com um único IP público e 30 PCs navegando, o que o overload (PAT) usa para diferenciar as conexões?",back:"As portas de origem: cada conexão interna ganha uma porta única no IP público, e a tabela de traduções sabe para quem devolver cada resposta.",lesson:"m6l7"},
+ {front:"O que o Port Security faz numa porta de switch e o que acontece se um MAC não autorizado conectar?",back:"Limita quais/quantos MACs podem usar a porta. Na violação, a ação configurada dispara: proteger, restringir (com log) ou desligar a porta (shutdown).",lesson:"m8l5"},
+ {front:"Pingou um IP e quem respondeu 'host de destino inacessível' foi o seu próprio PC, com 0% de perda. O destino está ocupado ou livre?",back:"Livre. Quem respondeu foi a sua máquina avisando que ninguém atendeu ao ARP. Host ocupado responde de verdade, com tempo em ms e TTL. Sempre confira QUEM respondeu.",lesson:"m9l5"},
+ {front:"No syslog, o que significam os níveis de severidade de 0 a 7?",back:"0 é o mais grave (emergência, sistema inutilizável) e 7 o mais leve (debug). Quanto menor o número, mais sério o evento.",lesson:"m9l4"},
+ {front:"Qual a diferença entre porta de acesso e porta trunk num switch?",back:"Acesso pertence a uma única VLAN e liga o dispositivo final. Trunk carrega várias VLANs entre switches/roteador, marcando cada quadro com sua VLAN (802.1Q).",lesson:"m6l5"},
+ {front:"O OSPF escolhe caminho por qual critério, e o que é o custo de um enlace?",back:"Pelo menor custo total até o destino, calculado a partir da largura de banda: enlace mais rápido tem custo menor. É protocolo link-state: cada roteador monta o mapa da área.",lesson:"m6l4"},
+ {front:"Para que serve o STP se ele 'desliga' um dos cabos entre switches?",back:"Ele bloqueia logicamente o caminho redundante para impedir loop de camada 2 (tempestade de broadcast) e o libera automaticamente se o caminho ativo cair. Redundância sem loop.",lesson:"m6l5"},
+ {front:"No HSRP, qual IP os PCs configuram como gateway e por quê?",back:"O IP virtual compartilhado pelos roteadores do grupo. Se o ativo cair, o standby assume o mesmo IP (e MAC) virtual e ninguém reconfigura nada.",lesson:"m6l6"},
+ {front:"Qual registro DNS diz para onde entregar o e-mail de um domínio, e qual aponta um nome para IPv4?",back:"MX aponta o servidor de e-mail do domínio. A aponta nome para endereço IPv4 (AAAA faz o mesmo para IPv6).",lesson:"m4l4"},
+ {front:"Além do IP, o que o DHCP entrega ao cliente na concessão (lease)?",back:"Máscara, gateway padrão, servidores DNS e o tempo de concessão — o pacote completo para a máquina funcionar na rede sem configuração manual.",lesson:"m3l1"},
+ {front:"Rede 192.168.10.0/26: quantos hosts utilizáveis e qual é a máscara?",back:"/26 deixa 6 bits de host: 2^6 - 2 = 62 hosts utilizáveis. Máscara 255.255.255.192.",lesson:"m3l1"},
+ {front:"Quando escolher UDP em vez de TCP?",back:"Quando atraso dói mais que perda: voz, vídeo ao vivo, jogos, consultas rápidas como DNS. TCP fica para o que exige entrega completa e em ordem: arquivos, web, e-mail.",lesson:"m4l1"},
+ {front:"Quais são as três funções do AAA e qual protocolo audita comando a comando em roteadores?",back:"Autenticação (quem é), Autorização (o que pode) e Contabilidade/Auditoria (o que fez). TACACS+ separa as três e audita cada comando; RADIUS foca acesso de usuários.",lesson:"m8l3"},
+ {front:"No SNMP, qual a diferença entre polling e trap?",back:"Polling: o gerente pergunta periodicamente (contadores, gráficos). Trap: o equipamento avisa o gerente na hora de um evento, como interface que caiu.",lesson:"m9l4"},
+ {front:"O que significa dizer que um playbook Ansible é idempotente?",back:"Rodar de novo leva ao mesmo estado final, sem duplicar nem quebrar o que já está correto. Descreve-se o estado desejado, não passos cegos.",lesson:"m10l4"},
+ {front:"CDP e LLDP servem para quê, e qual a diferença entre eles?",back:"Descobrir vizinhos diretamente conectados (nome, porta local e remota). CDP é proprietário Cisco; LLDP é o padrão aberto, multivendor.",lesson:"m9l3"},
+ {front:"Dois APs vizinhos no mesmo canal de 2,4 GHz causam o quê, e quais canais não se sobrepõem?",back:"Interferência e disputa pelo meio, derrubando desempenho. Na faixa de 2,4 GHz, os canais clássicos sem sobreposição são 1, 6 e 11.",lesson:"m1l2"},
+ {front:"O que é um endereço IPv6 link-local e para que ele serve?",back:"Endereço fe80::/10, válido só no enlace local, gerado automaticamente. Serve para vizinhança e protocolos como OSPFv3 conversarem sem depender de endereço global.",lesson:"m3l1"},
+ {front:"Rota estática ou protocolo dinâmico: quando cada um faz sentido?",back:"Estática: rede pequena, caminho único, previsibilidade total (ex.: rota padrão para o provedor). Dinâmico (OSPF etc.): redes maiores, vários caminhos, precisa reagir a falhas sozinho.",lesson:"m6l4"},
+ {front:"Um switch e um roteador atuam em quais camadas do OSI, e com qual endereço cada um decide?",back:"Switch: camada 2, decide pelo MAC. Roteador: camada 3, decide pelo IP. É por isso que switch não separa redes e roteador não enxerga MAC de outra rede.",lesson:"m2l2"},
+ {front:"Qual a diferença entre hipervisor tipo 1 e tipo 2?",back:"Tipo 1 roda direto no hardware (bare-metal, ex.: ESXi, Hyper-V Server) — padrão em datacenter. Tipo 2 roda sobre um sistema operacional comum (ex.: VirtualBox) — típico em desktop e laboratório.",lesson:"m5l3"},
+ {front:"O que uma VPN faz, em uma frase, e o que ela NÃO garante sozinha?",back:"Cria um túnel criptografado sobre rede pública, fazendo o remoto parecer estar dentro da rede privada. Não garante que o dispositivo do usuário esteja limpo nem substitui autenticação forte.",lesson:"m1l3"},
+ {front:"Qual é o primeiro passo de método quando 'parou de funcionar' logo após uma mudança?",back:"Suspeitar da última mudança: o que foi alterado, quando e por quem. Depois, testar em camadas (físico, IP local, gateway, DNS, aplicação) isolando uma variável por vez.",lesson:"m9l5"}
+];
+
+const GLOSSARY=[
+ {term:"ACL",def:"Lista de regras de permitir/negar aplicada a uma interface, lida de cima para baixo até o primeiro match. É o porteiro com uma lista na mão: quem não está na lista de permitidos cai no deny implícito."},
+ {term:"Deny implícito",def:"O 'nega tudo' invisível no fim de toda ACL. Pacote que não casou com nenhum permit é descartado, mesmo sem regra escrita para isso."},
+ {term:"Wildcard",def:"Máscara invertida usada em ACLs e OSPF: 0 significa 'este bit precisa bater' e 1 significa 'tanto faz'. É o avesso da máscara de sub-rede — e fonte clássica de erro."},
+ {term:"NAT/PAT",def:"Tradução de endereços privados para públicos na borda da rede. No PAT (overload), vários PCs dividem um IP público diferenciados pela porta de origem, como ramais atrás de um número só."},
+ {term:"VLAN",def:"Rede lógica dentro do switch físico: separa departamentos como se fossem switches diferentes, mesmo dividindo o mesmo equipamento e cabos."},
+ {term:"Trunk",def:"Enlace que carrega várias VLANs entre switches (ou switch e roteador), marcando cada quadro com o número da sua VLAN pelo padrão 802.1Q."},
+ {term:"OSPF",def:"Protocolo de roteamento dinâmico link-state: cada roteador conhece o mapa da área e calcula o caminho de menor custo, baseado na largura de banda dos enlaces."},
+ {term:"STP",def:"Protocolo que impede loops de camada 2 bloqueando logicamente caminhos redundantes entre switches e liberando-os se o caminho ativo falhar."},
+ {term:"HSRP",def:"Protocolo Cisco de redundância de gateway: dois roteadores dividem um IP virtual, e se o ativo cair, o reserva assume sem os PCs perceberem. O padrão aberto equivalente é o VRRP."},
+ {term:"DNS",def:"O catálogo telefônico da internet: traduz nomes legíveis (site.com) em endereços IP, com registros especializados como A, AAAA, MX e CNAME."},
+ {term:"DHCP",def:"Serviço que entrega automaticamente IP, máscara, gateway e DNS aos dispositivos que entram na rede, por um tempo de concessão chamado lease."},
+ {term:"Gateway padrão",def:"O roteador para onde a máquina manda tudo que não é da sua rede local. É a porta de saída do prédio: sem ele, você só conversa com quem está dentro."},
+ {term:"TCP",def:"Protocolo de transporte confiável: confirma recebimento, retransmite perdas e entrega em ordem. O carteiro que pede assinatura."},
+ {term:"UDP",def:"Protocolo de transporte rápido e sem garantias: envia e segue em frente, sem confirmação nem retransmissão. Ideal quando atraso dói mais que perda."},
+ {term:"AAA",def:"Autenticação, Autorização e Auditoria: quem é você, o que você pode fazer e o registro do que você fez. Base do controle de acesso administrativo com TACACS+ ou RADIUS."},
+ {term:"SNMP",def:"Protocolo de monitoramento: o gerente coleta contadores por polling para gráficos e recebe traps do equipamento quando algo importante acontece."},
+ {term:"Syslog",def:"Sistema de registro de eventos dos equipamentos, com níveis de severidade de 0 (emergência) a 7 (debug), enviados a um servidor central de logs."},
+ {term:"Ansible",def:"Ferramenta de automação sem agente que aplica configurações descritas em playbooks YAML via SSH, de forma idempotente: repetir não duplica nem quebra."},
+ {term:"LLDP",def:"Protocolo padrão aberto para descobrir vizinhos diretamente conectados: nome, modelo e portas dos dois lados do cabo. O CDP é o equivalente proprietário da Cisco."},
+ {term:"VPN",def:"Túnel criptografado sobre rede pública que faz um dispositivo remoto parecer estar dentro da rede privada da empresa, com sigilo no caminho."},
+ {term:"Firewall",def:"Barreira que filtra tráfego entre redes segundo regras de segurança, decidindo o que entra, o que sai e o que é descartado em silêncio."},
+ {term:"Latência",def:"Tempo que um pacote leva para ir e voltar (o 'ping' em ms). Latência alta é a sensação de atraso mesmo com banda sobrando."},
+ {term:"Jitter",def:"Variação da latência entre pacotes seguidos. Voz e vídeo sofrem mais com jitter alto (picotes) do que com latência constante moderada."},
+ {term:"Sub-rede",def:"Fatia de uma rede IP maior, criada ao emprestar bits de host para a máscara. Organiza endereços, contém broadcast e separa setores com regras próprias."}
+];
+
+const CHEAT_SHEET=[
+ {group:"Diagnóstico no PC",items:[
+   {cmd:"ipconfig /all",what:"Mostra IP, máscara, gateway, DNS e MAC da máquina. Primeiro comando de qualquer chamado: confirma a identidade dela na rede."},
+   {cmd:"ping 192.168.10.1",what:"Testa alcance até o gateway. Resposta com TTL prova caminho vivo; 'host de destino inacessível' vindo do seu próprio IP indica destino livre ou inalcançável."},
+   {cmd:"ping 8.8.8.8",what:"Testa saída para a internet sem depender de nome. Se responde mas site não abre, o suspeito passa a ser o DNS."},
+   {cmd:"nslookup site.com",what:"Pergunta ao DNS qual IP corresponde ao nome. Separa problema de resolução de problema de conectividade."},
+   {cmd:"tracert 8.8.8.8",what:"Mostra salto a salto o caminho até o destino e onde ele para de responder. Localiza em qual trecho a rota quebra."},
+   {cmd:"arp -a",what:"Lista os MACs conhecidos na rede local. Ajuda a confirmar quem realmente ocupa um IP vizinho."},
+   {cmd:"netstat -ano",what:"Mostra conexões e portas em uso, com o PID do processo. Útil para ver se um serviço está escutando ou conectado."}
+ ]},
+ {group:"IOS show",items:[
+   {cmd:"show ip interface brief",what:"Resumo de todas as interfaces: IP, estado físico e de protocolo. O raio-X rápido do equipamento."},
+   {cmd:"show ip route",what:"Tabela de rotas: o que o roteador conhece e por onde manda cada destino. Confira a rota padrão (0.0.0.0/0)."},
+   {cmd:"show access-lists",what:"ACLs com contadores de match por regra. Mostra onde o tráfego está casando — ou morrendo no deny implícito."},
+   {cmd:"show ip nat translations",what:"Tabela de traduções NAT ativas. Vazia com usuários tentando navegar = NAT não está traduzindo."},
+   {cmd:"show cdp neighbors detail",what:"Vizinhos diretamente conectados, com nome, IP e portas dos dois lados. Mapa físico sem seguir cabo."},
+   {cmd:"show vlan brief",what:"VLANs existentes e quais portas de acesso pertencem a cada uma."},
+   {cmd:"show spanning-tree",what:"Estado do STP: raiz eleita e portas bloqueadas. Confirma que o caminho redundante está de reserva, não em loop."}
+ ]},
+ {group:"IOS configuração",items:[
+   {cmd:"enable",what:"Entra no modo privilegiado, onde moram os comandos show completos e o acesso à configuração."},
+   {cmd:"configure terminal",what:"Entra no modo de configuração global, de onde se ajusta o equipamento inteiro."},
+   {cmd:"interface gigabitEthernet0/1",what:"Seleciona a interface a configurar. Quase tudo de porta começa aqui."},
+   {cmd:"ip address 192.168.10.1 255.255.255.0",what:"Define IP e máscara da interface. Sem isso, a porta não participa da rede IP."},
+   {cmd:"no shutdown",what:"Liga a interface. Interface nova nasce desligada administrativamente — esquecer este comando é clássico."},
+   {cmd:"ip route 0.0.0.0 0.0.0.0 192.168.10.254",what:"Cria a rota padrão apontando para o próximo salto (provedor ou roteador vizinho). Sem ela, nada sai para destinos desconhecidos."},
+   {cmd:"copy running-config startup-config",what:"Salva a configuração em execução para sobreviver ao reboot. Configurar e não salvar é perder tudo na próxima queda de energia."}
+ ]},
+ {group:"Segurança/NAT",items:[
+   {cmd:"access-list 10 permit 192.168.10.0 0.0.0.255",what:"ACL padrão permitindo a rede .10 inteira (wildcard invertido). Lembre: o que não casa com permit cai no deny implícito."},
+   {cmd:"ip access-group 10 in",what:"Aplica a ACL 10 na entrada da interface. Direção importa: in filtra o que chega, out o que sai por ela."},
+   {cmd:"ip nat inside",what:"Marca a interface da LAN como lado interno do NAT. Sem inside/outside corretos, nada traduz."},
+   {cmd:"ip nat outside",what:"Marca a interface da WAN/provedor como lado externo do NAT. Invertida com a inside, a navegação para."},
+   {cmd:"ip nat inside source list 10 interface gigabitEthernet0/0 overload",what:"NAT com PAT: traduz quem casa na ACL 10 para o IP da interface externa, usando portas para atender muitos PCs com um IP só."},
+   {cmd:"switchport port-security maximum 2",what:"Limita a porta a no máximo 2 MACs. Combinado ao modo de violação, barra dispositivo estranho plugado na rede."},
+   {cmd:"username tecnico privilege 15 secret SENHA_FORTE",what:"Cria usuário local administrativo com senha protegida. Base para login individual e auditoria, em vez de senha compartilhada."},
+   {cmd:"service password-encryption",what:"Ofusca senhas em texto claro na configuração exibida. Não é criptografia forte, mas evita senha legível num print de tela."}
+ ]}
+];
+
+/* ---------- Diagramas F2 (2026-12-25): toda aula com um visual forte ----------
+   SVG original gerado por três moldes (fluxo, comparação, pilha) a partir de
+   especificações de conteúdo por aula. Classes dg-* já existem no styles.css
+   e respondem ao modo noturno; texto grande o bastante para celular. */
+function dgEsc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function dgText(x,y,txt,cls,size){
+  const lines=String(txt).split("\n");
+  return lines.map((ln,i)=>`<text x="${x}" y="${y+i*(size+3)}" text-anchor="middle" class="${cls}" font-size="${size}">${dgEsc(ln)}</text>`).join("");
+}
+function dgBox(x,y,w,h,cls,label,sub){
+  const cx=x+w/2;
+  const labelLines=String(label).split("\n").length;
+  const longest=Math.max(...String(label).split("\n").map(l=>l.length));
+  const labelSize=longest>16?13.5:longest>13?14.5:16;
+  const subSize=sub&&sub.length>19?12:sub&&sub.length>16?13:14;
+  const startY=sub?y+h/2-(labelLines*10)-2:y+h/2-(labelLines-1)*10+6;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" class="${cls}"/>`
+    +dgText(cx,startY,label,"dg-text",labelSize)
+    +(sub?dgText(cx,startY+labelLines*19+4,sub,"dg-small",subSize):"");
+}
+function dgArrow(x1,y1,x2,y2){
+  const dir=x2>=x1?1:-1;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2-dir*8}" y2="${y2}" class="dg-line"/>`
+    +`<polygon points="${x2},${y2} ${x2-dir*10},${y2-6} ${x2-dir*10},${y2+6}" class="dg-accent"/>`;
+}
+function dgFlow(spec){
+  const n=spec.nodes.length, gap=34, totalW=600, w=(totalW-gap*(n-1))/n, y=92, h=118;
+  let out="";
+  spec.nodes.forEach((node,i)=>{
+    const x=20+i*(w+gap);
+    out+=dgBox(x,y,w,h,node[2]||"dg-box",node[0],node[1]);
+    if(i<n-1) out+=dgArrow(x+w+4,y+h/2,x+w+gap-4,y+h/2);
+  });
+  return out;
+}
+function dgCompare(spec){
+  const panel=(x,data,cls)=>{
+    let out=`<rect x="${x}" y="56" width="292" height="196" rx="12" class="dg-box"/>`
+      +dgText(x+146,88,data[0],"dg-text",17);
+    data.slice(1).forEach((row,i)=>{
+      out+=dgBox(x+16,102+i*48,260,40,i%2? "dg-box2":cls,row,"");
+    });
+    return out;
+  };
+  return panel(20,spec.left,"dg-accent")+panel(328,spec.right,"dg-good");
+}
+function dgStack(spec){
+  const n=spec.rows.length, h=n>5?34:44, gap=8, total=n*h+(n-1)*gap, y0=62+(196-total)/2;
+  return spec.rows.map((row,i)=>{
+    const y=y0+i*(h+gap);
+    return dgBox(70,y,340,h,row[2]||"dg-box",row[0],"")
+      +(row[1]?`<text x="428" y="${y+h/2+5}" class="dg-small" font-size="14">${dgEsc(row[1])}</text>`:"");
+  }).join("");
+}
+function dgBuild(spec){
+  const body=spec.type==="flow"?dgFlow(spec):spec.type==="compare"?dgCompare(spec):dgStack(spec);
+  const note=spec.note?dgBox(20,272,600,62,"dg-box2",spec.note,""):"";
+  return {title:spec.title,caption:spec.caption,alt:spec.alt,
+    svg:`<svg viewBox="0 0 640 360" role="img" aria-label="${dgEsc(spec.alt)}">`
+      +dgText(320,36,spec.title,"dg-title",19)+body+note+`</svg>`};
+}
+const DIAGRAM_SPECS_F2={
+ m1l1:{type:"flow",title:"Rede é conversa entre aparelhos",caption:"Um aparelho só é ilha; rede é o caminho que leva a mensagem de um ao outro, com regras combinadas.",alt:"Diagrama em fluxo: computador, switch, roteador e servidor ligados por setas, mostrando a mensagem atravessando a rede.",nodes:[["💻 Computador","quem pede","dg-box"],["🔀 Switch","entrega na LAN","dg-accent"],["🚦 Roteador","troca de rede","dg-accent"],["🖥️ Servidor","quem responde","dg-good"]],note:"Rede = aparelhos + caminho + regras (protocolos)"},
+ m1l2:{type:"compare",title:"LAN, WAN, MAN e PAN",caption:"A diferença é o tamanho do território: do bolso (PAN) ao planeta (WAN), passando pela sala (LAN) e pela cidade (MAN).",alt:"Comparação entre redes pequenas, PAN e LAN, e redes grandes, MAN e WAN, com exemplos de cada uma.",left:["Perto de você","PAN · relógio e fone","LAN · casa e escritório","Um dono só, cabo curto"],right:["Longe de você","MAN · campus e cidade","WAN · internet, filiais","Operadora no meio"] ,note:"Quanto maior a rede, mais gente e equipamento no caminho"},
+ m1l3:{type:"compare",title:"Internet x intranet",caption:"A internet é a rua pública; a intranet é o corredor interno da empresa, com a mesma tecnologia e acesso controlado.",alt:"Comparação entre internet pública, aberta a todos, e intranet privada de uma empresa, protegida por login e firewall.",left:["🌐 Internet","Pública, de todo mundo","Sites, e-mail, nuvem","Sem dono único"],right:["🏢 Intranet","Privada, só da empresa","Sistemas internos","Login + firewall na porta"],note:"Mesma tecnologia web; muda quem pode entrar"},
+ m1l4:{type:"compare",title:"Topologias e cliente-servidor",caption:"Estrela concentra no switch e isola falhas; malha cria caminhos reservas. E quem pede é cliente, quem atende é servidor.",alt:"Comparação entre topologia em estrela, com switch central, e em malha, com vários caminhos, lembrando os papéis de cliente e servidor.",left:["⭐ Estrela","Tudo passa pelo switch","Um cabo cai, um PC cai","É a LAN de hoje"],right:["🕸️ Malha","Vários caminhos","Um link cai, desvia","Backbone e Wi-Fi mesh"],note:"Cliente pede · servidor atende · os dois são papéis, não caixas"},
+ m2l1:{type:"stack",title:"As 7 camadas do OSI",caption:"Cada camada resolve um problema e conversa com a mesma camada do outro lado; diagnosticar é descobrir em qual camada o problema mora.",alt:"Pilha das sete camadas do modelo OSI, da aplicação no topo até a física na base, com um exemplo de cada uma.",rows:[["7 · Aplicação","HTTP, DNS, e-mail","dg-good"],["6 · Apresentação","criptografia, formato","dg-box"],["5 · Sessão","abrir e manter diálogo","dg-box"],["4 · Transporte","TCP/UDP, portas","dg-accent"],["3 · Rede","IP, roteamento","dg-accent"],["2 · Enlace","MAC, switch, VLAN","dg-box2"],["1 · Física","cabo, sinal, Wi-Fi","dg-warn"]],note:"De cima para baixo ao enviar; de baixo para cima ao receber"},
+ m2l2:{type:"stack",title:"TCP/IP: as 4 camadas da prática",caption:"A internet real roda em quatro camadas; o OSI é o mapa de estudo, o TCP/IP é o território.",alt:"Pilha das quatro camadas TCP/IP com exemplos de protocolos em cada uma.",rows:[["Aplicação","HTTP, DNS, DHCP, SSH","dg-good"],["Transporte","TCP confiável · UDP rápido","dg-accent"],["Internet","IP, ICMP, roteamento","dg-accent"],["Acesso à rede","Ethernet, Wi-Fi, ARP","dg-box2"]],note:"Cada camada usa o serviço da de baixo e serve a de cima"},
+ m3l1:{type:"compare",title:"IPv4, IPv6, público e privado",caption:"IPv4 é o endereço curto que acabou; IPv6 é o longo que sobra. Privado mora dentro de casa, público aparece na internet.",alt:"Comparação entre IPv4 e IPv6 e entre endereços privados de rede local e públicos de internet.",left:["IPv4 · 192.168.1.10","32 bits, 4 números","Privado: 10, 172.16, 192.168","Acabou: NAT segura as pontas"],right:["IPv6 · 2001:db8::1","128 bits, hexadecimal","Endereço para todo aparelho","Sem NAT, direto ao ponto"],note:"Privado não roteia na internet; quem sai é o IP público"},
+ m3l2:{type:"flow",title:"Máscara decide, gateway leva",caption:"A máscara diz se o destino é vizinho ou estrangeiro; se for estrangeiro, o pacote vai para o gateway, a porta de saída.",alt:"Fluxo de decisão: o PC compara o destino com a máscara, entrega direto se for da mesma rede ou manda ao gateway se for de outra.",nodes:[["💻 PC","192.168.1.10/24","dg-box"],["🎭 Máscara","mesma rede?","dg-accent"],["✅ Sim: direto","ARP + entrega local","dg-good"],["🚪 Não: gateway","192.168.1.1 roteia","dg-warn"]],note:"Gateway errado = rede local ok, internet morta"},
+ m4l1:{type:"compare",title:"TCP x UDP",caption:"TCP é carta registrada com confirmação; UDP é bilhete jogado pela janela — rápido, sem garantia, perfeito para voz e jogo.",alt:"Comparação entre TCP, confiável e ordenado, e UDP, rápido e sem confirmação, com exemplos de uso.",left:["🤝 TCP","Aperto de mão, ACK, ordem","Reenvia o que se perdeu","Web, e-mail, arquivos"],right:["🚀 UDP","Sem aperto de mão","Perdeu, segue o jogo","Voz, vídeo, DNS, jogos"],note:"Confiabilidade custa tempo; tempo real não pode esperar"},
+ m4l2:{type:"compare",title:"DNS traduz, DHCP entrega",caption:"DNS é a agenda que vira nome em número; DHCP é a recepção que entrega IP, máscara, gateway e DNS a quem chega.",alt:"Comparação entre DNS, que traduz nomes em endereços, e DHCP, que configura o aparelho automaticamente ao conectar.",left:["📒 DNS","nome → IP","Cache acelera a resposta","Falhou: site não abre"],right:["🏨 DHCP · DORA","Discover, Offer","Request, Ack","Falhou: IP 169.254"],note:"Os dois quebram em silêncio: sintoma parecido, causa diferente"},
+ m4l3:{type:"stack",title:"Protocolos e suas portas",caption:"A porta é o número do apartamento: o IP leva ao prédio, a porta entrega no serviço certo.",alt:"Lista de protocolos comuns com suas portas: HTTPS 443, HTTP 80, SSH 22, DNS 53 e ICMP sem porta.",rows:[["HTTPS · 443","site seguro, criptografado","dg-good"],["HTTP · 80","site sem criptografia","dg-box"],["SSH · 22","terminal remoto seguro","dg-accent"],["DNS · 53","nomes viram números","dg-accent"],["ICMP","ping: sem porta, é aviso","dg-warn"]],note:"IP + porta = endereço completo do serviço"},
+ m4l4:{type:"stack",title:"Registros DNS: cada um, um trabalho",caption:"A e AAAA apontam para IP, CNAME aponta para outro nome, MX entrega e-mail e PTR faz o caminho inverso.",alt:"Lista dos registros DNS principais: A, AAAA, CNAME, MX, NS e PTR, com a função de cada um.",rows:[["A / AAAA","nome → IPv4 / IPv6","dg-good"],["CNAME","apelido → outro nome","dg-box"],["MX","para onde vai o e-mail","dg-accent"],["NS","quem manda no domínio","dg-box"],["PTR","IP → nome (inverso)","dg-box2"]],note:"E-mail que some quase sempre é MX ou PTR errado"},
+ m5l1:{type:"flow",title:"Hub, switch e roteador",caption:"Hub grita para todos, switch entrega pelo MAC só a quem deve, roteador troca de rede pelo IP.",alt:"Fluxo comparando hub que repete para todos, switch que entrega pelo endereço MAC e roteador que liga redes pelo IP.",nodes:[["📢 Hub","repete p/ todos","dg-warn"],["🔀 Switch","MAC, só ao dono","dg-accent"],["🚦 Roteador","IP, outra rede","dg-good"],["🌐 Internet","próxima rede","dg-box"]],note:"Camada 1 repete · camada 2 entrega · camada 3 roteia"},
+ m5l2:{type:"compare",title:"Firewall, AP e cabeamento",caption:"Firewall decide quem passa, o AP abre a porta do Wi-Fi e o cabo bem feito sustenta tudo — até 100 metros no par trançado.",alt:"Comparação entre firewall que filtra tráfego, ponto de acesso Wi-Fi e cabeamento estruturado com seu limite de distância.",left:["🧱 Firewall","Regra: passa ou barra","Por IP, porta e aplicação","A fronteira da rede"],right:["📶 AP + cabo","AP = ponte Wi-Fi/cabo","Cat6 até 100 m de canal","Longe? Fibra óptica"],note:"Sinal fraco e queda intermitente moram na camada física"},
+ m6l2:{type:"flow",title:"Tabela de rotas: o mapa do roteador",caption:"Para cada destino, a tabela guarda o próximo salto; rota mais específica vence, e a padrão pega o resto.",alt:"Fluxo mostrando um pacote chegando ao roteador, consultando a tabela de rotas e saindo pelo próximo salto.",nodes:[["📦 Pacote","destino 10.0.2.5","dg-box"],["🗺️ Tabela","rede → próximo salto","dg-accent"],["🎯 Mais específica","/24 vence /16","dg-good"],["🚪 Rota padrão","0.0.0.0/0: o resto","dg-box2"]],note:"Estática é manual; dinâmica (OSPF) se recalcula sozinha"},
+ m6l4:{type:"flow",title:"OSPFv3: vizinhos IPv6 se conhecem",caption:"Hellos pelo endereço link-local formam a adjacência, todos compartilham o mesmo mapa e o custo escolhe o caminho.",alt:"Fluxo do OSPFv3: hellos entre vizinhos IPv6, adjacência, banco de dados do mapa e escolha do caminho de menor custo.",nodes:[["👋 Hello","via fe80:: link-local","dg-box"],["🤝 Adjacência","DR/BDR organizam","dg-accent"],["🗺️ LSDB","mesmo mapa p/ todos","dg-accent"],["🏆 Menor custo","Dijkstra decide","dg-good"]],note:"Ativa na interface: ipv6 ospf 1 area 0"},
+ m7l1:{type:"compare",title:"Bandas Wi-Fi: alcance x velocidade",caption:"2,4 GHz vai longe e atravessa parede, mas é lento e disputado; 5 e 6 GHz são rápidos e curtos.",alt:"Comparação entre as bandas Wi-Fi de 2,4 GHz, de maior alcance, e 5 e 6 GHz, mais rápidas e de menor alcance.",left:["🐢 2,4 GHz","Longe, atravessa parede","Poucos canais, muita briga","IoT e casa grande"],right:["🚀 5 / 6 GHz","Perto, muito rápido","Muitos canais livres","Vídeo, jogo, trabalho"],note:"Wi-Fi lento no quarto longe quase sempre é banda e distância"},
+ m8l2:{type:"stack",title:"Defesa em profundidade",caption:"Nenhuma barreira sozinha segura tudo: camadas de proteção fazem o invasor tropeçar várias vezes.",alt:"Pilha de camadas de defesa: pessoas treinadas, firewall, segmentação, atualizações e backup.",rows:[["Pessoas","senha forte, desconfiar de link","dg-good"],["Perímetro","firewall, VPN, filtro","dg-accent"],["Segmentação","VLANs isolam o estrago","dg-accent"],["Atualizações","corrigir a falha conhecida","dg-box"],["Backup","a última linha: voltar atrás","dg-warn"]],note:"Se uma camada falha, a próxima ainda está de pé"},
+ m8l3:{type:"flow",title:"AAA: quem é, o que pode, o que fez",caption:"Autenticação confirma a identidade, autorização define o limite e auditoria registra tudo — TACACS+ ou RADIUS no meio.",alt:"Fluxo do AAA: usuário se autentica, recebe autorização conforme o perfil e cada ação fica registrada.",nodes:[["🪪 Autenticação","quem é você?","dg-box"],["🔑 Autorização","o que pode fazer?","dg-accent"],["📝 Auditoria","o que você fez?","dg-good"],["🖥️ Servidor AAA","TACACS+ / RADIUS","dg-box2"]],note:"TACACS+ separa os três As; RADIUS junta autenticação+autorização"},
+ m9l1:{type:"flow",title:"A escada do ping",caption:"Ping em escada corta o problema ao meio a cada degrau: gateway, IP externo, nome — o primeiro que falha mostra onde cavar.",alt:"Escada de testes de ping: primeiro o gateway, depois um IP externo, depois um nome de site.",nodes:[["1 · Gateway","minha rede vive?","dg-box"],["2 · IP externo","saio p/ internet?","dg-accent"],["3 · Nome","DNS traduz?","dg-good"],["🎯 Diagnóstico","primeira falha manda","dg-warn"]],note:"Um teste por vez, do perto para o longe"},
+ m9l2:{type:"stack",title:"Método de diagnóstico",caption:"Método vence chute: delimitar, levantar hipótese, testar uma mudança por vez e registrar o que foi aprendido.",alt:"Pilha dos passos do método de diagnóstico de rede, de delimitar o problema até documentar a solução.",rows:[["1 · Delimitar","um ou todos? desde quando?","dg-box"],["2 · Hipótese","causa provável por camada","dg-accent"],["3 · Testar","uma mudança por vez","dg-accent"],["4 · Confirmar","o sintoma sumiu de verdade?","dg-good"],["5 · Documentar","o próximo agradece","dg-box2"]],note:"Reiniciar tudo apaga as pistas antes de lê-las"},
+ m10l1:{type:"compare",title:"Nuvem x servidor próprio",caption:"Nuvem aluga escala e transfere a manutenção; servidor próprio dá controle total e a conta de luz junto.",alt:"Comparação entre computação em nuvem, alugada e escalável, e infraestrutura própria, com controle e manutenção locais.",left:["☁️ Nuvem","Paga pelo uso, escala rápido","Alta disponibilidade pronta","Depende da internet"],right:["🏠 Próprio","Controle total dos dados","Custo fixo, manutenção sua","Escalar demora e custa"],note:"Alta disponibilidade = sem ponto único de falha"},
+ m10l2:{type:"compare",title:"SDN separa cérebro e músculo",caption:"No SDN, um controlador central decide os caminhos e os equipamentos só executam — a rede vira software programável.",alt:"Comparação entre rede tradicional, com decisão em cada equipamento, e SDN, com controlador central programando os equipamentos.",left:["🧠 Tradicional","Cada caixa decide sozinha","Configurar uma a uma","Erro humano repetido"],right:["🎛️ SDN","Controlador decide tudo","API programa a rede","Mudança em segundos"],note:"Plano de controle decide · plano de dados encaminha"},
+ m10l3:{type:"flow",title:"IA nas operações, com supervisão",caption:"A IA observa, sugere e até executa o rotineiro — mas quem aprova mudança crítica continua sendo gente.",alt:"Fluxo de IA em operações de rede: coleta de dados, análise, sugestão de ação e aprovação humana antes de executar.",nodes:[["📡 Coleta","logs, SNMP, tráfego","dg-box"],["🧠 Análise","padrão e anomalia","dg-accent"],["💡 Sugestão","causa provável","dg-accent"],["🧑 Aprovação","humano decide","dg-good"]],note:"Automatizar o rotineiro; supervisionar o crítico"},
+ m8l4:{type:"flow",title:"ACL: o porteiro com a lista",caption:"O pacote é comparado regra a regra, na ordem; a primeira que casa decide — e o que não casa com nenhuma cai no deny implícito.",alt:"Fluxo de um pacote passando por uma ACL: regras de permit e deny em ordem e o deny implícito no fim da lista.",nodes:[["📦 Pacote","origem e destino","dg-box"],["📋 Regras em ordem","1ª que casa decide","dg-accent"],["✅ Permit","passa","dg-good"],["⛔ Deny implícito","resto é barrado","dg-warn"]],note:"Whitelist: só passa quem está na lista"},
+ m6l7:{type:"flow",title:"NAT/PAT: muitos saem por um IP",caption:"Inside é a rede de dentro, outside é a rua; o PAT troca IP e porta e anota na tabela para a resposta voltar ao dono.",alt:"Fluxo do NAT: PC da rede interna, roteador traduzindo endereço e porta, e a internet vendo só o IP público.",nodes:[["💻 Inside","192.168.10.5:51000","dg-box"],["🔁 Roteador NAT","traduz e anota","dg-accent"],["🌐 Outside","203.0.113.2:51000","dg-good"],["↩️ Resposta","tabela devolve ao dono","dg-box2"]],note:"Overload = vários PCs dividindo um IP público"},
+ m8l5:{type:"compare",title:"Golpes e defesas da camada 2",caption:"Na camada 2 o ataque é local e rápido: DHCP falso, ARP envenenado e MAC demais — cada um tem sua defesa no switch.",alt:"Comparação entre ataques de camada 2, como DHCP falso e ARP spoofing, e defesas como DHCP snooping, DAI e port security.",left:["🎭 Ataques","DHCP falso distribui IP","ARP spoofing desvia tráfego","Switch de invasor na porta"],right:["🛡️ Defesas","DHCP snooping + trust","DAI confere o ARP","Port security + BPDU Guard"],note:"Porta de usuário é fronteira: trate como tal"},
+ m9l5:{type:"compare",title:"Três respostas do ping",caption:"Resposta com TTL é o destino vivo; host inacessível respondido pelo seu próprio IP é o destino que não existe; timeout é silêncio.",alt:"Comparação entre ping com resposta e TTL, host de destino inacessível respondido pela própria máquina e timeout com cem por cento de perda.",left:["✅ Destino vivo","Resposta de 192.168.10.50","bytes=32 tempo=1ms TTL=128","Alguém mora nesse IP"],right:["⚠️ IP vazio","Resposta do seu próprio IP","Host de destino inacessível","Ninguém mora aí: livre"],note:"Estatística diz 0% de perda, mas quem respondeu foi você"},
+ m10l5:{type:"stack",title:"Severidades do syslog: 0 a 7",caption:"Zero é emergência total, sete é depuração: quanto menor o número, maior o incêndio.",alt:"Pilha das severidades do syslog de zero, emergência, até sete, depuração, com exemplos.",rows:[["0-2 · Emergência/Alerta/Crítico","sistema inutilizável","dg-warn"],["3 · Erro","algo quebrou","dg-warn"],["4 · Aviso","pode virar problema","dg-box"],["5-6 · Notificação/Informação","rotina registrada","dg-accent"],["7 · Debug","detalhe para investigar","dg-box2"]],note:"Facility diz quem falou; severidade diz o tamanho do problema"}
+};
+const DIAGRAMS_F2={};
+for(const [id,spec] of Object.entries(DIAGRAM_SPECS_F2)) DIAGRAMS_F2[id]=dgBuild(spec);
+
 /* ---------- Integração do conteúdo novo (2026-12-20) ----------
    Frente 1: 6 lições das lacunas CCNA anexadas ao fim dos módulos certos
    (IDs novos; progresso antigo intacto — aula concluída continua
@@ -1222,7 +1524,22 @@ NEW_LESSONS_F1.forEach(({module,lesson})=>{
 Object.assign(DEEPENING,NEW_DEEPENING_F1);
 Object.assign(CHECKPOINTS,NEW_CHECKPOINTS_F1);
 Object.assign(LESSON_DIAGRAMS,NEW_DIAGRAMS_F1,EXTRA_DIAGRAMS);
-for(const [lessonId,questions] of Object.entries(EXTRA_QUESTIONS)){
+/* F2: mesmo padrão da F1 — aulas anexadas ao fim dos módulos certos. */
+NEW_LESSONS_F2.forEach(({module,lesson})=>{
+  const mod=MODULES.find(m=>m.id===module);
+  if(mod) mod.lessons.push(lesson);
+  const d=NEW_DEEPENING_F2[lesson.id];
+  if(d){
+    lesson.theory=d.theory; lesson.deep=d.deep;
+    lesson.mistake=d.mistake; lesson.practice=d.practice;
+    lesson.quiz=[...lesson.quiz,d.extra];
+  }
+});
+Object.assign(DEEPENING,NEW_DEEPENING_F2);
+Object.assign(CHECKPOINTS,NEW_CHECKPOINTS_F2);
+Object.assign(LESSON_DIAGRAMS,DIAGRAMS_F2);
+TROUBLE_SCENARIOS.push(...NEW_TROUBLE_F2);
+for(const [lessonId,questions] of Object.entries({...EXTRA_QUESTIONS,...EXTRA_QUESTIONS_F2})){
   const lesson=MODULES.flatMap(m=>m.lessons).find(l=>l.id===lessonId);
   if(lesson) lesson.quiz.push(...questions);
 }
@@ -1248,7 +1565,7 @@ const CCNA_DOMAINS=[
   {code:"1.3",title:"Endereçamento e subnetting IPv4 (público e privado)",status:"covered",lessons:["m3l1","m3l2","m3l3"],note:"Conceito, CIDR e treinador de subnetting com prática."},
   {code:"1.4",title:"Endereçamento IPv6 e dimensionamento de prefixo",status:"partial",lessons:["m3l1","m10l2"],note:"Base de IPv6 e SLAAC; falta EUI-64 modificado e prática de prefixos."},
   {code:"1.5",title:"Princípios de wireless (bandas, RF, segurança, interferência)",status:"covered",lessons:["m7l1","m7l2"],note:"Bandas, canais, interferência e WPA2/WPA3 cobertos."},
-  {code:"1.6",title:"Conectividade de clientes cabeados e wireless",status:"partial",lessons:["m9l1","m9l2"],note:"Método de diagnóstico; faltam comandos por sistema operacional."},
+  {code:"1.6",title:"Conectividade de clientes cabeados e wireless",status:"partial",lessons:["m9l1","m9l5","m9l2"],note:"Ping/ipconfig com leitura fina e caso SIP; faltam comandos wireless por sistema operacional."},
   {code:"1.7",title:"DHCPv4: cliente, servidor e relay",status:"partial",lessons:["m4l2"],note:"Conceito e cena DORA; falta configuração em IOS e relay."}
  ]},
  {id:"d2",code:"2.0",title:"Switching e Acesso à Rede",en:"Switching and Network Access",weight:25,modules:["m2","m5","m6","m9"],topics:[
@@ -1267,11 +1584,11 @@ const CCNA_DOMAINS=[
  {id:"d4",code:"4.0",title:"Serviços e Segurança de Rede",en:"Network Services and Security",weight:20,modules:["m4","m5","m6","m8"],topics:[
   {code:"4.1",title:"Usuários locais e AAA com TACACS+ e RADIUS",status:"partial",lessons:["m8l3"],note:"Conceito e escolha do protocolo; falta prática de configuração."},
   {code:"4.2",title:"Transferência segura de arquivos (SFTP/SCP)",status:"partial",lessons:["m4l3"],note:"Mencionado com SSH/FTP; falta o fluxo de backup e atualização."},
-  {code:"4.3",title:"NAT/PAT em roteadores",status:"partial",lessons:["m6l3"],note:"Conceito forte; falta configuração passo a passo."},
+  {code:"4.3",title:"NAT/PAT em roteadores",status:"covered",lessons:["m6l3","m6l7"],note:"Conceito + aula de configuração e missão PAT com overload no terminal IOS."},
   {code:"4.4",title:"Diagnosticar registros DNS (A, AAAA, CNAME, MX, NS, PTR)",status:"covered",lessons:["m4l2","m4l4"],note:"Todos os registros nomeados, com diagnóstico por sintoma."},
   {code:"4.5",title:"VPN IPsec de acesso remoto e site a site",status:"partial",lessons:["m8l1"],note:"VPN e criptografia em conceito; falta IPsec e modos de transporte."},
-  {code:"4.6",title:"ACLs IPv4 (padrão, estendida, numerada e nomeada)",status:"partial",lessons:["m8l1","m5l2"],note:"Filtragem por regras no firewall; ACL como recurso ainda não é prática."},
-  {code:"4.7",title:"Segurança de camada 2 (snooping, DAI, port security…)",status:"partial",lessons:["m8l2"],note:"Segmentação presente; os recursos específicos ainda faltam."}
+  {code:"4.6",title:"ACLs IPv4 (padrão, estendida, numerada e nomeada)",status:"covered",lessons:["m8l4"],note:"Aula própria (wildcard, ordem, deny implícito, whitelist) + missão ACL no terminal IOS e cenário de ACL que bloqueou demais."},
+  {code:"4.7",title:"Segurança de camada 2 (snooping, DAI, port security…)",status:"partial",lessons:["m8l5","m8l2"],note:"Aula própria de port security, DHCP snooping e DAI + missão port-security; falta praticar snooping/DAI em comandos."}
  ]},
  {id:"d5",code:"5.0",title:"IA, Operações e Gerenciamento de Rede",en:"AI, and Network Operations and Management",weight:10,modules:["m9","m10"],topics:[
   {code:"5.1",title:"Papel da IA agêntica nas operações",status:"covered",lessons:["m10l3"],note:"Agentes, supervisão humana e limites da automação."},
@@ -1279,7 +1596,7 @@ const CCNA_DOMAINS=[
   {code:"5.3",title:"Abordagens de gerenciamento (dispositivo, nuvem, controlador, IaC)",status:"partial",lessons:["m10l1","m10l2"],note:"Cloud e SDN presentes; falta comparar os modelos de gestão."},
   {code:"5.4",title:"Função do SNMP nas operações",status:"covered",lessons:["m9l4"],note:"Aula própria: gerente, agente, MIB/OID, polling, trap e SNMPv3."},
   {code:"5.5",title:"Automação com Ansible executando comandos",status:"partial",lessons:["m10l4"],note:"Aula própria de inventário, playbook e idempotência; falta executar um playbook de verdade."},
-  {code:"5.6",title:"Interpretar syslog: conteúdo, severidade e facilities",status:"partial",lessons:["m8l2","m9l2"],note:"Logs como evidência; falta o formato e as severidades do syslog."}
+  {code:"5.6",title:"Interpretar syslog: conteúdo, severidade e facilities",status:"partial",lessons:["m10l5","m9l2"],note:"Aula própria de formato, severidades 0-7 e facilities; falta prática de leitura de logs reais."}
  ]}
 ];
 function ccnaCoverage(){
@@ -1879,6 +2196,59 @@ const PACO_SCENES={
     ]
   }
 };
+/* Cenas F2 (2026-12-25): ACL filtrando, NAT traduzindo e tag de VLAN. */
+Object.assign(PACO_SCENES,{
+  m8l4:{
+    title:"O porteiro da ACL",
+    nodes:[
+      {id:"pc",label:"PC da LAN",emoji:"💻",x:80,y:150},
+      {id:"acl",label:"ACL no roteador",emoji:"🧱",x:300,y:70},
+      {id:"server",label:"Servidor",emoji:"🖥️",x:560,y:150},
+      {id:"guest",label:"Visitante",emoji:"🧳",x:300,y:185}
+    ],
+    steps:[
+      {at:"pc",dur:4200,text:"Sou um pacote da rede autorizada, 192.168.10.5, querendo falar com o servidor. Na porta do roteador tem um porteiro: a ACL."},
+      {from:"pc",to:"acl",dur:4400,text:"O porteiro lê a lista de cima para baixo: a primeira regra que casa comigo decide meu destino. Regra 10: permit 192.168.10.0/24."},
+      {from:"acl",to:"server",dur:4400,text:"Casei com o permit! Passo direto para o servidor. Quem está na whitelist nem percebe o porteiro."},
+      {from:"guest",to:"acl",dur:4400,text:"Agora vem um pacote de outra rede, 192.168.99.7, com usuário e senha certos. Ele também bate na porta da ACL."},
+      {at:"acl",dur:4600,text:"Nenhuma regra casa com ele... e no fim de toda ACL mora o deny implícito: o que não foi permitido é barrado, em silêncio."},
+      {from:"acl",to:"guest",dur:4400,text:"Barrado! Não é senha errada: é o endereço de origem que não está na lista. ACL confere de onde você vem, não só quem você é. 🧱"}
+    ]
+  },
+  m6l7:{
+    title:"NAT: trocando de roupa na porta",
+    nodes:[
+      {id:"pc",label:"PC 192.168.10.5",emoji:"💻",x:90,y:150},
+      {id:"router",label:"Roteador NAT",emoji:"🔁",x:335,y:70},
+      {id:"site",label:"Site na internet",emoji:"🌐",x:580,y:150}
+    ],
+    steps:[
+      {at:"pc",dur:4200,text:"Meu endereço é privado, 192.168.10.5, porta 51000. Na internet ninguém sabe responder para esse endereço — ele só existe aqui dentro."},
+      {from:"pc",to:"router",dur:4400,text:"Chego ao roteador pela interface inside, o lado de dentro. Ele confere a ACL: minha rede pode traduzir? Pode!"},
+      {at:"router",dur:4600,text:"Ele troca meu remetente pelo IP público dele, 203.0.113.2, mantendo uma porta para me reconhecer — e anota tudo na tabela de tradução. Isso é o PAT, o overload."},
+      {from:"router",to:"site",dur:4400,text:"Saio pela interface outside vestido de IP público. Para o site, quem pediu foi o roteador — ele nem sabe que eu existo."},
+      {from:"site",to:"router",dur:4400,text:"A resposta volta para 203.0.113.2 na porta anotada. O roteador consulta a tabela: essa porta é do PC 192.168.10.5!"},
+      {from:"router",to:"pc",dur:4400,text:"Ele desfaz a troca e me entrega a resposta em casa. Vários PCs, um IP público, zero confusão — graças à tabela. 🔁"}
+    ]
+  },
+  m6l1:{
+    title:"A etiqueta da VLAN no trunk",
+    nodes:[
+      {id:"pc",label:"PC Vendas",emoji:"💻",x:80,y:150},
+      {id:"sw1",label:"Switch A",emoji:"🔀",x:270,y:70},
+      {id:"sw2",label:"Switch B",emoji:"🔀",x:460,y:150},
+      {id:"dest",label:"PC Vendas 2",emoji:"💻",x:600,y:70}
+    ],
+    steps:[
+      {at:"pc",dur:4200,text:"Estou na VLAN 10, a de Vendas, ligado numa porta access. Para mim, VLAN nem existe: eu só mando o quadro e pronto."},
+      {from:"pc",to:"sw1",dur:4400,text:"O Switch A recebe meu quadro sem etiqueta e sabe, pela porta, que sou da VLAN 10. Mas o caminho até o outro switch é um trunk, compartilhado."},
+      {at:"sw1",dur:4600,text:"No trunk, quadros de várias VLANs viajam pelo mesmo cabo. Para não misturar, o switch cola uma etiqueta 802.1Q no meu quadro: VLAN 10."},
+      {from:"sw1",to:"sw2",dur:4400,text:"Viajo etiquetado pelo trunk. O Switch B lê a etiqueta e sabe: este pacote é de Vendas, não do Financeiro."},
+      {from:"sw2",to:"dest",dur:4400,text:"Na porta access de saída, a etiqueta é arrancada e chego limpo ao outro PC de Vendas. Ele nem fica sabendo da viagem."},
+      {at:"dest",dur:4400,text:"É assim que um cabo só carrega várias redes isoladas: a etiqueta 802.1Q é o crachá de cada VLAN no trunk. 🏷️"}
+    ]
+  }
+});
 let sceneCleanups=[];
 function sceneHTML(scene){
   const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2738,10 +3108,12 @@ function renderLab(){
     <div id="ping-result" style="margin-top:1rem" aria-live="polite"></div>
   </section>
   <section id="ios-terminal" style="margin-top:1rem" aria-label="Terminal IOS simulado">${iosTerminalHTML()}</section>
-  ${scenarioHTML()}`;
+  ${scenarioHTML()}
+  ${practiceHTML()}`;
   paintPacos();
   bindIosTerminal($("#ios-terminal"));
   bindScenarios($("#app"));
+  bindPractice($("#app"));
   $$("[data-add]").forEach(b=>b.onclick=()=>{
     const type=b.dataset.add;
     const icon=type==="PC"?"💻":type==="Switch"?"⭐":"🚦";
@@ -2886,6 +3258,62 @@ function bindScenarios(root){
   });
 }
 
+/* ---------- Prática rápida: flashcards, cheat sheet e glossário ----------
+   Recuperação ativa sem XP (para não virar farm): o cartão mostra a
+   pergunta, o aluno tenta lembrar antes de virar. Cheat sheet e glossário
+   são referência rápida offline, dentro do laboratório. */
+let flashState={idx:0,flipped:false,order:null};
+function flashOrder(){
+  if(!flashState.order || flashState.order.length!==FLASHCARDS.length){
+    flashState.order=FLASHCARDS.map((_,i)=>i);
+  }
+  return flashState.order;
+}
+function practiceHTML(){
+  const order=flashOrder();
+  const card=FLASHCARDS[order[flashState.idx % order.length]];
+  const lesson=card && lessonById[card.lesson];
+  return `<section class="card" style="margin-top:1rem" aria-label="Prática rápida e referência">
+    <h2>${icon('zap')} Prática rápida e referência</h2>
+    <p class="muted">Flashcards de recuperação ativa: tente responder de cabeça antes de virar o cartão. É o mesmo músculo da revisão inteligente, sem pressa e sem XP.</p>
+    <article class="flashcard" aria-live="polite">
+      <p class="flashcard-count">Cartão ${flashState.idx+1} de ${FLASHCARDS.length}${lesson?` · ${esc(lesson.title)}`:""}</p>
+      <p class="flashcard-front">${esc(card.front)}</p>
+      ${flashState.flipped?`<p class="flashcard-back">${esc(card.back)}</p>`:`<p class="muted">Pense na resposta… depois vire.</p>`}
+      <p class="flashcard-actions">
+        <button type="button" class="btn btn-blue" data-flash-flip="1">${flashState.flipped?"Esconder resposta":"Virar cartão"}</button>
+        <button type="button" class="btn btn-ghost" data-flash-prev="1">← Anterior</button>
+        <button type="button" class="btn btn-ghost" data-flash-next="1">Próximo →</button>
+        <button type="button" class="btn btn-ghost" data-flash-shuffle="1">Embaralhar</button>
+        ${lesson?`<button type="button" class="btn btn-ghost" data-flash-lesson="${lesson.id}">Abrir a aula</button>`:""}
+      </p>
+    </article>
+    <details class="practice-details">
+      <summary>📋 Cheat sheet de comandos</summary>
+      ${CHEAT_SHEET.map(g=>`<h3>${esc(g.group)}</h3>
+      <ul class="cheat-list">${g.items.map(it=>`<li><code>${esc(it.cmd)}</code><span>${esc(it.what)}</span></li>`).join("")}</ul>`).join("")}
+    </details>
+    <details class="practice-details">
+      <summary>📖 Glossário rápido</summary>
+      <dl class="glossary">${GLOSSARY.map(g=>`<div><dt>${esc(g.term)}</dt><dd>${esc(g.def)}</dd></div>`).join("")}</dl>
+    </details>
+  </section>`;
+}
+function bindPractice(root){
+  if(!root) return;
+  const rerender=()=>{ renderLab(); const el=$("[aria-label='Prática rápida e referência']"); if(el) el.scrollIntoView({block:"center",behavior:scrollBehavior()}); };
+  const flip=$("[data-flash-flip]",root);
+  if(flip) flip.onclick=()=>{ flashState.flipped=!flashState.flipped; rerender(); };
+  const next=$("[data-flash-next]",root);
+  if(next) next.onclick=()=>{ flashState.idx=(flashState.idx+1)%FLASHCARDS.length; flashState.flipped=false; rerender(); };
+  const prev=$("[data-flash-prev]",root);
+  if(prev) prev.onclick=()=>{ flashState.idx=(flashState.idx-1+FLASHCARDS.length)%FLASHCARDS.length; flashState.flipped=false; rerender(); };
+  const shuf=$("[data-flash-shuffle]",root);
+  if(shuf) shuf.onclick=()=>{ flashState.order=shuffled(FLASHCARDS.map((_,i)=>i)); flashState.idx=0; flashState.flipped=false; rerender(); };
+  const open=$("[data-flash-lesson]",root);
+  if(open) open.onclick=()=>openLesson(open.dataset.flashLesson);
+}
+
 /* ============================================================================
    FRENTE 2 — Terminal IOS simulado com missões (seção do Laboratório)
    ----------------------------------------------------------------------------
@@ -3000,6 +3428,49 @@ const IOS_MISSIONS = [
       { goal: "Ver o caminho até a internet: traceroute 8.8.8.8", hint: "traceroute 8.8.8.8 mostra salto a salto até o destino.", check: "tracerouteOk" },
       { goal: "Descobrir vizinhos: show cdp neighbors", hint: "show cdp neighbors lista os aparelhos Cisco ligados diretamente.", check: "shownCdp" }
     ]
+  },
+  {
+    id: "ios7",
+    title: "ACL: só a rede autorizada passa",
+    lesson: "m8l4",
+    device: "router",
+    setup: "acl",
+    brief: "A interface local já está no ar (192.168.10.1/24). Crie a ACL 10 permitindo só a rede 192.168.10.0/24 (wildcard 0.0.0.255) e aplique na entrada da GigabitEthernet0/0. Lembre: o que não casa com nenhuma regra cai no deny implícito.",
+    steps: [
+      { goal: "Entrar em configure terminal", hint: "enable, depois configure terminal (conf t).", check: "enteredConfig" },
+      { goal: "Criar a regra: access-list 10 permit 192.168.10.0 0.0.0.255", hint: "Wildcard é o inverso da máscara: /24 vira 0.0.0.255. access-list 10 permit 192.168.10.0 0.0.0.255", check: "acl10Created" },
+      { goal: "Aplicar na interface: int gi0/0, depois ip access-group 10 in", hint: "interface gigabitethernet0/0 e dentro dela: ip access-group 10 in (in = tráfego entrando).", check: "aclAppliedIn" },
+      { goal: "Conferir com show access-lists", hint: "end para sair e show access-lists. Veja a regra e os contadores de match.", check: "verifiedAcl" }
+    ]
+  },
+  {
+    id: "ios8",
+    title: "NAT/PAT: a LAN inteira sai por um IP",
+    lesson: "m6l7",
+    device: "router",
+    setup: "nat",
+    brief: "Cenário pronto: Gi0/0 é a LAN (192.168.10.1/24), Gi0/1 é a rua (203.0.113.2) e a rota padrão existe. Marque inside/outside, crie a ACL 1 da LAN e ligue o PAT com overload.",
+    steps: [
+      { goal: "Marcar a LAN: int gi0/0, depois ip nat inside", hint: "configure terminal → interface gigabitethernet0/0 → ip nat inside.", check: "natInsideMarked" },
+      { goal: "Marcar a rua: int gi0/1, depois ip nat outside", hint: "interface gigabitethernet0/1 → ip nat outside. Inside é dentro, outside é fora — inverter quebra tudo.", check: "natOutsideMarked" },
+      { goal: "ACL de quem traduz: access-list 1 permit 192.168.10.0 0.0.0.255", hint: "exit para (config)# e access-list 1 permit 192.168.10.0 0.0.0.255", check: "natAclCreated" },
+      { goal: "Ligar o PAT: ip nat inside source list 1 interface gigabitethernet0/1 overload", hint: "O overload é o que permite vários PCs dividirem o mesmo IP público, separados pela porta.", check: "natOverloadOn" },
+      { goal: "Conferir com show ip nat translations", hint: "end para sair e show ip nat translations. Deve aparecer uma tradução de exemplo da LAN.", check: "verifiedNat" }
+    ]
+  },
+  {
+    id: "ios9",
+    title: "Port security na porta do usuário",
+    lesson: "m8l5",
+    device: "switch",
+    setup: null,
+    brief: "Proteja a porta GigabitEthernet0/1 do switch: modo access, no máximo 2 MACs aprendidos e violação em restrict (descarta o intruso e registra, sem derrubar a porta).",
+    steps: [
+      { goal: "Entrar na porta: configure terminal, depois interface gigabitethernet0/1", hint: "enable → configure terminal → interface gigabitethernet0/1 (int gi0/1).", check: "enteredInterfaceGi01" },
+      { goal: "Modo access: switchport mode access", hint: "switchport mode access. Port security só faz sentido em porta de acesso.", check: "portAccessMode" },
+      { goal: "Ligar a proteção: switchport port-security, maximum 2 e violation restrict", hint: "Três comandos: switchport port-security / switchport port-security maximum 2 / switchport port-security violation restrict", check: "portSecurityOn" },
+      { goal: "Conferir com show port-security", hint: "end para sair e show port-security. A porta deve aparecer protegida, máximo 2, restrict.", check: "verifiedPortSecurity" }
+    ]
   }
 ];
 
@@ -3048,7 +3519,7 @@ function iosSameNetwork(ipA, ipB, mask) {
 function createIosDevice(kind) {
   const isSwitch = kind === "switch";
   const mkIf = function (name, short) {
-    return { name: name, short: short, ip: null, mask: null, up: false, switchportMode: null, accessVlan: null };
+    return { name: name, short: short, ip: null, mask: null, up: false, switchportMode: null, accessVlan: null, natRole: null, aclIn: null, aclOut: null, portSecurity: null };
   };
   return {
     kind: isSwitch ? "switch" : "router",
@@ -3061,6 +3532,8 @@ function createIosDevice(kind) {
       ? [mkIf("GigabitEthernet0/1", "Gi0/1"), mkIf("GigabitEthernet0/2", "Gi0/2"), mkIf("GigabitEthernet0/3", "Gi0/3")]
       : [mkIf("GigabitEthernet0/0", "Gi0/0"), mkIf("GigabitEthernet0/1", "Gi0/1")],
     vlans: { 1: { id: 1, name: "default" } },
+    acls: {},        /* id -> {id, rules:[texto]} */
+    natRule: null,   /* {list, iface, overload} */
     routes: [], /* {network, mask, nextHop} — só estáticas; conectadas são derivadas */
     neighbors: isSwitch
       ? [
@@ -3101,6 +3574,19 @@ function applyIosMissionSetup(dev, mission) {
   }
   if (mission.setup === "diag") {
     dev.routes.push({ network: "0.0.0.0", mask: "0.0.0.0", nextHop: "192.168.1.254" });
+  }
+  if (mission.setup === "acl" || mission.setup === "nat") {
+    gi00.ip = "192.168.10.1";
+    gi00.mask = "255.255.255.0";
+    gi00.up = true;
+    dev.configSeq.interfaceUp = 0;
+  }
+  if (mission.setup === "nat") {
+    const gi01 = dev.interfaces[1];
+    gi01.ip = "203.0.113.2";
+    gi01.mask = "255.255.255.252";
+    gi01.up = true;
+    dev.routes.push({ network: "0.0.0.0", mask: "0.0.0.0", nextHop: "203.0.113.1" });
   }
   dev.saved = true;
   return dev;
@@ -3157,6 +3643,47 @@ const IOS_CHECKS = {
     return !!dev.flags.shownRoute &&
       dev.flags.shownRoute > (dev.configSeq.staticRoute || 0) &&
       IOS_CHECKS.staticRouteCreated(dev);
+  },
+  acl10Created: function (dev) {
+    const a = dev.acls[10];
+    return !!(a && a.rules.some(function (r) { return r.indexOf("permit") === 0 && r.indexOf("192.168.10.0") !== -1; }));
+  },
+  aclAppliedIn: function (dev) {
+    const i = iosFindInterface(dev, "Gi0/0");
+    return !!(i && i.aclIn === 10 && IOS_CHECKS.acl10Created(dev));
+  },
+  verifiedAcl: function (dev) {
+    return !!dev.flags.shownAcls && dev.flags.shownAcls > (dev.configSeq.aclApplied || 0) && IOS_CHECKS.aclAppliedIn(dev);
+  },
+  natInsideMarked: function (dev) {
+    const i = iosFindInterface(dev, "Gi0/0");
+    return !!(i && i.natRole === "inside");
+  },
+  natOutsideMarked: function (dev) {
+    const i = iosFindInterface(dev, "Gi0/1");
+    return !!(i && i.natRole === "outside");
+  },
+  natAclCreated: function (dev) {
+    const a = dev.acls[1];
+    return !!(a && a.rules.some(function (r) { return r.indexOf("permit") === 0 && r.indexOf("192.168.10.0") !== -1; }));
+  },
+  natOverloadOn: function (dev) {
+    return !!(dev.natRule && dev.natRule.list === 1 && dev.natRule.overload &&
+      IOS_CHECKS.natInsideMarked(dev) && IOS_CHECKS.natOutsideMarked(dev) && IOS_CHECKS.natAclCreated(dev));
+  },
+  verifiedNat: function (dev) {
+    return !!dev.flags.shownNat && dev.flags.shownNat > (dev.configSeq.natRule || 0) && IOS_CHECKS.natOverloadOn(dev);
+  },
+  portAccessMode: function (dev) {
+    const i = iosFindInterface(dev, "Gi0/1");
+    return !!(i && i.switchportMode === "access");
+  },
+  portSecurityOn: function (dev) {
+    const i = iosFindInterface(dev, "Gi0/1");
+    return !!(i && i.portSecurity && i.portSecurity.maximum === 2 && i.portSecurity.violation === "restrict");
+  },
+  verifiedPortSecurity: function (dev) {
+    return !!dev.flags.shownPortSecurity && dev.flags.shownPortSecurity > (dev.configSeq.portSecurity || 0) && IOS_CHECKS.portSecurityOn(dev);
   },
   pingOk: function (dev) { return !!dev.flags.pingOk; },
   tracerouteOk: function (dev) { return !!dev.flags.tracerouteOk; }
@@ -3355,14 +3882,73 @@ function iosShowRunningConfig(dev) {
     if (i.switchportMode) lines.push(" switchport mode " + i.switchportMode);
     if (i.accessVlan) lines.push(" switchport access vlan " + i.accessVlan);
     if (i.ip) lines.push(" ip address " + i.ip + " " + i.mask);
+    if (i.natRole) lines.push(" ip nat " + i.natRole);
+    if (i.aclIn) lines.push(" ip access-group " + i.aclIn + " in");
+    if (i.aclOut) lines.push(" ip access-group " + i.aclOut + " out");
+    if (i.portSecurity) {
+      lines.push(" switchport port-security");
+      lines.push(" switchport port-security maximum " + i.portSecurity.maximum);
+      lines.push(" switchport port-security violation " + i.portSecurity.violation);
+    }
     lines.push(i.up ? " no shutdown" : " shutdown", "!");
   });
+  Object.keys(dev.acls).sort(function (a, b) { return a - b; }).forEach(function (id) {
+    dev.acls[id].rules.forEach(function (r) { lines.push("access-list " + id + " " + r); });
+  });
+  if (dev.natRule) {
+    lines.push("ip nat inside source list " + dev.natRule.list + " interface " + dev.natRule.iface + (dev.natRule.overload ? " overload" : ""));
+  }
   dev.routes.forEach(function (r) {
     lines.push("ip route " + r.network + " " + r.mask + " " + r.nextHop);
   });
   if (dev.routes.length) lines.push("!");
   lines.push("end");
   return iosOk(lines.join("\n"));
+}
+
+function iosShowAccessLists(dev) {
+  iosMark(dev, "shownAcls");
+  const ids = Object.keys(dev.acls).sort(function (a, b) { return a - b; });
+  if (!ids.length) return iosOk("(nenhuma ACL criada ainda: access-list <n> permit|deny ...)");
+  const lines = [];
+  ids.forEach(function (id) {
+    const a = dev.acls[id];
+    lines.push("Standard IP access list " + id);
+    a.rules.forEach(function (r, i) {
+      lines.push("    " + ((i + 1) * 10) + " " + r + (i === 0 ? " (12 matches)" : ""));
+    });
+    lines.push("    (deny implícito no fim: o que não casar com nenhuma regra é barrado)");
+  });
+  return iosOk(lines.join("\n"));
+}
+
+function iosNatReady(dev) {
+  return !!(dev.natRule && dev.interfaces.some(function (i) { return i.natRole === "inside"; }) &&
+    dev.interfaces.some(function (i) { return i.natRole === "outside"; }) && dev.acls[dev.natRule.list]);
+}
+
+function iosShowNatTranslations(dev) {
+  iosMark(dev, "shownNat");
+  if (!iosNatReady(dev)) {
+    return iosOk("(tabela vazia: falta inside/outside, a ACL da LAN ou a regra ip nat inside source list ... overload)");
+  }
+  const out = dev.interfaces.find(function (i) { return i.natRole === "outside"; });
+  const insideIp = "192.168.10.5";
+  return iosOk(
+    "Pro  Inside global        Inside local         Outside local        Outside global\n" +
+    "tcp  " + iosPad((out.ip || "203.0.113.2") + ":51000", 21) + iosPad(insideIp + ":51000", 21) +
+    iosPad("93.184.215.14:443", 21) + "93.184.215.14:443\n" +
+    "(exemplo simulado: o PC " + insideIp + " sai para a internet como " + (out.ip || "203.0.113.2") + ", separado dos outros pela porta)");
+}
+
+function iosShowPortSecurity(dev) {
+  iosMark(dev, "shownPortSecurity");
+  const rows = dev.interfaces.filter(function (i) { return i.portSecurity; }).map(function (i) {
+    return iosPad(i.short, 12) + iosPad("Enabled", 12) + iosPad(i.portSecurity.maximum, 10) +
+      iosPad(i.portSecurity.violation, 12) + "Secure-up";
+  });
+  if (!rows.length) return iosOk("(nenhuma porta com port security: switchport port-security numa porta access)");
+  return iosOk(iosPad("Port", 12) + iosPad("Status", 12) + iosPad("MaxMAC", 10) + iosPad("Violation", 12) + "State\n" + rows.join("\n"));
 }
 
 function iosShowCdp(dev) {
@@ -3398,6 +3984,9 @@ function iosHelp(dev) {
       "show vlan brief            VLANs (switch)",
       "show cdp neighbors         vizinhos conectados",
       "show version               versão do IOS",
+      "show access-lists          ACLs e contadores de match",
+      "show ip nat translations   tabela de tradução NAT/PAT",
+      "show port-security         portas protegidas (switch)",
       "ping <ip>                  testa conectividade",
       "traceroute <ip>            mostra o caminho salto a salto"
     ],
@@ -3414,6 +4003,8 @@ function iosHelp(dev) {
       "interface gigabitethernet0/0   configura uma interface (int gi0/0)",
       "vlan <n>                   cria/edita VLAN (switch)",
       "ip route <rede> <máscara> <próximo-salto>   rota estática",
+      "access-list <n> permit|deny <rede> <wildcard>   regra de ACL",
+      "ip nat inside source list <n> interface <if> overload   PAT",
       "do show ...                roda um show sem sair da configuração",
       "end                        volta ao modo privilegiado",
       "exit                       volta ao modo privilegiado"
@@ -3424,6 +4015,9 @@ function iosHelp(dev) {
       "shutdown                   desliga a interface",
       "switchport mode access     porta de acesso (switch)",
       "switchport access vlan <n> coloca a porta numa VLAN",
+      "ip access-group <n> in|out aplica ACL nesta interface",
+      "ip nat inside|outside      marca o lado do NAT",
+      "switchport port-security   protege a porta (switch)",
       "exit                       volta para (config)#",
       "end                        volta ao modo privilegiado"
     ],
@@ -3622,6 +4216,27 @@ function iosExec(dev, line) {
       iosTouchConfig(dev, "accessVlan");
       return iosOk("");
     }
+    if (tokens[1] === "port-security") {
+      if (!iface.portSecurity) iface.portSecurity = { maximum: 1, violation: "shutdown" };
+      if (tokens[2] === "maximum") {
+        const n = Number(tokens[3]);
+        if (!Number.isInteger(n) || n < 1 || n > 132) {
+          return iosErr("% Máximo inválido: \"" + (tokens[3] || "") + "\".", "Ex.: switchport port-security maximum 2");
+        }
+        iface.portSecurity.maximum = n;
+      } else if (tokens[2] === "violation") {
+        if (["shutdown", "restrict", "protect"].indexOf(tokens[3]) === -1) {
+          return iosIncomplete(raw, "switchport port-security violation shutdown|restrict|protect");
+        }
+        iface.portSecurity.violation = tokens[3];
+      } else if (tokens[2]) {
+        return iosIncomplete(raw, "switchport port-security [maximum <n> | violation shutdown|restrict|protect]");
+      }
+      iosTouchConfig(dev, "portSecurity");
+      const ps = iface.portSecurity;
+      return iosOk("", "Port security ligado nesta porta: máximo " + ps.maximum + " MAC(s), violação " + ps.violation +
+        (iface.switchportMode === "access" ? "." : ". Falta switchport mode access para fazer sentido."));
+    }
     return iosUnknown(raw);
   }
 
@@ -3707,6 +4322,77 @@ function iosExec(dev, line) {
     return iosOk("%LINK-5-CHANGED: Interface " + iface.name + ", changed state to administratively down");
   }
 
+  if (cmd === "access-list") {
+    if (dev.mode !== "config") {
+      return iosWrongMode("access-list", "(config)#", "enable → configure terminal → access-list <n> permit|deny ...");
+    }
+    const id = Number(tokens[1]);
+    const action = tokens[2];
+    if (!Number.isInteger(id) || id < 1 || id > 199) {
+      return iosErr("% Número de ACL inválido: \"" + (tokens[1] || "") + "\".", "ACL padrão: 1-99; estendida: 100-199. Ex.: access-list 10 permit 192.168.10.0 0.0.0.255");
+    }
+    if (action !== "permit" && action !== "deny") {
+      return iosIncomplete(raw, "access-list " + id + " permit|deny <rede> <wildcard>  (ex.: access-list 10 permit 192.168.10.0 0.0.0.255)");
+    }
+    const rest = tokens.slice(3).join(" ");
+    if (!rest) return iosIncomplete(raw, "access-list " + id + " " + action + " <rede> <wildcard>");
+    if (!dev.acls[id]) dev.acls[id] = { id: id, rules: [] };
+    dev.acls[id].rules.push(action + " " + rest);
+    iosTouchConfig(dev, "aclCreated");
+    return iosOk("", "Regra " + (dev.acls[id].rules.length * 10) + " da ACL " + id + " criada. Ela só filtra depois de aplicada numa interface com ip access-group " + id + " in|out — e o que não casar com nenhuma regra cai no deny implícito.");
+  }
+
+  if (cmd === "ip" && tokens[1] === "access-group") {
+    if (dev.mode !== "config-if") {
+      return iosWrongMode("ip access-group", "(config-if)#", "Entre na interface antes: configure terminal → interface gigabitethernet0/0 → ip access-group <n> in");
+    }
+    const id = Number(tokens[2]);
+    const dir = tokens[3];
+    if (!Number.isInteger(id) || (dir !== "in" && dir !== "out")) {
+      return iosIncomplete(raw, "ip access-group <n> in|out  (ex.: ip access-group 10 in)");
+    }
+    if (!dev.acls[id]) {
+      return iosErr("% A ACL " + id + " ainda não existe — aplicar lista vazia derrubaria tudo pelo deny implícito.",
+        "Crie a regra antes: exit, access-list " + id + " permit <rede> <wildcard>, e volte para a interface.");
+    }
+    const iface = dev.interfaces.find(function (i) { return i.name === dev.currentInterface; });
+    if (dir === "in") iface.aclIn = id; else iface.aclOut = id;
+    iosTouchConfig(dev, "aclApplied");
+    return iosOk("", "ACL " + id + " aplicada na " + dir + " da " + iface.name + ". Confira com do show access-lists.");
+  }
+
+  if (cmd === "ip" && tokens[1] === "nat" && (tokens[2] === "inside" || tokens[2] === "outside") && tokens.length === 3) {
+    if (dev.mode !== "config-if") {
+      return iosWrongMode("ip nat " + tokens[2], "(config-if)#", "Entre na interface antes: configure terminal → interface gigabitethernet0/0 → ip nat inside");
+    }
+    const iface = dev.interfaces.find(function (i) { return i.name === dev.currentInterface; });
+    iface.natRole = tokens[2];
+    iosTouchConfig(dev, "natRole");
+    return iosOk("", iface.name + " marcada como " + tokens[2] + (tokens[2] === "inside" ? " (lado da LAN)." : " (lado da rua/internet)."));
+  }
+
+  if (cmd === "ip" && tokens[1] === "nat" && tokens[2] === "inside" && tokens[3] === "source") {
+    if (dev.mode !== "config") {
+      return iosWrongMode("ip nat inside source", "(config)#", "enable → configure terminal → ip nat inside source list <n> interface <if> overload");
+    }
+    if (tokens[4] !== "list" || !tokens[5] || tokens[6] !== "interface" || !tokens[7]) {
+      return iosIncomplete(raw, "ip nat inside source list <n> interface gigabitethernet0/1 overload");
+    }
+    const listId = Number(tokens[5]);
+    const iface = iosParseInterfaceName(dev, [tokens[7]]);
+    if (!Number.isInteger(listId) || !iface) {
+      return iosErr("% Confira a lista e a interface.", "Ex.: ip nat inside source list 1 interface gigabitethernet0/1 overload");
+    }
+    const overload = tokens.indexOf("overload") !== -1;
+    dev.natRule = { list: listId, iface: iface.name, overload: overload };
+    iosTouchConfig(dev, "natRule");
+    const notes = [];
+    if (!dev.acls[listId]) notes.push("A ACL " + listId + " ainda não existe: crie access-list " + listId + " permit <rede da LAN> <wildcard>.");
+    if (!overload) notes.push("Sem overload, um IP público atende um PC só — para a LAN inteira sair, acrescente overload no fim.");
+    if (iface.natRole !== "outside") notes.push("A " + iface.name + " ainda não está marcada ip nat outside.");
+    return iosOk("", notes.length ? notes.join(" ") : "PAT ligado: a LAN sai pela " + iface.name + " dividindo o IP público. Confira com do show ip nat translations.");
+  }
+
   if (cmd === "show") {
     if (inConfig) {
       return iosWrongMode("show", "modo usuário (>) ou privilegiado (#)",
@@ -3728,11 +4414,17 @@ function iosExec(dev, line) {
       }
       return iosShowRunningConfig(dev);
     }
+    if (rest === "access-lists" || rest === "ip access-lists") return iosShowAccessLists(dev);
+    if (rest === "ip nat translations" || rest === "ip nat statistics") return iosShowNatTranslations(dev);
+    if (rest === "port-security") {
+      if (dev.kind !== "switch") return iosErr("% Port security é coisa de switch.", "Aqui, show access-lists e show ip nat translations são os shows de segurança.");
+      return iosShowPortSecurity(dev);
+    }
     if (rest === "cdp neighbors") return iosShowCdp(dev);
     if (rest === "version") return iosShowVersion(dev);
-    if (!rest) return iosIncomplete(raw, "show ip interface brief | show ip route | show vlan brief | show running-config | show cdp neighbors | show version");
+    if (!rest) return iosIncomplete(raw, "show ip interface brief | show ip route | show vlan brief | show running-config | show cdp neighbors | show version | show access-lists | show ip nat translations | show port-security");
     return iosErr("% Show não reconhecido: \"show " + rest + "\".",
-      "Opções aqui: show ip interface brief, show ip route, show vlan brief, show running-config, show cdp neighbors, show version.");
+      "Opções aqui: show ip interface brief, show ip route, show vlan brief, show running-config, show cdp neighbors, show version, show access-lists, show ip nat translations, show port-security.");
   }
 
   if (cmd === "ping") {
@@ -3952,6 +4644,26 @@ function bindIosTerminal(root) {
 
 /* ---------- Tutor offline ---------- */
 const TUTOR=[
+ {keys:["acl","access-list","access list","whitelist","lista branca","deny implícito","deny implicito","wildcard"],title:"ACL, o porteiro com a lista",
+  text:"ACL é uma lista de regras permit/deny lida de cima para baixo: a primeira que casa com o pacote decide, e o que não casa com nenhuma cai no deny implícito. Wildcard é o inverso da máscara (/24 vira 0.0.0.255). Whitelist é o uso clássico: só passa quem está na lista — inclusive serviço que só aceita registro vindo de um IP autorizado.",
+  example:"access-list 10 permit 192.168.10.0 0.0.0.255, aplicada com ip access-group 10 in na interface. Confira com show access-lists e os contadores de match.",
+  challenge:"Mini-desafio: uma ACL só tem a regra permit 192.168.10.0 0.0.0.255. Um pacote de 192.168.20.5 passa? (Não: deny implícito.)"},
+ {keys:["nat","pat","overload","inside","outside","tradução de endereço","traducao de endereco"],title:"NAT/PAT, muitos saem por um IP",
+  text:"Inside é o lado de dentro (LAN), outside é a rua (internet). O PAT com overload troca IP e porta de cada PC pelo IP público do roteador e anota na tabela de tradução, para a resposta voltar ao dono certo.",
+  example:"ip nat inside na interface da LAN, ip nat outside na da rua, ACL permitindo a LAN e ip nat inside source list 1 interface Gi0/1 overload.",
+  challenge:"Mini-desafio: show ip nat translations vazio com a LAN sem navegar sugere o quê? (Inside/outside invertidos, ACL que não casa ou falta overload.)"},
+ {keys:["syslog","severidade","facility","log do roteador"],title:"Syslog, o diário de bordo",
+  text:"Cada mensagem syslog traz quando, quem falou (facility), o tamanho do problema (severidade de 0 emergência a 7 debug) e o que aconteceu. Quanto menor o número, maior o incêndio.",
+  example:"%LINK-5-CHANGED é severidade 5, notificação de rotina; %SYS-2-... já é crítico e pede atenção imediata.",
+  challenge:"Mini-desafio: severidade 3 ou 6, qual é mais grave? (A 3: erro. A 6 é só informação.)"},
+ {keys:["sip","softphone","ramal","voip","host de destino inacessível","host de destino inacessivel","ip fixo","registrar ramal"],title:"Ramal SIP que não registra e ping que mente",
+  text:"Softphone com usuário e senha certos pode não registrar se o serviço só aceita um IP de origem autorizado (whitelist/ACL) e o PC está com outro IP. E cuidado com o ping: 'host de destino inacessível' respondido pelo seu próprio IP significa que ninguém mora no IP testado — ele está livre, mesmo com a estatística dizendo 0% de perda.",
+  example:"Confira com ipconfig qual é seu IP, pingue o IP autorizado para ver se está livre, assuma-o como IP fixo mantendo máscara/gateway/DNS e reabra o softphone.",
+  challenge:"Mini-desafio: ping responde com TTL ou com 'host inacessível' vindo do seu IP — em qual caso o IP testado está ocupado? (No TTL: há alguém lá.)"},
+ {keys:["port security","dhcp snooping","dai","arp spoofing","rogue dhcp"],title:"Segurança na camada 2",
+  text:"Port security limita quantos MACs uma porta aceita; DHCP snooping barra servidor DHCP falso marcando portas trust; DAI confere o ARP contra a tabela do snooping e corta o envenenamento. Porta de usuário é fronteira.",
+  example:"switchport port-security maximum 2 com violation restrict: o terceiro aparelho é descartado e registrado, sem derrubar a porta.",
+  challenge:"Mini-desafio: violation shutdown ou restrict para um escritório? (Restrict costuma bastar: bloqueia o intruso sem apagar a porta de quem trabalha.)"},
  {keys:["virtualização","virtualizacao","hypervisor","hipervisor","máquina virtual","maquina virtual","container","vm "],title:"Virtualização, vários computadores num só",
   text:"O hypervisor é o síndico que divide um servidor físico em vários computadores virtuais (VMs), cada um com seu sistema. Container é mais leve: compartilha o núcleo do sistema hospedeiro e isola só o aplicativo. Tipo 1 roda direto no hardware; tipo 2 roda dentro de outro sistema.",
   example:"Um servidor com hypervisor tipo 1 hospeda a VM do DNS, a do servidor de arquivos e a de testes, cada uma com seu IP na rede virtual.",
@@ -4832,7 +5544,7 @@ if(typeof module!=="undefined" && module.exports){
     getSyncStatus:()=>syncStatus(),
     awardXP,addXP,effectiveStreak,completedCount,progressPct,level,gems,
     labPingProblems,validateLabDevice,labPath,
-    IOS_MISSIONS,IOS_CHECKS,createIosDevice,iosExec,iosPrompt,applyIosMissionSetup,LESSON_DIAGRAMS,TROUBLE_SCENARIOS,EXTRA_QUESTIONS,
+    IOS_MISSIONS,IOS_CHECKS,createIosDevice,iosExec,iosPrompt,applyIosMissionSetup,LESSON_DIAGRAMS,TROUBLE_SCENARIOS,EXTRA_QUESTIONS,FLASHCARDS,GLOSSARY,CHEAT_SHEET,
     setLabDevices:(devices)=>{ labDevices=devices; return labDevices; },
     getLabDevices:()=>labDevices
   };

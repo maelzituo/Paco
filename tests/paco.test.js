@@ -10,14 +10,14 @@ const app = require("../app.js");
 const root = path.join(__dirname, "..");
 
 /* ---------- Conteúdo ---------- */
-test("conteúdo: 10 módulos, 36 aulas, 126 questões, IDs únicos", () => {
+test("conteúdo: 10 módulos, 41 aulas, 164 questões, IDs únicos", () => {
   assert.equal(app.MODULES.length, 10);
-  assert.equal(app.ALL_LESSONS.length, 36);
-  assert.equal(Object.keys(app.questionIndex).length, 126);
+  assert.equal(app.ALL_LESSONS.length, 41);
+  assert.equal(Object.keys(app.questionIndex).length, 164);
   const ids = app.ALL_LESSONS.map((l) => l.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const lesson of app.ALL_LESSONS) {
-    assert.ok(lesson.quiz.length===3||lesson.quiz.length===4, lesson.id);
+    assert.equal(lesson.quiz.length, 4, lesson.id);
     assert.equal(lesson.deep.length, 4, lesson.id);
     assert.ok(lesson.mistake && lesson.practice, lesson.id);
     for (const q of lesson.quiz) {
@@ -70,7 +70,7 @@ test("sanitizeState filtra IDs falsos e limita números", () => {
   });
   assert.equal(s.xp, 1000000);
   assert.deepEqual(Object.keys(s.completed), ["m1l1"]);
-  assert.equal(s.quizBest.m1l1, 3);
+  assert.equal(s.quizBest.m1l1, 4);
   assert.equal(s.review["m1l1:0"].ease, 2.8);
   assert.equal(s.review["m1l1:0"].interval, 365);
   assert.equal(s.review["m1l1:0"].correct, 2);
@@ -289,7 +289,7 @@ test("avatar: iniciais, cor estável e MD5 do Gravatar", () => {
 });
 
 /* ---------- Didática ---------- */
-test("didática: checkpoint de recuperação em todas as 36 aulas", () => {
+test("didática: checkpoint de recuperação em todas as 41 aulas", () => {
   for (const lesson of app.ALL_LESSONS) {
     const cp = app.CHECKPOINTS[lesson.id];
     assert.ok(cp, lesson.id);
@@ -297,7 +297,7 @@ test("didática: checkpoint de recuperação em todas as 36 aulas", () => {
     assert.ok(cp.answer >= 0 && cp.answer < cp.options.length, lesson.id);
     assert.equal(new Set(cp.options).size, cp.options.length, lesson.id);
   }
-  assert.equal(Object.keys(app.CHECKPOINTS).length, 36);
+  assert.equal(Object.keys(app.CHECKPOINTS).length, 41);
 });
 
 test("didática: revisão intercalada mistura aulas sem perder questões", () => {
@@ -412,7 +412,7 @@ test("CCNA v2.0: aulas das lacunas nomeadas existem e estão íntegras", () => {
   for (const id of ["m4l4", "m6l4", "m8l3", "m10l3"]) {
     const lesson = app.lessonById[id];
     assert.ok(lesson, id);
-    assert.equal(lesson.quiz.length, 3, id);
+    assert.equal(lesson.quiz.length, 4, id);
     assert.equal(lesson.deep.length, 4, id);
     assert.ok(lesson.analogy && lesson.theory.length > 600 && lesson.example && lesson.summary, id);
     assert.ok(app.CHECKPOINTS[id], id);
@@ -430,7 +430,7 @@ test("lacunas CCNA fechadas: 6 aulas novas íntegras e mapa sem lacuna", () => {
   for (const id of ["m5l3","m9l3","m6l5","m6l6","m9l4","m10l4"]) {
     const lesson = app.lessonById[id];
     assert.ok(lesson, id);
-    assert.equal(lesson.quiz.length, 3, id);
+    assert.equal(lesson.quiz.length, 4, id);
     assert.equal(lesson.deep.length, 4, id);
     assert.ok(lesson.analogy && lesson.theory.length > 600 && lesson.example && lesson.summary, id);
     assert.ok(app.CHECKPOINTS[id], id);
@@ -438,7 +438,7 @@ test("lacunas CCNA fechadas: 6 aulas novas íntegras e mapa sem lacuna", () => {
   }
   const { domains, overall } = app.ccnaCoverage();
   assert.equal(domains.reduce((a,d)=>a+d.gaps,0), 0, "nenhuma lacuna");
-  assert.equal(overall, 69);
+  assert.equal(overall, 72);
   assert.match(app.lessonById.m5l3.theory, /hipervisor/i);
   assert.match(app.lessonById.m9l3.theory, /LLDP/);
   assert.match(app.lessonById.m6l5.theory, /root bridge|raiz/i);
@@ -449,7 +449,8 @@ test("lacunas CCNA fechadas: 6 aulas novas íntegras e mapa sem lacuna", () => {
 
 test("diagramas: SVG inline acessível, sem recurso externo", () => {
   const entries = Object.entries(app.LESSON_DIAGRAMS);
-  assert.equal(entries.length, 12);
+  assert.equal(entries.length, 41);
+  for (const lesson of app.ALL_LESSONS) assert.ok(app.LESSON_DIAGRAMS[lesson.id], `toda aula tem diagrama: ${lesson.id}`);
   for (const [id, dg] of entries) {
     assert.ok(app.lessonById[id], id);
     assert.ok(dg.title && dg.caption && dg.alt, id);
@@ -460,14 +461,17 @@ test("diagramas: SVG inline acessível, sem recurso externo", () => {
 });
 
 test("terminal IOS: missões fecham pelo caminho feliz e erro ensina", () => {
-  assert.equal(app.IOS_MISSIONS.length, 6);
+  assert.equal(app.IOS_MISSIONS.length, 9);
   const scripts = {
     ios1:["enable","show ip interface brief","show ip route","show version"],
     ios2:["enable","configure terminal","hostname PACO-R1","end","write memory"],
     ios3:["enable","configure terminal","interface gi0/0","ip address 192.168.1.1 255.255.255.0","no shutdown","end","show ip interface brief"],
     ios4:["enable","configure terminal","vlan 10","name ALUNOS","exit","interface gi0/1","switchport mode access","switchport access vlan 10","end","show vlan brief"],
     ios5:["enable","configure terminal","ip route 10.0.2.0 255.255.255.0 192.168.1.2","end","show ip route"],
-    ios6:["enable","ping 192.168.1.2","traceroute 8.8.8.8","show cdp neighbors"]
+    ios6:["enable","ping 192.168.1.2","traceroute 8.8.8.8","show cdp neighbors"],
+    ios7:["enable","configure terminal","access-list 10 permit 192.168.10.0 0.0.0.255","interface gi0/0","ip access-group 10 in","end","show access-lists"],
+    ios8:["enable","configure terminal","interface gi0/0","ip nat inside","interface gi0/1","ip nat outside","exit","access-list 1 permit 192.168.10.0 0.0.0.255","ip nat inside source list 1 interface gigabitethernet0/1 overload","end","show ip nat translations"],
+    ios9:["enable","configure terminal","interface gi0/1","switchport mode access","switchport port-security","switchport port-security maximum 2","switchport port-security violation restrict","end","show port-security"]
   };
   for (const m of app.IOS_MISSIONS) {
     assert.ok(app.lessonById[m.lesson], `${m.id} -> ${m.lesson}`);
@@ -488,7 +492,7 @@ test("terminal IOS: missões fecham pelo caminho feliz e erro ensina", () => {
 });
 
 test("cenários de troubleshooting: estrutura e caminho bom existe", () => {
-  assert.equal(app.TROUBLE_SCENARIOS.length, 4);
+  assert.equal(app.TROUBLE_SCENARIOS.length, 7);
   for (const sc of app.TROUBLE_SCENARIOS) {
     assert.ok(sc.id && sc.title && sc.intro, sc.id);
     assert.ok(app.lessonById[sc.lesson], `${sc.id} -> ${sc.lesson}`);
@@ -506,4 +510,64 @@ test("estado: iosDone e scenarioDone sanitizados", () => {
   const s = app.sanitizeState({ iosDone:{ios1:true,"<script>":true,ios2:"sim"}, scenarioDone:{ts1:true} });
   assert.deepEqual(s.iosDone, {ios1:true});
   assert.deepEqual(s.scenarioDone, {ts1:true});
+});
+
+/* ---------- Enriquecimento F2 2026-12-25: imagens e conteúdo bom ---------- */
+test("F2: 5 aulas novas íntegras (ACL, NAT, L2, ping/SIP, syslog)", () => {
+  for (const id of ["m8l4","m6l7","m8l5","m9l5","m10l5"]) {
+    const lesson = app.lessonById[id];
+    assert.ok(lesson, id);
+    assert.equal(lesson.quiz.length, 4, id);
+    assert.equal(lesson.deep.length, 4, id);
+    assert.ok(lesson.analogy && lesson.theory.length > 600 && lesson.example && lesson.summary, id);
+    assert.ok(app.CHECKPOINTS[id], id);
+    assert.ok(app.LESSON_DIAGRAMS[id], `diagrama ${id}`);
+  }
+  assert.match(app.lessonById.m8l4.theory, /deny implícito/i);
+  assert.match(app.lessonById.m6l7.theory, /overload/i);
+  assert.match(app.lessonById.m8l5.theory, /snooping/i);
+  assert.match(app.lessonById.m9l5.theory, /host de destino inacessível/i);
+  assert.match(app.lessonById.m10l5.theory, /severidade/i);
+});
+
+test("F2: caso SIP anonimizado, sem identificadores reais no app", () => {
+  const src = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  for (const forbidden of ["192.168.60.", "45.167.", "10.254."]) {
+    assert.ok(!src.includes(forbidden), `identificador real vazou: ${forbidden}`);
+  }
+  const ts5 = app.TROUBLE_SCENARIOS.find((sc) => sc.id === "ts5");
+  assert.ok(ts5 && ts5.lesson === "m9l5");
+});
+
+test("F2: cenas novas, flashcards, glossário e cheat sheet íntegros", () => {
+  const sceneCount = Object.values(app.PACO_SCENES).reduce((n, v) => n + (Array.isArray(v) ? v.length : 1), 0);
+  assert.equal(sceneCount, 8);
+  for (const id of ["m8l4", "m6l7", "m6l1"]) assert.ok(app.PACO_SCENES[id], `cena ${id}`);
+  assert.equal(app.FLASHCARDS.length, 24);
+  for (const card of app.FLASHCARDS) {
+    assert.ok(card.front && card.back, card.front);
+    assert.ok(app.lessonById[card.lesson], `flashcard -> ${card.lesson}`);
+  }
+  assert.equal(app.GLOSSARY.length, 24);
+  for (const g of app.GLOSSARY) assert.ok(g.term && g.def, g.term);
+  assert.equal(app.CHEAT_SHEET.length, 4);
+  for (const group of app.CHEAT_SHEET) {
+    assert.ok(group.items.length >= 6, group.group);
+    for (const item of group.items) assert.ok(item.cmd && item.what, item.cmd);
+  }
+});
+
+test("F2: tutor conhece ACL, NAT, syslog e ramal SIP", () => {
+  assert.match(app.tutorAnswer("o que é ACL e deny implícito?"), /porteiro/);
+  assert.match(app.tutorAnswer("como configuro NAT overload?"), /inside/);
+  assert.match(app.tutorAnswer("severidade do syslog"), /emergência|incêndio/);
+  assert.match(app.tutorAnswer("meu ramal sip não registra"), /whitelist|IP autorizado/);
+});
+
+test("F2: progresso antigo preservado com aulas novas no meio da trilha", () => {
+  const s = app.sanitizeState({ completed: { m8l3: true, m9l1: true }, quizBest: { m8l3: 3 }, review: { "m8l3:0": { ease: 2.5, interval: 1, reps: 1, lapses: 0, due: "2026-12-26", seen: 1, correct: 1 } } });
+  assert.equal(s.completed.m8l3, true);
+  assert.equal(s.completed.m9l1, true);
+  assert.equal(app.isUnlocked(app.lessonById.m9l1, s.completed), true, "aula já concluída continua desbloqueada");
+  assert.ok(s.review["m8l3:0"], "revisão antiga intacta");
 });

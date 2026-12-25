@@ -11,14 +11,15 @@ Endereço previsto no GitHub Pages: <https://maelzituo.github.io/Paco/>
 ## O que tem no app
 
 - **Início** com XP, nível, sequência de dias, gemas, missões diárias, progresso geral, card de revisão do dia e card de instalação do PWA.
-- **Trilha sinuosa** estilo Duolingo com 10 módulos e 36 aulas, desbloqueio progressivo, nó atual destacado com “COMEÇAR”, aulas concluídas com check e coroa e bloqueadas com cadeado.
-- **Aulas** no ciclo: analogia do dia a dia → teoria aprofundada → visualizar → exemplo real → aprofundando (pontos-chave) → erro comum e prática → resumo → quiz (3-4 questões por aula, 126 no total), diagramas didáticos SVG em 12 aulas, com correção imediata, explicação detalhada e o Paco reagindo.
+- **Trilha sinuosa** estilo Duolingo com 10 módulos e 41 aulas, desbloqueio progressivo, nó atual destacado com “COMEÇAR”, aulas concluídas com check e coroa e bloqueadas com cadeado.
+- **Aulas** no ciclo: analogia do dia a dia → teoria aprofundada → visualizar → exemplo real → aprofundando (pontos-chave) → erro comum e prática → resumo → quiz (4 questões por aula, 164 no total), diagrama didático SVG original em todas as 41 aulas e 8 cenas animadas, com correção imediata, explicação detalhada e o Paco reagindo.
 - **Revisão inteligente** com repetição espaçada estilo SM-2: errou, volta hoje; acertou, volta em 1 dia, 3 dias e intervalos crescentes. +5 XP por acerto, segunda chance na sessão, estatísticas e agenda dos próximos 7 dias.
 - **Laboratório virtual**: adicionar PC, switch e roteador, conectar, configurar IP, máscara, gateway e VLAN, testar ping com animação do pacote e diagnóstico de erros comuns.
-- **Terminal IOS simulado** no laboratório: 6 missões com prompt realista (hostname, interface/IP, VLAN, rota estática, show/ping/traceroute/CDP), abreviações do IOS e erro que ensina.
-- **Cenários de troubleshooting**: 4 casos com decisão passo a passo e feedback de método.
-- **Mapa CCNA 200-301 v2.0** na trilha: cobertura conceitual estimada de 69%, sem lacunas (virtualização, CDP/LLDP, Rapid PVST+, HSRP/VRRP, SNMP e Ansible ganharam aulas próprias).
+- **Terminal IOS simulado** no laboratório: 9 missões com prompt realista (hostname, interface/IP, VLAN, rota estática, show/ping/traceroute/CDP, ACL, NAT/PAT com overload e port security), abreviações do IOS e erro que ensina.
+- **Cenários de troubleshooting**: 7 casos com decisão passo a passo e feedback de método (inclui ramal SIP que só registra de IP autorizado, ACL que bloqueou demais e NAT que não traduz).
+- **Mapa CCNA 200-301 v2.0** na trilha: cobertura conceitual estimada de 72%, sem lacunas (ACL e NAT/PAT viraram tópicos cobertos com aula + missão no terminal; segurança de camada 2 e syslog ganharam aulas próprias).
 - **Treinador de subnetting** com exercícios gerados e correção.
+- **Prática rápida e referência** no laboratório: 24 flashcards de recuperação ativa, cheat sheet de comandos (PC, IOS show/configuração, segurança/NAT) e glossário com 24 termos — tudo offline.
 - **Tutor offline** com respostas por palavras-chave (DNS, DHCP, TCP, UDP, OSI, IP, subnetting, VLAN, Wi-Fi, firewall, ping e mais), sempre com analogia, exemplo prático e mini-desafio.
 - **Certificados** ao concluir um módulo, com nome editável do aluno, data, carga horária estimada e código de validação gerado localmente, na sala de troféus.
 - **Conta opcional e sincronização Firebase**: criar conta/entrar/sair/recuperar senha/excluir conta na aba Mais, com progresso offline-first entre aparelhos, merge sem perder aulas nem duplicar XP e fila offline. Sem conta — ou sem configuração Firebase — continua convidado local. Tema e aulas extras ficam por aparelho.
@@ -107,7 +108,7 @@ L("m1l1", "O que é uma rede?", "🌐",
 - O número no meio do `Q(...)` é o índice da resposta certa, começando em `0`.
 - Mantenha os `id` das aulas únicos e estáveis: o progresso e a revisão salvos no navegador usam esses IDs.
 - Ao adicionar uma aula nova, ela entra automaticamente na trilha, na busca e na revisão inteligente.
-- Se mudar arquivos do app, **suba a versão do cache em `sw.js`** (a versão com cenas animadas usa `redes-com-paco-v12`, com URLs `?v=12`): é isso que faz o navegador detectar a nova versão e mostrar o aviso de atualização ao aluno.
+- Se mudar arquivos do app, **suba a versão do cache em `sw.js`** (a versão com cenas animadas usa `redes-com-paco-v13`, com URLs `?v=13`): é isso que faz o navegador detectar a nova versão e mostrar o aviso de atualização ao aluno.
 
 ## Limitações da versão estática
 

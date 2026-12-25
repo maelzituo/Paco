@@ -327,3 +327,46 @@ sem somar (maior valor por campo, como o XP).
   avaliações, 317 experimentos, https://pubmed.ncbi.nlm.nih.gov/16719566/);
   evidência específica do Anki é observacional e mista fora de provas de
   fato. Teto diário de revisão e itens de cenário evitam “dívida de revisão”.
+
+
+## Enriquecimento F2 (2026-12-25) — imagens e conteúdo bom
+
+Rodada pedida pelo Ismael ("enriqueça o conteúdo do paco com imagens e todo
+tipo de conteúdo bom"), construída localmente para prévia, sem publicar.
+Auditoria antes: 36 aulas, 126 questões, 12 diagramas, 5 cenas, 6 missões
+IOS, 4 cenários, CCNA 69% (domínio 4.0 em 57%, o mais fraco).
+
+O que entrou, e por quê (didática):
+
+- **Diagrama em toda aula (12 → 41).** Princípio multimídia de Mayer:
+  palavra + gráfico aprendem mais que palavra só. Os 29 diagramas novos são
+  SVG original gerado por três moldes (fluxo, comparação, pilha) com
+  legenda e texto alternativo, legíveis no celular e no modo noturno, sem
+  imagem externa — custo zero e offline de verdade.
+- **5 aulas novas no padrão completo** fechando parciais do domínio 4.0 e
+  vizinhos: ACLs (m8l4), NAT/PAT na configuração (m6l7), segurança na
+  camada 2 (m8l5), ping que mente/IP fixo (m9l5) e syslog (m10l5). A m9l5
+  e o cenário ts5 transformam um caso real de trabalho — softphone SIP que
+  só registra de IP autorizado, ping "host inacessível" respondido pela
+  própria máquina — em conteúdo anonimizado com IPs fictícios: exemplo
+  resolvido da vida real, que é o que fixa.
+- **4ª questão nas 18 aulas que tinham 3** (126 → 164 questões), todas de
+  cenário aplicado com feedback que confronta o erro — practice testing
+  com feedback, a técnica de utilidade alta.
+- **Prática procedimental:** 3 missões IOS novas (ACL, PAT com overload,
+  port security; 6 → 9) e 3 cenários de troubleshooting (4 → 7), porque
+  conceito sem mão na massa era exatamente o que marcava tópico como
+  "parcial" no mapa CCNA.
+- **3 cenas animadas novas** (ACL filtrando, NAT traduzindo, tag 802.1Q no
+  trunk; 5 → 8), com o mesmo reduced-motion das anteriores.
+- **Flashcards (24), cheat sheet e glossário (24)** no laboratório:
+  recuperação ativa curta e referência rápida offline, sem XP para não
+  virar farm.
+- **Mapa CCNA recalculado com o mesmo critério:** 69% → 72% (domínio 4.0:
+  57% → 71%; ACL e NAT/PAT viraram "coberto" por terem aula + prática).
+  Segurança L2 e syslog seguem parciais honestos: têm aula, falta prática
+  de comandos dos dois.
+
+Progresso preservado: IDs antigos intactos, questões novas no fim de cada
+quiz, aulas novas anexadas ao fim dos módulos (aula concluída continua
+desbloqueada). Cache preparado em v13. Testes: 66/66.

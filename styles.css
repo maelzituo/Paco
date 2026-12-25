@@ -380,3 +380,22 @@ html[data-theme="dark"] .dg-warn{stroke:var(--orange)}
 html[data-theme="dark"] .ios-steps li.ios-step-done{color:var(--green)}
 /* ---------- Cenários de troubleshooting ---------- */
 .scenario-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+
+/* Prática rápida: flashcards, cheat sheet e glossário (2026-12-25) */
+.flashcard{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem;margin:.8rem 0}
+.flashcard-count{color:var(--muted);font-size:.9rem;margin:0 0 .4rem}
+.flashcard-front{font-size:1.15rem;font-weight:700;margin:.2rem 0 .6rem}
+.flashcard-back{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--green);border-radius:10px;padding:.8rem .9rem;margin:.6rem 0}
+.flashcard-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0 0}
+.practice-details{border-top:1px solid var(--border);padding:.7rem 0}
+.practice-details summary{cursor:pointer;font-weight:700;padding:.3rem 0}
+.cheat-list{list-style:none;margin:.4rem 0 1rem;padding:0;display:grid;gap:.45rem}
+.cheat-list li{display:grid;grid-template-columns:minmax(0,1fr);gap:.15rem;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:.55rem .8rem}
+.cheat-list code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92rem;overflow-wrap:anywhere}
+.cheat-list span{color:var(--muted);font-size:.93rem}
+@media(min-width:720px){.cheat-list li{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center}}
+.glossary{display:grid;gap:.6rem;margin:.6rem 0}
+.glossary div{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:.6rem .8rem}
+.glossary dt{font-weight:800}
+.glossary dd{margin:.15rem 0 0;color:var(--muted)}
+@media(min-width:720px){.glossary{grid-template-columns:1fr 1fr}}
